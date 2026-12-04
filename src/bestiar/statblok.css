@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Statblok – tmavý pergamen se zlatými linkami (bestiář i inspektor mapy)
+   ========================================================================== */
+
+.sb {
+  --sb-zlato: #d4a54a;
+  --sb-zlato-svetle: #f0cf7e;
+  --sb-krev: #c9564b;
+  position: relative;
+  padding: 18px 20px 16px;
+  border-radius: 10px;
+  border: 1px solid #4a3a26;
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(212, 165, 74, 0.07), transparent 60%),
+    radial-gradient(100% 50% at 100% 100%, rgba(150, 60, 40, 0.06), transparent 60%),
+    linear-gradient(180deg, #1d1711, #15110c);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 170, 0.06), 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: #e9dcc0;
+  font-family: var(--font-kniha, Georgia, serif);
+  font-size: 15.5px;
+  line-height: 1.42;
+}
+.sb::before,
+.sb::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #9b7631 12%, #e8c06a 50%, #9b7631 88%, transparent);
+  opacity: 0.85;
+}
+.sb::before { top: -1px; }
+.sb::after { bottom: -1px; }
+
+.sb-hlava { margin-bottom: 6px; }
+.sb-nazev {
+  margin: 0;
+  font-family: var(--font-nadpis, serif);
+  font-weight: 700;
+  font-size: 1.55em;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--sb-zlato-svetle);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.sb-podtitul { margin: 2px 0 0; font-style: italic; color: #b9a684; font-size: 0.95em; }
+
+.sb-linka {
+  height: 2px;
+  margin: 9px 0;
+  background: linear-gradient(90deg, var(--sb-krev), #9a3d34 40%, transparent);
+  opacity: 0.85;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.sb-zakladni { display: grid; gap: 1px; }
+.sb-hodnota b,
+.sb-detaily b { color: var(--sb-zlato); font-weight: 600; margin-right: 2px; }
+.sb-hodnota em,
+.sb-detaily em { color: #b9a684; font-style: normal; }
+
+.sb-vlastnosti {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+.sb-vlastnosti div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 2px 4px;
+  border-radius: 6px;
+  background: rgba(212, 165, 74, 0.06);
+  border: 1px solid rgba(212, 165, 74, 0.14);
+}
+.sb-vlastnosti b {
+  font-family: var(--font-ui);
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--sb-zlato);
+}
+.sb-vlastnosti span { font-size: 0.98em; white-space: nowrap; }
+.sb-vlastnosti small { color: #b9a684; font-size: 0.85em; }
+
+.sb-detaily p { margin: 0 0 2px; }
+
+.sb-sekce { margin-top: 10px; }
+.sb-sekce-hlava {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 0 0 3px;
+  border: 0;
+  border-bottom: 1px solid rgba(201, 86, 75, 0.7);
+  background: none;
+  color: var(--sb-krev);
+  font-family: var(--font-nadpis, serif);
+  font-size: 1.02em;
+  font-weight: 700;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  text-align: left;
+  cursor: pointer;
+}
+h3.sb-sekce-hlava { cursor: default; }
+.sb-sekce-hlava span { flex: 1; }
+.sb-sekce-hlava small {
+  font-family: var(--font-ui);
+  font-size: 0.7em;
+  font-weight: 600;
+  color: #8f7d60;
+  font-variant: normal;
+}
+.sb-sipka {
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.15s;
+  opacity: 0.8;
+}
+.sb-sekce.sbalena .sb-sipka { transform: rotate(-45deg); }
+.sb-sekce.sbalena .sb-sekce-hlava { margin-bottom: 0; }
+.sb-sekce-hlava:hover { color: #e07163; }
+
+.sb-polozka { margin: 0 0 7px; overflow-wrap: anywhere; }
+.sb-polozka-nazev { font-style: italic; font-weight: 600; color: #f3e6c8; }
+.sb-polozka em { color: #c8b48e; }
+.sb-kostky { color: var(--sb-zlato-svetle); font-weight: 600; white-space: nowrap; }
+.sb-cislo { color: var(--sb-zlato-svetle); font-weight: 600; white-space: nowrap; }
+.sb-seznam { margin: 4px 0 0; padding-left: 18px; }
+.sb-seznam li { margin: 1px 0; }
+.sb-odstavec { display: block; margin-top: 3px; }
+
+.sb-hody { float: right; display: inline-flex; gap: 4px; margin: 1px 0 3px 8px; }
+.sb-hod {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid #5a4630;
+  background: #261e15;
+  color: var(--sb-zlato-svetle);
+  font: 600 11px/1 var(--font-ui);
+  cursor: pointer;
+}
+.sb-hod:hover { background: #33281c; border-color: var(--sb-zlato); }
+.sb-hod.zraneni { color: #fca5a5; border-color: #5a2f2a; }
+.sb-hod.zraneni:hover { border-color: #b8322a; }
+
+.sb-zmena {
+  border-radius: 4px;
+  background: rgba(240, 207, 126, 0.14);
+  box-shadow: 0 0 0 2px rgba(240, 207, 126, 0.14);
+}
+
+/* kompaktní varianta do inspektoru */
+.sb.kompaktni { padding: 12px 12px 10px; font-size: 13.5px; border-radius: 8px; }
+.sb.kompaktni .sb-nazev { font-size: 1.3em; }
+.sb.kompaktni .sb-vlastnosti { gap: 3px; }
+.sb.kompaktni .sb-vlastnosti div { padding: 3px 1px; }
+.sb.kompaktni .sb-vlastnosti span { font-size: 0.9em; }
+.sb.kompaktni .sb-vlastnosti small { display: block; }
+.sb.kompaktni .sb-linka { margin: 7px 0; }

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { haptika, Posuvnik, Prepinac, Sekce } from './Komponenty';
 import type { Ctx } from './Komponenty';
+import Ambience from './Ambience';
+import KnihovnaVyber, { HUDBA_RYCHLE } from './KnihovnaVyber';
 
 const KLIC = 'dnd-scene-oblibene-playlisty';
 interface Oblibeny {
@@ -25,6 +27,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
   const [oblibene, setOblibene] = useState<Oblibeny[]>(nacist);
   const [nazevNovy, setNazevNovy] = useState('');
   const vstup = useRef<HTMLInputElement>(null);
+  const [vyber, setVyber] = useState<null | { kat?: string }>(null);
 
   useEffect(() => {
     if (document.activeElement !== vstup.current) setUrl(h.zdroj);
@@ -115,6 +118,18 @@ export default function TabHudba({ c }: { c: Ctx }) {
           </button>
         </div>
 
+        <div className="ov-podnadpis">Z knihovny</div>
+        <div className="hu-rychle">
+          {HUDBA_RYCHLE.map((k) => (
+            <button key={k.popisek} type="button" className="kn-stitek" onClick={() => setVyber({ kat: k.popisek })}>
+              {k.popisek}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="ov-tl siroke" style={{ marginTop: 8, marginBottom: 12 }} onClick={() => setVyber({})}>
+          🎼 Vybrat z knihovny
+        </button>
+
         <Prepinac
           zapnuto={h.nahodne}
           onZmena={(v) => c.zmenit({ hudba: { ...h, nahodne: v } })}
@@ -129,6 +144,8 @@ export default function TabHudba({ c }: { c: Ctx }) {
           onZmena={(v) => c.zmenit({ hudba: { ...h, hlasitost: v } })}
         />
       </Sekce>
+
+      <Ambience c={c} />
 
       <Sekce nadpis="Oblíbené playlisty">
         {oblibene.length === 0 && <p className="ov-prazdno">Zatím žádné. Vlož odkaz výše a ulož ho.</p>}
@@ -168,6 +185,35 @@ export default function TabHudba({ c }: { c: Ctx }) {
           </button>
         </div>
       </Sekce>
+      {vyber && (
+        <KnihovnaVyber
+          druh="hudba"
+          nadpis="Hudba z knihovny"
+          rychle={HUDBA_RYCHLE}
+          pocatecni={vyber.kat}
+          onZavrit={() => setVyber(null)}
+          onVyber={(p) => {
+            setUrl(p.url);
+            nastavit(p.url, true);
+            c.info(`Hraje: ${p.nazev}`);
+            setVyber(null);
+          }}
+          akce={(p) => (
+            <button
+              type="button"
+              className={`ov-tl maly ${h.zdroj === p.url ? 'aktivni' : 'zlate'}`}
+              onClick={() => {
+                setUrl(p.url);
+                nastavit(p.url, true);
+                c.info(`Hraje: ${p.nazev}`);
+                setVyber(null);
+              }}
+            >
+              ▶ Pustit
+            </button>
+          )}
+        />
+      )}
     </>
   );
 }

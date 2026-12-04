@@ -25,6 +25,32 @@ export interface Stav {
   handout: { id: number | null; viditelny: boolean };
   /** Herní čas podle kalendáře Harptos + počasí. */
   cas: HerniCas;
+  /** Odpočty v kolech (Omráčený na 1 kolo, koncentrace 10 kol, strop se zřítí za 3 kola…). Snižují se s každým novým kolem iniciativy. */
+  odpocty: Odpocet[];
+  /** Pohled hráčů na mobilech (/hrac/:id). */
+  hraci: NastaveniHracu;
+}
+
+export interface Odpocet {
+  id: string;
+  nazev: string;
+  /** zbývající počet kol (při 0 vyprší) */
+  zbyva: number;
+  /** žeton na aktivní mapě, ke kterému se váže (volitelně) */
+  tokenId: string | null;
+  /** klíč stavu ze STAVY_ZETONU, který se po vypršení sám odebere z žetonu (volitelně) */
+  stav: string | null;
+  /** ukázat odpočet hráčům (TV a mobily) */
+  verejny: boolean;
+}
+
+export interface NastaveniHracu {
+  /** pohled hráčů je povolený */
+  zapnuto: boolean;
+  /** hráči smí posouvat svůj žeton (Token.hrac = jméno hráče) */
+  pohybZetonu: boolean;
+  /** hráči smí házet kostkou veřejně (TV ukáže animaci) */
+  kostky: boolean;
 }
 
 export interface VrstvaAmbience {
@@ -96,6 +122,8 @@ export const vychoziStav: Stav = {
   iniciativa: { zapnuta: false, kolo: 1, naTahu: 0, ukazatNaTv: true, polozky: [] },
   handout: { id: null, viditelny: false },
   cas: { rok: 1491, mesic: 0, den: 1, svatek: null, hodina: 12, pocasi: 'jasno', automatickeSvetlo: false, ukazatNaTv: false },
+  odpocty: [],
+  hraci: { zapnuto: false, pohybZetonu: false, kostky: true },
 };
 
 export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
@@ -111,6 +139,8 @@ export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
     iniciativa: { ...vychoziStav.iniciativa, ...(z.iniciativa ?? {}), polozky: Array.isArray(z.iniciativa?.polozky) ? z.iniciativa!.polozky : [] },
     handout: { ...vychoziStav.handout, ...(z.handout ?? {}) },
     cas: { ...vychoziStav.cas, ...(z.cas ?? {}) },
+    odpocty: Array.isArray(z.odpocty) ? z.odpocty : [],
+    hraci: { ...vychoziStav.hraci, ...(z.hraci ?? {}) },
   };
 }
 
@@ -216,6 +246,8 @@ export interface Token {
   hpMax: number | null;
   /** hráči vidí HP lištu? */
   hpVerejne: boolean;
+  /** id hráče (Ucastnik.id jako text), kterému žeton patří – pohled hráče: smí ho posouvat a vidí jeho HP */
+  hrac?: string | null;
   /** stavy žetonu (zraněný, omráčený…) – klíče ze STAVY_ZETONU; kreslí se jako barevné kroužky */
   stavy?: string[];
   /** vazba na nepřítele dobrodružství (statistiky, statblok) */
@@ -448,3 +480,15 @@ export const STAVY_ZETONU: { klic: string; nazev: string; barva: string; zkratka
   { klic: 'horici', nazev: 'Hořící', barva: '#f97316', zkratka: 'HO' },
   { klic: 'oznaceny', nazev: 'Označený (cíl)', barva: '#ef4444', zkratka: 'CÍL' },
 ];
+
+/** Hráč u stolu s osobním odkazem (pohled hráče na mobilu). Token.hrac = String(Ucastnik.id). */
+export interface Ucastnik {
+  id: number;
+  jmeno: string;
+  postava: string;
+  email: string;
+  barva: string;
+  pozvano: string | null;
+  /** osobní odkaz /hrac/:stul?k=… (jen pro PJ) */
+  odkaz: string;
+}

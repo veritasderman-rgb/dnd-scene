@@ -1,5 +1,5 @@
-import { vychoziMrizka } from '../types';
-import type { KategorieZetonu, Mapa, Mlha, MlhaTah, Mrizka, Token } from '../types';
+import { vychoziDynamika, vychoziMrizka } from '../types';
+import type { Dynamika, KategorieZetonu, Mapa, Mlha, MlhaTah, Mrizka, Stena, Token } from '../types';
 
 export const BARVY_KATEGORII: Record<KategorieZetonu, string> = {
   hrac: '#3b82f6',
@@ -45,6 +45,35 @@ export function normalizovatToken(t: Partial<Token> & { id?: string }): Token {
     hp,
     hpMax,
     hpVerejne: Boolean(t.hpVerejne),
+    stavy: Array.isArray(t.stavy) ? [...new Set(t.stavy.filter((x) => typeof x === 'string' && x))] : [],
+    nepritelId: typeof t.nepritelId === 'number' && Number.isFinite(t.nepritelId) ? t.nepritelId : null,
+    ac: typeof t.ac === 'number' && Number.isFinite(t.ac) ? t.ac : null,
+    svetlo:
+      t.svetlo && typeof t.svetlo === 'object' && (cislo(t.svetlo.jasne, 0) > 0 || cislo(t.svetlo.sere, 0) > 0)
+        ? { jasne: Math.max(0, cislo(t.svetlo.jasne, 0)), sere: Math.max(0, cislo(t.svetlo.sere, 0)) }
+        : null,
+    videniVeTme: typeof t.videniVeTme === 'number' && t.videniVeTme > 0 ? t.videniVeTme : null,
+  };
+}
+
+export function normalizovatSteny(s: unknown): Stena[] {
+  if (!Array.isArray(s)) return [];
+  const out: Stena[] = [];
+  for (const x of s as Partial<Stena>[]) {
+    if (!x || !Array.isArray(x.body) || x.body.length < 4 || !x.body.every((v) => typeof v === 'number' && Number.isFinite(v))) continue;
+    const typ = x.typ === 'dvere' || x.typ === 'okno' ? x.typ : 'zed';
+    out.push({ id: String(x.id ?? Math.random().toString(36).slice(2)), body: [x.body[0], x.body[1], x.body[2], x.body[3]], typ, otevreno: typ === 'dvere' && Boolean(x.otevreno) });
+  }
+  return out;
+}
+
+export function normalizovatDynamiku(d: Partial<Dynamika> | null | undefined): Dynamika {
+  const z = { ...vychoziDynamika, ...(d ?? {}) };
+  return {
+    zapnuta: Boolean(z.zapnuta),
+    okolniSvetlo: Math.max(0, Math.min(1, cislo(z.okolniSvetlo, 1))),
+    pamatovat: z.pamatovat !== false,
+    prozkoumano: Array.isArray(z.prozkoumano) ? z.prozkoumano.filter((p) => Array.isArray(p) && p.length >= 6 && p.every((v) => typeof v === 'number' && Number.isFinite(v))) : [],
   };
 }
 
@@ -73,6 +102,8 @@ export function normalizovatMapu(m: Mapa): Mapa {
     mlha: normalizovatMlhu(m.mlha),
     tokeny: (Array.isArray(m.tokeny) ? m.tokeny : []).map((t) => normalizovatToken(t)),
     pohled: m.pohled ?? null,
+    steny: normalizovatSteny(m.steny),
+    dynamika: normalizovatDynamiku(m.dynamika),
   };
 }
 

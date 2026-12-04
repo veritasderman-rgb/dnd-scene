@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import type { KategorieZetonu, MapaPrehled, Zeton } from '../types';
+import type { KategorieZetonu, MapaPrehled, Nepritel, Zeton } from '../types';
+import { crText } from '../bestiar';
 import { Ikona } from './Ikony';
 import { MIME_ZETON } from './PlatnoEditoru';
-import { BARVY_KATEGORII, KATEGORIE, NAZVY_KATEGORII, NAZVY_KATEGORII_JEDN } from './tokeny';
+import { BARVY_KATEGORII, KATEGORIE, NAZVY_KATEGORII, NAZVY_KATEGORII_JEDN, inicialy } from './tokeny';
 
 interface Props {
   mapy: MapaPrehled[];
@@ -24,6 +25,12 @@ interface Props {
   onRychlyZeton: () => void;
   onSmazatZeton: (z: Zeton) => void;
   onPolozit: (z: Zeton) => void;
+  /* nepřátelé dobrodružství */
+  nepratele: Nepritel[];
+  nahodneHp: boolean;
+  onNahodneHp: (v: boolean) => void;
+  onPolozitNepritele: (n: Nepritel) => void;
+  odkazBestiar: string;
 }
 
 export default function LevyPanel(p: Props) {
@@ -33,6 +40,7 @@ export default function LevyPanel(p: Props) {
   const [hledat, setHledat] = useState('');
   const q = hledat.trim().toLowerCase();
   const zetony = q ? p.zetony.filter((z) => z.nazev.toLowerCase().includes(q)) : p.zetony;
+  const nepratele = q ? p.nepratele.filter((n) => n.nazev.toLowerCase().includes(q)) : p.nepratele;
 
   return (
     <aside className="me-levy">
@@ -146,13 +154,56 @@ export default function LevyPanel(p: Props) {
             </button>
           ))}
         </div>
-        {p.zetony.length > 8 && (
+        {p.zetony.length + p.nepratele.length > 8 && (
           <label className="me-kn-hledat male">
             <Ikona jmeno="hledat" velikost={14} />
             <input value={hledat} onChange={(e) => setHledat(e.target.value)} placeholder="Hledat žeton…" />
           </label>
         )}
         <div className="me-paleta">
+          <div className="me-paleta-skupina me-nepratele-skupina">
+            <h3>
+              <i style={{ background: BARVY_KATEGORII.nepritel }} />
+              Nepřátelé dobrodružství
+              <a className="me-odkaz-bestiar" href={p.odkazBestiar} title="Otevřít bestiář – přidat nepřátele ze SRD nebo vlastní">
+                <Ikona jmeno="bestiar" velikost={13} /> Bestiář
+              </a>
+            </h3>
+            {p.nepratele.length > 0 && (
+              <label className="me-nahodne-hp" title="Při položení hodit životy podle vzorce (např. 3d6) místo průměru">
+                <input type="checkbox" checked={p.nahodneHp} onChange={(e) => p.onNahodneHp(e.target.checked)} /> náhodné HP
+              </label>
+            )}
+            {!p.nepratele.length ? (
+              <p className="me-prazdno">
+                Zatím žádní. V <a href={p.odkazBestiar}>bestiáři</a> přidej nestvůry ze SRD, jejich slabší či silnější varianty, nebo vlastní nepřátele.
+              </p>
+            ) : (
+              <div className="me-paleta-mrizka">
+                {nepratele.map((n) => (
+                  <div
+                    key={n.id}
+                    className="me-paleta-zeton"
+                    draggable
+                    title={`${n.nazev} · CR ${crText(n.staty.cr)} · HP ${n.staty.hp} · OČ ${n.staty.ac} – přetáhni na mapu, nebo klikni`}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(MIME_ZETON, JSON.stringify({ nepritel: n.id }));
+                      e.dataTransfer.effectAllowed = 'copy';
+                      const img = e.currentTarget.querySelector('.me-paleta-obr');
+                      if (img) e.dataTransfer.setDragImage(img, 22, 22);
+                    }}
+                    onClick={() => p.onPolozitNepritele(n)}
+                  >
+                    <span className="me-paleta-obr" style={{ borderColor: BARVY_KATEGORII[n.kategorie] }}>
+                      {n.obrazek ? <img src={n.obrazek} alt="" draggable={false} loading="lazy" /> : <b className="me-paleta-inicialy" style={{ background: BARVY_KATEGORII[n.kategorie] }}>{inicialy(n.nazev)}</b>}
+                    </span>
+                    <span className="me-paleta-nazev">{n.nazev}</span>
+                    <span className="me-paleta-cr">CR {crText(n.staty.cr)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           {!p.zetony.length && <p className="me-prazdno">Paleta je prázdná. Nahraj obrázek, přidej z knihovny, nebo vytvoř rychlý žeton.</p>}
           {KATEGORIE.map((k) => {
             const vk = zetony.filter((z) => z.kategorie === k);

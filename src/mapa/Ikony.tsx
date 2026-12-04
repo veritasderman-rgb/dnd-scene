@@ -37,6 +37,16 @@ const CESTY: Record<string, string[]> = {
   mlha: ['M4 14h11a4 4 0 1 0-3.6-5.8A3.5 3.5 0 0 0 4 10.5', 'M3 18h14M7 22h10'],
   scena: ['M3 5h18v14H3z', 'M3 15l5-5 4 4 3-3 6 6'],
   pravitko: ['M3 17L17 3l4 4L7 21z', 'M7 13l2 2M10 10l2 2M13 7l2 2'],
+  zed: ['M3 6h18v12H3z', 'M3 12h18M9 6v6M15 12v6M6 12v6M18 6v6M12 6v6'],
+  dvere: ['M5 21V4a1 1 0 0 1 1-1h9v18', 'M15 3l4 2v16l-4-1', 'M12 12h.01', 'M3 21h18'],
+  okno: ['M4 4h16v16H4z', 'M12 4v16M4 12h16'],
+  mec: ['M14.5 17.5L3 6V3h3l11.5 11.5', 'M13 19l6-6', 'M16 16l4 4', 'M19 21l2-2'],
+  stit: ['M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'],
+  kostka: ['M12 2l8.5 5v10L12 22l-8.5-5V7z', 'M12 22V12', 'M20.5 7L12 12 3.5 7'],
+  bestiar: ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z', 'M9 8c0-1 1-2 3-2s3 1 3 2-1 2-3 3', 'M12 13h.01'],
+  dalsi: ['M9 18l6-6-6-6'],
+  predchozi: ['M15 18l-6-6 6-6'],
+  stavy: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', 'M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z'],
 };
 
 export function Ikona({ jmeno, velikost = 18, plna }: { jmeno: string; velikost?: number; plna?: boolean }) {

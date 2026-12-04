@@ -349,6 +349,61 @@ function zvon(C: K, t: number): number {
   return 4.9;
 }
 
+/** Hod kostkou: chrastění (série šumových cvaknutí, řídnoucí) a závěrečný úder o stůl. k…=0 běžný, 1 = přirozená 20 (zvonivý závěr), -1 = přirozená 1 (temný). */
+function kostky(C: K, t: number, krit = 0): number {
+  const trvani = 1.05;
+  let tt = t;
+  let krok = 0.045;
+  while (tt < t + trvani) {
+    const p = (tt - t) / trvani;
+    const sila = 0.35 + rnd() * 0.45;
+    const n = sum(C, C.bily, tt, 0.05);
+    const bp = filtr(C, 'bandpass', 2400 + rnd() * 2600, 1.6);
+    const g = obalka(C, tt, 0.001, sila * (1 - p * 0.55), 0.035);
+    spoj(n, bp, g, C.out);
+    // dřevěný "klep"
+    if (rnd() < 0.5) {
+      const o = osc(C, 'triangle', 380 + rnd() * 260, tt, 0.06);
+      const go = obalka(C, tt, 0.001, 0.12 * (1 - p), 0.04);
+      spoj(o, go, C.out);
+    }
+    krok *= 1.07;
+    tt += krok * (0.6 + rnd() * 0.8);
+  }
+  // dopad
+  const td = t + trvani + 0.02;
+  const o = osc(C, 'sine', 120, td, 0.5);
+  o.frequency.setValueAtTime(120, td);
+  o.frequency.exponentialRampToValueAtTime(48, td + 0.18);
+  const go = obalka(C, td, 0.002, 0.9, 0.32);
+  spoj(o, go, C.out);
+  const n = sum(C, C.hnedy, td, 0.4);
+  const lp = filtr(C, 'lowpass', 700);
+  const gn = obalka(C, td, 0.002, 0.8, 0.22);
+  spoj(n, lp, gn, C.out);
+  posli(C, gn, 0.2);
+  if (krit > 0) {
+    [880, 1318.5, 1760, 2637].forEach((f, i) => {
+      const t0 = td + 0.12 + i * 0.07;
+      const oc = osc(C, 'sine', f, t0, 1.8);
+      const gc = obalka(C, t0, 0.005, 0.11, 1.4);
+      spoj(oc, gc, C.out);
+      posli(C, gc, 0.8);
+    });
+    return trvani + 2.1;
+  }
+  if (krit < 0) {
+    const o2 = osc(C, 'sawtooth', 110, td + 0.1, 1.2);
+    o2.frequency.exponentialRampToValueAtTime(55, td + 1.0);
+    const lp2 = filtr(C, 'lowpass', 400);
+    const g2 = obalka(C, td + 0.1, 0.02, 0.22, 0.9);
+    spoj(o2, lp2, g2, C.out);
+    posli(C, g2, 0.4);
+    return trvani + 1.5;
+  }
+  return trvani + 0.9;
+}
+
 const SYNTH: Record<SynthZvuk, (C: K, t: number) => number> = { hrom, vybuch, mec, kouzlo, leceni, srdce, gong, vitr, buben, zvon };
 
 /* ------------------------------------------------------------------ motor */
@@ -457,9 +512,18 @@ export class Zvuky {
   }
 
   prehratSynth(typ: SynthZvuk) {
-    const ctx = this.ctx;
     const fn = SYNTH[typ];
-    if (!ctx || !fn || ctx.state !== 'running') return;
+    if (fn) this.spustitSynth((C, t) => fn(C, t));
+  }
+
+  /** Chrastění kostky + úder. krit: 1 = přirozená 20, -1 = přirozená 1. */
+  prehratKostky(krit = 0) {
+    this.spustitSynth((C, t) => kostky(C, t, krit));
+  }
+
+  private spustitSynth(fn: (C: K, t: number) => number) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running') return;
     const out = ctx.createGain();
     out.gain.value = 1;
     out.connect(this.bus);

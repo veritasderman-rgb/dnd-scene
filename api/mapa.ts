@@ -17,10 +17,34 @@ export async function GET(req: Request) {
  * POST /api/mapa?id=MAPA&akce=kopie — duplikát mapy (stejný podklad, žetony i mlha).
  */
 export async function POST(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const akce = parametr(req, 'akce');
   const db = sql();
+
+  /**
+   * POST /api/mapa?id=MAPA&akce=pohybHrace  { tokenId, x, y, k } — hráč z mobilu posouvá SVŮJ žeton (bez PINu).
+   * k = tajný klíč z osobního odkazu hráče. Povoleno jen když PJ zapnul pohled hráčů s pohybem žetonů a token.hrac === id hráče.
+   */
+  if (akce === 'pohybHrace') {
+    const id = Number(parametr(req, 'id'));
+    const t = (await req.json().catch(() => ({}))) as { tokenId?: string; x?: number; y?: number; k?: string };
+    const mapa = await nacistMapu(id);
+    if (!mapa) return chyba('Mapa neexistuje', 404);
+    const st = (await db`SELECT stav->'hraci' AS hraci FROM stoly WHERE id = ${mapa.stulId}`) as { hraci: { zapnuto?: boolean; pohybZetonu?: boolean } | null }[];
+    if (!st[0]?.hraci?.zapnuto || !st[0].hraci.pohybZetonu) return chyba('Pohyb žetonů hráči není povolený', 403);
+    const hrac = (await db`SELECT id FROM ucastnici WHERE klic = ${String(t.k || '')} AND stul_id = ${mapa.stulId}`) as { id: number }[];
+    if (!hrac.length) return chyba('Neplatný odkaz hráče', 403);
+    const token = mapa.tokeny.find((k) => k.id === t.tokenId);
+    if (!token || String(token.hrac ?? '') !== String(hrac[0].id)) return chyba('Tohle není tvůj žeton', 403);
+    const x = Number(t.x), y = Number(t.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return chyba('Neplatná pozice');
+    const nove = mapa.tokeny.map((k) => (k.id === token.id ? { ...k, x: Math.max(0, Math.min(mapa.podklad.sirka, x)), y: Math.max(0, Math.min(mapa.podklad.vyska, y)) } : k));
+    await db`UPDATE mapy SET tokeny = ${JSON.stringify(nove)}::jsonb, verze = verze + 1, upraveno = now() WHERE id = ${id}`;
+    await zvysitVerzi(mapa.stulId);
+    return json({ ok: true });
+  }
+
+  const zamitnuto = overitPin(req);
+  if (zamitnuto) return zamitnuto;
 
   if (akce === 'youtube') {
     const stul = parametr(req, 'stul');

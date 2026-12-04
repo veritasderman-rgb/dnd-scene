@@ -2,13 +2,16 @@
  * Společný vykreslovač mapy pro editor (pohled PJ) i televizi.
  * Pořadí: podklad → mřížka → (PJ: mlha → žetony) / (TV: žetony → mlha).
  */
-import type { Mlha, Mrizka, Podklad, Token } from '../types';
+import type { Dynamika, Mlha, Mrizka, Podklad, Stena, Token } from '../types';
 import type { Kamera } from './kamera';
 import { viditelnyObdelnik } from './kamera';
 import { MaskaMlhy } from './mlha';
 import { obrazek, priNacteni } from './obrazky';
+import { efektivniStavy } from './stavy';
 import { barvaHp, inicialy } from './tokeny';
 import { PRIBLIZENI_YT } from './videoPozadi';
+import { MaskaVyhledu, jeZetonVidet } from './vyhled';
+import type { Vyhled } from './vyhled';
 
 export type RezimVykresleni = 'pj' | 'tv';
 
@@ -32,17 +35,43 @@ export interface VstupVykresleni {
   najety?: string | null;
   /** zobrazit jména žetonů (TV) */
   jmena?: boolean;
+  /** zdi, dveře, okna (dynamická mlha) */
+  steny?: Stena[];
+  dynamika?: Dynamika;
+  /** žetony v cílových pozicích pro výpočet výhledu (TV animuje pohyb – výhled se počítá jen jednou) */
+  tokenyVyhledu?: Token[];
+  /** id žetonu, který je v iniciativě na tahu */
+  naTahu?: string | null;
+  /** čas v ms (pulzování zvýraznění tahu) */
+  cas?: number;
+  /** PJ: kreslit zdi; body = i koncové body (nástroj zdí) */
+  kreslitSteny?: boolean;
+  bodySten?: boolean;
+  vybranaStena?: string | null;
+  najetaStena?: string | null;
+}
+
+/** Geometrie prstenců stavů kolem žetonu (v px obrazovky). */
+export function prstenceStavu(r: number, pocet: number) {
+  const sirka = Math.max(2, Math.min(6, r * 0.1));
+  const mezera = Math.max(1, sirka * 0.35);
+  const n = Math.min(3, pocet);
+  return { sirka, mezera, n, vnejsi: r + n * (sirka + mezera) };
 }
 
 export class VykreslovacMapy {
   private maska: MaskaMlhy;
+  private vyhled: MaskaVyhledu;
   private odhlasit: () => void;
+  /** výhled spočítaný při posledním kreslení (null = dynamická mlha vypnutá) */
+  posledniVyhled: Vyhled | null = null;
 
   constructor(
     readonly rezim: RezimVykresleni,
     onObrazek: () => void,
   ) {
     this.maska = rezim === 'tv' ? new MaskaMlhy(BARVA_MLHY_TV, 2048) : new MaskaMlhy(BARVA_MLHY_PJ, 3072);
+    this.vyhled = new MaskaVyhledu(rezim === 'tv' ? 1600 : 1024);
     this.odhlasit = priNacteni(onObrazek);
   }
 
@@ -83,11 +112,32 @@ export class VykreslovacMapy {
     // --- mřížka
     if (v.mrizka.zapnuta) this.kreslitMrizku(ctx, v);
 
+    // --- dynamická mlha: výhled hráčů (maska se přepočítá jen při změně)
+    const dyn = v.dynamika?.zapnuta ? v.dynamika : null;
+    let masku: HTMLCanvasElement | null = null;
+    if (dyn) {
+      masku = this.vyhled.pripravit(
+        { sirka: p.sirka, vyska: p.vyska, mrizka: v.mrizka, tokeny: v.tokenyVyhledu ?? v.tokeny, steny: v.steny ?? [], dynamika: dyn },
+        v.mrizka.velikost * (this.rezim === 'tv' ? 0.28 : 0.12),
+      );
+      this.posledniVyhled = this.vyhled.vyhled;
+    } else this.posledniVyhled = null;
+
     if (this.rezim === 'tv') {
-      this.kreslitTokeny(ctx, v);
+      const vyhled = this.posledniVyhled;
+      // nepřátelé / NPC mimo výhled hráčů se nekreslí
+      let tokeny = v.tokeny;
+      if (vyhled) {
+        const cile = new Map((v.tokenyVyhledu ?? v.tokeny).map((t) => [t.id, t]));
+        tokeny = v.tokeny.filter((t) => t.kategorie === 'hrac' || jeZetonVidet(vyhled, cile.get(t.id) ?? t, v.mrizka));
+      }
+      this.kreslitTokeny(ctx, { ...v, tokeny });
       this.kreslitMlhu(ctx, v);
+      if (masku) this.kreslitMaskuVyhledu(ctx, v, masku, 1);
     } else {
       this.kreslitMlhu(ctx, v);
+      if (masku) this.kreslitMaskuVyhledu(ctx, v, masku, 0.42);
+      if (v.kreslitSteny && v.steny?.length) this.kreslitSteny(ctx, v);
       this.kreslitTokeny(ctx, v);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -160,6 +210,88 @@ export class VykreslovacMapy {
     }
   }
 
+  private kreslitMaskuVyhledu(ctx: CanvasRenderingContext2D, v: VstupVykresleni, c: HTMLCanvasElement, pruhlednost: number) {
+    const { kamera: k, podklad: p, dpr } = v;
+    const s = this.vyhled.meritko;
+    const o = this.vyhled.okraj;
+    ctx.setTransform(dpr * k.zoom, 0, 0, dpr * k.zoom, dpr * k.x, dpr * k.y);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'medium';
+    ctx.save();
+    if (this.rezim === 'pj') {
+      ctx.beginPath();
+      ctx.rect(0, 0, p.sirka, p.vyska);
+      ctx.clip();
+    }
+    ctx.globalAlpha = pruhlednost;
+    ctx.drawImage(c, -o / s, -o / s, c.width / s, c.height / s);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  /** Zdi (zlaté), dveře (oranžové, otevřené čárkovaně), okna (modrá čárkovaná) – v px obrazovky, ať jsou ostré. */
+  private kreslitSteny(ctx: CanvasRenderingContext2D, v: VstupVykresleni) {
+    const { kamera: k, dpr } = v;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.save();
+    ctx.lineCap = 'round';
+    const sx = (x: number) => x * k.zoom + k.x;
+    const sy = (y: number) => y * k.zoom + k.y;
+    const sirka = Math.max(2, Math.min(5, v.mrizka.velikost * k.zoom * 0.06));
+    for (const st of v.steny ?? []) {
+      const [ax, ay, bx, by] = st.body;
+      const x1 = sx(ax);
+      const y1 = sy(ay);
+      const x2 = sx(bx);
+      const y2 = sy(by);
+      const vybrana = st.id === v.vybranaStena;
+      const najeta = st.id === v.najetaStena;
+      const barva = st.typ === 'zed' ? '#e2b75e' : st.typ === 'dvere' ? '#fb923c' : '#7dd3fc';
+      const w = st.typ === 'dvere' ? sirka * 1.7 : sirka;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.setLineDash([]);
+      ctx.lineWidth = w + 3;
+      ctx.strokeStyle = vybrana ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.65)';
+      ctx.stroke();
+      if (st.typ === 'okno') ctx.setLineDash([w * 2, w * 1.6]);
+      else if (st.typ === 'dvere' && st.otevreno) ctx.setLineDash([w * 1.4, w * 1.4]);
+      ctx.lineWidth = w;
+      ctx.strokeStyle = najeta && !vybrana ? '#fff3d6' : barva;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (st.typ === 'dvere') {
+        // malý panel uprostřed (kliknutím se otevírají)
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        const rr = Math.max(4, w * 1.3);
+        ctx.beginPath();
+        ctx.arc(mx, my, rr, 0, Math.PI * 2);
+        ctx.fillStyle = st.otevreno ? 'rgba(20,14,8,0.85)' : barva;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = st.otevreno ? barva : 'rgba(0,0,0,0.7)';
+        ctx.stroke();
+      }
+      if (v.bodySten || vybrana) {
+        for (const [x, y] of [
+          [x1, y1],
+          [x2, y2],
+        ]) {
+          ctx.beginPath();
+          ctx.arc(x, y, vybrana ? 4.5 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = vybrana ? '#fff' : barva;
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   private kreslitTokeny(ctx: CanvasRenderingContext2D, v: VstupVykresleni) {
     const { dpr } = v;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -184,8 +316,24 @@ export class VykreslovacMapy {
     const vybrany = pj && v.vybrane?.has(t.id);
     const najety = pj && v.najety === t.id;
 
+    const stavy = t.mrtvy ? [] : efektivniStavy(t);
+    const pr = prstenceStavu(r, stavy.length);
+    const naTahu = v.naTahu === t.id;
+    const pulz = naTahu ? 0.5 + 0.5 * Math.sin(((v.cas ?? 0) / 1400) * Math.PI * 2) : 0;
+
     ctx.save();
     if (t.skryty && pj) ctx.globalAlpha = 0.4;
+
+    // záře pod žetonem na tahu
+    if (naTahu) {
+      const g = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, pr.vnejsi + r * 0.75 + 6);
+      g.addColorStop(0, `rgba(240,200,110,${0.42 + pulz * 0.18})`);
+      g.addColorStop(1, 'rgba(240,200,110,0)');
+      ctx.beginPath();
+      ctx.arc(cx, cy, pr.vnejsi + r * 0.75 + 6, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
 
     // stín
     ctx.shadowColor = 'rgba(0,0,0,0.65)';
@@ -255,9 +403,46 @@ export class VykreslovacMapy {
       ctx.stroke();
     }
 
+    // prstence stavů (max. 3; čtvrtý a další dělí vnější prstenec na oblouky)
+    if (stavy.length && r > 3) {
+      for (let i = 0; i < pr.n; i++) {
+        const rr = r + pr.mezera + pr.sirka / 2 + i * (pr.sirka + pr.mezera);
+        const skupina = i < 2 || stavy.length <= 3 ? [stavy[i]] : stavy.slice(2);
+        const dil = (Math.PI * 2) / skupina.length;
+        ctx.lineWidth = pr.sirka + 1.5;
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = pr.sirka;
+        skupina.forEach((st, j) => {
+          const mez = skupina.length > 1 ? Math.min(0.12, dil * 0.12) : 0;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rr, -Math.PI / 2 + j * dil + mez, -Math.PI / 2 + (j + 1) * dil - mez);
+          ctx.strokeStyle = st.def.barva;
+          ctx.globalAlpha = (t.skryty && pj ? 0.4 : 1) * (st.auto ? 0.9 : 1);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = t.skryty && pj ? 0.4 : 1;
+      }
+    }
+
+    // zvýraznění tahu: pulzující zlatý prstenec
+    if (naTahu) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, pr.vnejsi + 3 + pulz * 3, 0, Math.PI * 2);
+      ctx.lineWidth = 2.5 + pulz;
+      ctx.strokeStyle = `rgba(250,214,120,${0.75 + pulz * 0.25})`;
+      ctx.shadowColor = 'rgba(255,200,90,0.9)';
+      ctx.shadowBlur = (10 + pulz * 12) * v.dpr;
+      ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+    }
+
     if (vybrany || najety) {
       ctx.beginPath();
-      ctx.arc(cx, cy, r + 3.5, 0, Math.PI * 2);
+      ctx.arc(cx, cy, pr.vnejsi + (naTahu ? 9 : 3.5), 0, Math.PI * 2);
       ctx.lineWidth = vybrany ? 2.5 : 1.5;
       ctx.strokeStyle = vybrany ? '#f0cf7e' : 'rgba(240,207,126,0.55)';
       if (vybrany) {
@@ -284,8 +469,61 @@ export class VykreslovacMapy {
       kreslitPreskrtnuteOko(ctx, bx, by, br * 0.62);
     }
 
+    // PJ: štítky stavů při najetí / výběru
+    if (pj && (vybrany || najety) && stavy.length) {
+      ctx.globalAlpha = 1;
+      ctx.font = '700 9px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const sirky = stavy.map((st) => Math.max(16, ctx.measureText(st.def.zkratka).width + 8));
+      const celkem = sirky.reduce((a, b) => a + b, 0) + (stavy.length - 1) * 3;
+      let x = cx - celkem / 2;
+      const y = cy - pr.vnejsi - (naTahu ? 18 : 12);
+      stavy.forEach((st, i) => {
+        zaoblenyObdelnik(ctx, x, y - 7, sirky[i], 14, 7);
+        ctx.fillStyle = st.def.barva;
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = st.auto ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.75)';
+        if (st.auto) ctx.setLineDash([2, 2]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = svetlost(st.def.barva) > 0.6 ? '#111' : '#fff';
+        ctx.fillText(st.def.zkratka, x + sirky[i] / 2, y + 0.5);
+        x += sirky[i] + 3;
+      });
+      ctx.globalAlpha = t.skryty ? 0.4 : 1;
+    }
+
+    // TV: značka „na tahu“ nad žetonem
+    if (naTahu && !pj) {
+      const vel = Math.max(12, Math.min(18, r * 0.32));
+      const y = cy - pr.vnejsi - 10 - pulz * 4;
+      ctx.font = `700 ${vel}px Cinzel, 'Times New Roman', serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const text = 'na tahu';
+      const tw = ctx.measureText(text).width + vel * 1.2;
+      const h = vel * 1.55;
+      ctx.beginPath();
+      ctx.moveTo(cx - vel * 0.45, y - 1);
+      ctx.lineTo(cx + vel * 0.45, y - 1);
+      ctx.lineTo(cx, y + vel * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = '#e8c06a';
+      ctx.fill();
+      zaoblenyObdelnik(ctx, cx - tw / 2, y - h - 1, tw, h, h / 2);
+      ctx.fillStyle = 'rgba(20,14,6,0.88)';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#e8c06a';
+      ctx.stroke();
+      ctx.fillStyle = '#f6dc94';
+      ctx.fillText(text, cx, y - h / 2 - 0.5);
+    }
+
     // HP lišta a jméno
-    let y = cy + r + 4;
+    let y = cy + pr.vnejsi + 4;
     const ukazHp = t.hp != null && t.hpMax != null && t.hpMax > 0 && (pj || t.hpVerejne);
     if (ukazHp && r > 5) {
       const w = Math.max(24, Math.min(r * 1.7, 120));
@@ -349,6 +587,12 @@ function kreslitPreskrtnuteOko(ctx: CanvasRenderingContext2D, x: number, y: numb
   ctx.lineTo(x + s * 0.9, y - s * 0.9);
   ctx.stroke();
   ctx.restore();
+}
+
+/** relativní světlost barvy 0–1 (pro volbu barvy textu na štítku) */
+function svetlost(hex: string) {
+  const [r, g, b] = rgb(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 }
 
 function rgb(hex: string): [number, number, number] {

@@ -3,6 +3,8 @@ import { api } from '../api';
 import type { Atmosfera, Nadech, SynthZvuk, Udalost } from '../types';
 import { haptika, Posuvnik, Sekce, Segment } from './Komponenty';
 import type { Ctx } from './Komponenty';
+import CasPocasi from './CasPocasi';
+import KnihovnaVyber, { usePrehravac, ZVUKY_RYCHLE } from './KnihovnaVyber';
 
 const EFEKTY: { typ: 'blesk' | 'otres' | 'zasah' | 'vybuch' | 'kouzlo' | 'leceni'; popisek: string; ikona: string; barva: string }[] = [
   { typ: 'blesk', popisek: 'Blesk', ikona: '⚡', barva: '#f0e08a' },
@@ -54,6 +56,22 @@ export default function TabEfekty({ c }: { c: Ctx }) {
   const vstup = useRef<HTMLInputElement>(null);
   const [nahrava, setNahrava] = useState(false);
   const [stisknuto, setStisknuto] = useState<string | null>(null);
+  const [knihovna, setKnihovna] = useState(false);
+  const [pridano, setPridano] = useState<number[]>([]);
+  const [pridava, setPridava] = useState<number | null>(null);
+  const prehravac = usePrehravac();
+
+  const pridatZKnihovny = async (pid: number) => {
+    setPridava(pid);
+    try {
+      await api.pouzitZKnihovny(id, pid);
+      setPridano((x) => [...x, pid]);
+      c.obnovit();
+    } catch (e) {
+      c.chyba('Nepodařilo se přidat zvuk', e);
+    }
+    setPridava(null);
+  };
 
   const poslat = async (u: Udalost, klic: string) => {
     haptika(15);
@@ -203,9 +221,14 @@ export default function TabEfekty({ c }: { c: Ctx }) {
           </ul>
         )}
         <input ref={vstup} type="file" accept="audio/*" hidden onChange={(e) => nahratZvuk(e.target.files?.[0])} />
-        <button type="button" className="ov-tl siroke" disabled={nahrava} onClick={() => vstup.current?.click()}>
-          {nahrava ? 'Nahrávám…' : 'Nahrát zvuk'}
-        </button>
+        <div className="ov-dva zv-pridat">
+          <button type="button" className="ov-tl" disabled={nahrava} onClick={() => vstup.current?.click()}>
+            {nahrava ? 'Nahrávám…' : 'Nahrát zvuk'}
+          </button>
+          <button type="button" className="ov-tl zlate" onClick={() => setKnihovna(true)}>
+            Přidat z knihovny
+          </button>
+        </div>
 
         <Posuvnik
           popisek="Hlasitost efektů"
@@ -216,6 +239,35 @@ export default function TabEfekty({ c }: { c: Ctx }) {
           onZmena={(v) => c.zmenit({ hlasitostEfektu: v })}
         />
       </Sekce>
+
+      <CasPocasi c={c} />
+
+      {knihovna && (
+        <KnihovnaVyber
+          druh="zvuk"
+          nadpis="Zvuky z knihovny"
+          rychle={ZVUKY_RYCHLE}
+          onZavrit={() => {
+            prehravac.zastavit();
+            setKnihovna(false);
+          }}
+          akce={(p) => (
+            <>
+              <button type="button" className={`ov-tl maly ${prehravac.hraje === p.id ? 'aktivni' : ''}`} aria-label={`${prehravac.hraje === p.id ? 'Zastavit' : 'Přehrát'} náhled: ${p.nazev}`} onClick={() => prehravac.prepni(p.id, p.url)}>
+                {prehravac.hraje === p.id ? '■' : '▶'}
+              </button>
+              <button
+                type="button"
+                className={`ov-tl maly ${pridano.includes(p.id) ? 'aktivni' : 'zlate'}`}
+                disabled={pridava === p.id || pridano.includes(p.id)}
+                onClick={() => pridatZKnihovny(p.id)}
+              >
+                {pridano.includes(p.id) ? 'Přidáno' : pridava === p.id ? '…' : 'Přidat'}
+              </button>
+            </>
+          )}
+        />
+      )}
     </>
   );
 }

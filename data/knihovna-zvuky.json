@@ -1,0 +1,4866 @@
+[
+ {
+  "druh": "zvuk",
+  "nazev": "Drak 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/dragon-flap-dragonflap-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/dragon-flap-0",
+  "autor": "VishwaJai",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "dragon"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.4,
+   "puvodni": "Dragon Flap – dragonflap.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/dragonflap.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Skřet / zlobr 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/big-scary-troll-sounds-troll-roars_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/big-scary-troll-sounds",
+  "autor": "Darsycho",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "orc",
+   "grunt"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 10.97,
+   "puvodni": "Big scary troll sounds – troll-roars_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/troll-roars_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Skřet / zlobr 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/big-scary-troll-sounds-troll-idle-noises_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/big-scary-troll-sounds",
+  "autor": "Darsycho",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "orc",
+   "grunt"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 25.73,
+   "puvodni": "Big scary troll sounds – troll-idle-noises_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/troll-idle-noises_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Skřet / zlobr 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/big-scary-troll-sounds-scrapped-troll-sounds-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/big-scary-troll-sounds",
+  "autor": "Darsycho",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "orc",
+   "grunt"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 10.14,
+   "puvodni": "Big scary troll sounds – scrapped-troll-sounds.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/scrapped-troll-sounds.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Příšera 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/silent-beast-growls-4-silent_beast_growl-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/silent-beast-growls4",
+  "autor": "pauliuw",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "monster"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.66,
+   "puvodni": "Silent beast growls(4) – silent_beast_growl.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/silent_beast_growl.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Příšera 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/silent-beast-growls-4-silent_beast_growl_1-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/silent-beast-growls4",
+  "autor": "pauliuw",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "monster"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.04,
+   "puvodni": "Silent beast growls(4) – silent_beast_growl_1.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/silent_beast_growl_1.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Příšera 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/silent-beast-growls-4-silent_beast_growl_2-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/silent-beast-growls4",
+  "autor": "pauliuw",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "monster"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.88,
+   "puvodni": "Silent beast growls(4) – silent_beast_growl_2.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/silent_beast_growl_2.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Příšera 4",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/silent-beast-growls-4-silent_beast_growl_3-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/silent-beast-growls4",
+  "autor": "pauliuw",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "monster"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.31,
+   "puvodni": "Silent beast growls(4) – silent_beast_growl_3.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/silent_beast_growl_3.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Příšera 5",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/monster-snarls-monster-snarls_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/monster-snarls",
+  "autor": "Darsycho",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "monster"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 13.01,
+   "puvodni": "Monster snarls – monster-snarls_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/monster-snarls_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Vlk",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/wolf-monster-sound-wolf_monster_6-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/wolf-monster-sound",
+  "autor": "CaveboyTup",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "wolf"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.59,
+   "puvodni": "Wolf Monster Sound – wolf_monster_6.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/wolf_monster_6.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Duch 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/ghostmonster-sounds-ghostmonster-sounds_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/ghostmonster-sounds",
+  "autor": "iletzy",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ghost"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 20.51,
+   "puvodni": "Ghostmonster sounds – Ghostmonster sounds_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/Ghostmonster%20sounds_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Goblin 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/goblin-feast-goblinseating-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/goblin-feast",
+  "autor": "Eldritch Grim",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "goblin"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 25.5,
+   "puvodni": "Goblin Feast – goblinseating.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/goblinseating.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Oheň 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fire-crackling-fire-1_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fire-crackling",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "fire"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 3.63,
+   "puvodni": "Fire Crackling – fire-1_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/fire-1_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zombie 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/zombie-moans-darsycho__zombie-moans_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/zombie-moans",
+  "autor": "Darsycho",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "zombie",
+   "undead"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 15.86,
+   "puvodni": "Zombie moans – darsycho__zombie-moans_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/darsycho__zombie-moans_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zombie 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/zombie-pain-zombie_pain_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/zombie-pain",
+  "autor": "Vinrax",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "zombie",
+   "undead"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.35,
+   "puvodni": "Zombie Pain – zombie_pain_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/zombie_pain_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Duch 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/scary-high-pitched-ghost-scaryhighpitchedghost_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/scary-high-pitched-ghost",
+  "autor": "Fupi",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ghost"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 22.8,
+   "puvodni": "Scary High-pitched Ghost – scaryhighpitchedghost_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/scaryhighpitchedghost_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Duch 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/ghostly-cackle-laugh-1-ghostly_cackle_laugh_1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/ghostly-cackle-laugh-1",
+  "autor": "Nocturnal_Vanguard",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ghost"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 4.23,
+   "puvodni": "Ghostly Cackle Laugh 1 – ghostly_cackle_laugh_1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/ghostly_cackle_laugh_1.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Výkřik 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/horror-scream1-scream_horror1_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/horror-scream1",
+  "autor": "Vinrax",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "scream"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 11.15,
+   "puvodni": "Horror scream1 – scream_horror1_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/scream_horror1_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Smích",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/evil-laugh-laugh-evil-1_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/evil-laugh",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "laugh"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 2.59,
+   "puvodni": "Evil Laugh – laugh-evil-1_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/laugh-evil-1_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Výkřik 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/high-pitch-scream-sounds-2-high_pitch_scream_gverb-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/high-pitch-scream-sounds2",
+  "autor": "pauliuw",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "scream"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 2.53,
+   "puvodni": "High pitch scream sounds(2) – high_pitch_scream_gverb.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/high_pitch_scream_gverb.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Výkřik 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/high-pitch-scream-sounds-2-high_pitch_scream-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/high-pitch-scream-sounds2",
+  "autor": "pauliuw",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "scream"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 2.53,
+   "puvodni": "High pitch scream sounds(2) – high_pitch_scream.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/high_pitch_scream.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zlý smích 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/evil-laugh-2-evil_laugh_02_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/evil-laugh-2",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "laugh",
+   "evil"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 1.91,
+   "puvodni": "Evil Laugh 2 – evil_laugh_02_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/evil_laugh_02_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Štít",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/seamless-energy-emission-loop-movingshield_sound-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/seamless-energy-emission-loop",
+  "autor": "zeroisnotnull",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "shield"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 5.28,
+   "puvodni": "Seamless Energy Emission Loop – movingshield_sound.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/movingshield_sound.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kouzlo 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/magic-spell-sfx-magical_1_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/magic-spell-sfx",
+  "autor": "JaggedStone",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "spell",
+   "magic"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.65,
+   "puvodni": "Magic Spell SFX – magical_1_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/magical_1_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kouzlo 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/magic-spell-sfx-magical_2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/magic-spell-sfx",
+  "autor": "JaggedStone",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "spell",
+   "magic"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.41,
+   "puvodni": "Magic Spell SFX – magical_2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/magical_2.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kouzlo 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/magic-spell-sfx-magical_3-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/magic-spell-sfx",
+  "autor": "JaggedStone",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "spell",
+   "magic"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.85,
+   "puvodni": "Magic Spell SFX – magical_3.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/magical_3.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kouzlo 4",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/magic-spell-sfx-magical_4-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/magic-spell-sfx",
+  "autor": "JaggedStone",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "spell",
+   "magic"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 2.46,
+   "puvodni": "Magic Spell SFX – magical_4.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/magical_4.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kouzlo 5",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/magic-spell-sfx-magical_5-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/magic-spell-sfx",
+  "autor": "JaggedStone",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "spell",
+   "magic"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.49,
+   "puvodni": "Magic Spell SFX – magical_5.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/magical_5.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Léčení 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-healing-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds",
+  "autor": "neuvedeno",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "heal"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 22.54,
+   "puvodni": "Spell sounds – healing.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/healing.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Portál 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-teleport-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds",
+  "autor": "neuvedeno",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "portal"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 8.28,
+   "puvodni": "Spell sounds – teleport.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/teleport.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Blesk 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-electricspell-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds",
+  "autor": "neuvedeno",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "lightning"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 20.74,
+   "puvodni": "Spell sounds – electricspell.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/electricspell.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Blesk 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-electricspell2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds",
+  "autor": "neuvedeno",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "lightning"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 21.13,
+   "puvodni": "Spell sounds – electricspell2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/electricspell2.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Oheň 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/synthesized-fire-sound-effect-fire_sound_effect_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/synthesized-fire-sound-effect",
+  "autor": "Spring Spring",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "fire"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 7.71,
+   "puvodni": "Synthesized Fire Sound Effect – fire_sound_effect_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/fire_sound_effect_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Dveře 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/stone-door-stone_door-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/stone-door",
+  "autor": "bonebrah",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door",
+   "creak"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 1.67,
+   "puvodni": "Stone Door – stone_door.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/stone_door.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Dveře 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/iron-door-iron_door_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/iron-door",
+  "autor": "themightyglider",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door",
+   "creak"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.86,
+   "puvodni": "Iron Door – iron_door_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/iron_door_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Dveře 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/opening-lock-and-door-door_open_1-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/opening-lock-and-door",
+  "autor": "RPG",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door",
+   "creak"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 5.62,
+   "puvodni": "Opening lock and door – door_open_1.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/door_open_1.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kroky 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/random-sounds-samples-full-steps-stereo-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/random-sounds-samples",
+  "autor": "neuvedeno",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "footsteps"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 4.99,
+   "puvodni": "Random Sounds Samples – full steps stereo.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/full%20steps%20stereo.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kroky 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/random-sounds-samples-foot-left-stereo-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/random-sounds-samples",
+  "autor": "neuvedeno",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "footsteps"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.71,
+   "puvodni": "Random Sounds Samples – foot left stereo.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/foot%20left%20stereo.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kroky 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/footsteps-01-footstep_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/footsteps-0",
+  "autor": "GboxMikeFozzy",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "footsteps"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.18,
+   "puvodni": "Footsteps – 01-footstep_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/01-footstep_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Mince 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/coin-splash-coinsplash_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/coin-splash",
+  "autor": "LordTomorrow",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "coins"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.37,
+   "puvodni": "Coin Splash – coinsplash_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/coinsplash_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Mince 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/coin-sounds-coinsounds011015_0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/coin-sounds",
+  "autor": "syncopika",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "coins"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 20.82,
+   "puvodni": "coin sounds – coinsounds011015_0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/coinsounds011015_0.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Mince 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/two-tone-melody-modified-coins-modified_coins-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/two-tone-melody-modified-coins",
+  "autor": "mnilsson",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "coins"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 7.21,
+   "puvodni": "Two tone melody + modified coins – modified_coins.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/modified_coins.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zlý smích 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/sinister-laugh-evil-laugh3-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/sinister-laugh",
+  "autor": "WeaponGuy",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "laugh",
+   "evil"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 2.22,
+   "puvodni": "Sinister Laugh – evil laugh3.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/evil%20laugh3.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zlý smích 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/sinister-laugh-evil_laugh3-filtered-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/sinister-laugh",
+  "autor": "WeaponGuy",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "laugh",
+   "evil"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 2.3,
+   "puvodni": "Sinister Laugh – evil_laugh3-filtered.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/evil_laugh3-filtered.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Vítr",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/wind-whoosh-loop-wind-woosh-loop-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/wind-whoosh-loop",
+  "autor": "SketchMan3",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "wind"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 6.01,
+   "puvodni": "wind whoosh loop – wind woosh loop.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/wind%20woosh%20loop.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zásah 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/hurt-sound-effects-hurt_01_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/hurt-sound-effects",
+  "autor": "EZduzziteh",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "hit",
+   "impact"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.31,
+   "puvodni": "Hurt Sound Effects – hurt_01_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/hurt_01_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zásah 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/hurt-sound-effects-hurt_05-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/hurt-sound-effects",
+  "autor": "EZduzziteh",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "hit",
+   "impact"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.44,
+   "puvodni": "Hurt Sound Effects – hurt_05.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/hurt_05.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zásah 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/hurt-sound-effects-hurt_03-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/hurt-sound-effects",
+  "autor": "EZduzziteh",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "hit",
+   "impact"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.21,
+   "puvodni": "Hurt Sound Effects – hurt_03.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/hurt_03.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Výbuch 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/chunky-explosion-chunky-explosion-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/chunky-explosion",
+  "autor": "Joth",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "explosion"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 5.64,
+   "puvodni": "Chunky Explosion – Chunky Explosion.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/Chunky%20Explosion.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Výbuch 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/explosion-somewhere-far-explosion_somewhere_far-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/explosion-somewhere-far",
+  "autor": "pauliuw",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "explosion"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 3,
+   "puvodni": "Explosion somewhere far – explosion_somewhere_far.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/explosion_somewhere_far.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zvon / roh 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/basic-sound-effects-bell1_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/basic-sound-effects",
+  "autor": "n4",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "bell",
+   "horn"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 1.57,
+   "puvodni": "Basic Sound Effects – bell1_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bell1_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zvon / roh 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/basic-sound-effects-bell2_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/basic-sound-effects",
+  "autor": "n4",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "bell",
+   "horn"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 1.57,
+   "puvodni": "Basic Sound Effects – bell2_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bell2_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zvon / roh 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/basic-sound-effects-bell3_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/basic-sound-effects",
+  "autor": "n4",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "bell",
+   "horn"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 3.58,
+   "puvodni": "Basic Sound Effects – bell3_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bell3_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Výbuch 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/basic-sound-effects-explosion_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/basic-sound-effects",
+  "autor": "n4",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "explosion"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 3.08,
+   "puvodni": "Basic Sound Effects – explosion_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/explosion_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Voda 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/basic-sound-effects-splash1_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/basic-sound-effects",
+  "autor": "n4",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "water"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 3.08,
+   "puvodni": "Basic Sound Effects – splash1_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/splash1_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Voda 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/basic-sound-effects-splash2_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/basic-sound-effects",
+  "autor": "n4",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "water"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 3.08,
+   "puvodni": "Basic Sound Effects – splash2_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/splash2_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Démon 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/demon-voice-game-over-demon-go_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/demon-voice-game-over",
+  "autor": "freestockimages",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "demon"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 14.05,
+   "puvodni": "Demon voice Game Over – demon-go_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/demon-go_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sliz 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/slime-ultimate-the-best-slime_step_1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/slime-ultimate-the-best",
+  "autor": "RandomUser",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "slime"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.71,
+   "puvodni": "Slime ultimate the best – slime_step_1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/slime_step_1.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Smrt 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/orc-voice-die_human_scum-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/orc-voice",
+  "autor": "Tim Rockk",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "death"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 2.12,
+   "puvodni": "orc voice – die_human_scum.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/die_human_scum.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Smrt 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/orc-voice-die-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/orc-voice",
+  "autor": "Tim Rockk",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "death"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 1.04,
+   "puvodni": "orc voice – die.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/die.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Démon 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/demon-voice-dl_demon_moohaaa_laugh-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/demon-voice",
+  "autor": "Tim Rockk",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "demon"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 4.21,
+   "puvodni": "demon voice – dl_demon_moohaaa_laugh.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/dl_demon_moohaaa_laugh.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Démon 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/demon-voice-dl_demon_fight_grunt_3-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/demon-voice",
+  "autor": "Tim Rockk",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "demon"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.06,
+   "puvodni": "demon voice – dl_demon_fight_grunt_3.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/dl_demon_fight_grunt_3.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Pavouk / hmyz 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/insect-or-alien-scream-insectoralien-flac.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/insect-or-alien-scream",
+  "autor": "qubodup",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "spider",
+   "insect"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.31,
+   "puvodni": "Insect or alien scream – insectoralien.flac",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/insectoralien.flac"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Pavouk / hmyz 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/insect-or-alien-scream-short-insectoralienshort_0-flac.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/insect-or-alien-scream-short",
+  "autor": "qubodup",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "spider",
+   "insect"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.68,
+   "puvodni": "Insect or alien scream (short) – insectoralienshort_0.flac",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/insectoralienshort_0.flac"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Past / mechanismus 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/various-sound-effects-click_1-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/various-sound-effects-0",
+  "autor": "Spring Spring",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "trap",
+   "mechanism"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.55,
+   "puvodni": "Various Sound Effects – click_1.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/click_1.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Portál 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/various-sound-effects-teleport_2-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/various-sound-effects-0",
+  "autor": "Spring Spring",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "portal"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 3.92,
+   "puvodni": "Various Sound Effects – teleport_2.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/teleport_2.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Truhla / zámek 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/various-sound-effects-snd_treasure-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/various-sound-effects-0",
+  "autor": "Spring Spring",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "chest",
+   "lock"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.16,
+   "puvodni": "Various Sound Effects – snd_treasure.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/snd_treasure.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Meč 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/various-sound-effects-snd_enemysword-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/various-sound-effects-0",
+  "autor": "Spring Spring",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sword",
+   "clash"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.89,
+   "puvodni": "Various Sound Effects – snd_enemysword.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/snd_enemysword.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Rána pěstí 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/ingame-samples-audio-doorpunch_0-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/ingame-samples-audio",
+  "autor": "natlapse",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "punch"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.6,
+   "puvodni": "ingame samples Audio – DoorPunch_0.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/DoorPunch_0.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Rána pěstí 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/ingame-samples-audio-impact-doorpunch_0-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/ingame-samples-audio",
+  "autor": "natlapse",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "punch"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.6,
+   "puvodni": "ingame samples Audio – Impact DoorPunch_0.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/Impact%20DoorPunch_0.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Portál 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/teleport-spell-teleport-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/teleport-spell",
+  "autor": "Ogrebane",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "portal"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.67,
+   "puvodni": "Teleport Spell – teleport.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/teleport.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Léčení 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/magic-words-healing-sound-effect-health_restore-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/magic-words-healing-sound-effect",
+  "autor": "Spring Spring",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "heal"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 3.08,
+   "puvodni": "Magic Words + Healing Sound Effect – health_restore.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/health_restore.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ohnivá koule",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fireball-105016__julien-matthey__jm-fx-fireball-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fireball-1",
+  "autor": "neuvedeno",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "fireball"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 2.01,
+   "puvodni": "Fireball – 105016__julien-matthey__jm-fx-fireball-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/105016__julien-matthey__jm-fx-fireball-01.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Truhla / zámek 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/game-over-bad-chest-sfx-game_over_bad_chest-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/game-over-bad-chest-sfx",
+  "autor": "Oiboo",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "chest",
+   "lock"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 6.03,
+   "puvodni": "Game Over - Bad chest SFX – game_over_bad_chest.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/game_over_bad_chest.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Truhla / zámek 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/open-chest-sfx-open-chest_0-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/open-chest-sfx",
+  "autor": "Oiboo",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "chest",
+   "lock"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 2.56,
+   "puvodni": "open chest SFX – open chest_0.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/open%20chest_0.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Past / mechanismus 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/equipment-clicks-ii-equipmentclicks-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/equipment-clicks-ii",
+  "autor": "LFA",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "trap",
+   "mechanism"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 5.69,
+   "puvodni": "Equipment Clicks II – equipmentclicks.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/equipmentclicks.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Past / mechanismus 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/equipment-clicks-iii-equipment_clicks3-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/equipment-clicks-iii",
+  "autor": "LFA",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "trap",
+   "mechanism"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 22.96,
+   "puvodni": "equipment clicks III – equipment_clicks3.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/equipment_clicks3.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kostlivec 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/skeletonsfxshortpack-skeleton1sfx_0-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/skeletonsfxshortpack",
+  "autor": "Colodical",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "skeleton"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 3.74,
+   "puvodni": "SkeletonSFXShortPack – skeleton1sfx_0.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/skeleton1sfx_0.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kostlivec 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/skeletonsfxshortpack-skeleton2sfx_0-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/skeletonsfxshortpack",
+  "autor": "Colodical",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "skeleton"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.8,
+   "puvodni": "SkeletonSFXShortPack – skeleton2sfx_0.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/skeleton2sfx_0.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zombie 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/zombie-noises-zombie_noises_0-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/zombie-noises",
+  "autor": "DonkeyMan",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "netvoři",
+   "zombie",
+   "undead"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 22.83,
+   "puvodni": "Zombie Noises – zombie_noises_0.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/zombie_noises_0.mp3"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kostlivec 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/undead-sound-effects-skeleton_sounds-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/undead-sound-effects",
+  "autor": "Ramblez",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "netvoři",
+   "skeleton"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 23.85,
+   "puvodni": "Undead Sound effects – skeleton_sounds.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/skeleton_sounds.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Rána pěstí 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/punch-sfx-punch_1_0-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/punch-sfx",
+  "autor": "DavidW",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "boj",
+   "punch"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 1.36,
+   "puvodni": "Punch SFX – punch_1_0.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/punch_1_0.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Goblin 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/goblin-death-goblin-death-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/goblin-death",
+  "autor": "spookymodem",
+  "licence": "CC-BY 3.0",
+  "stitky": [
+   "netvoři",
+   "goblin"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.7,
+   "puvodni": "Goblin Death – Goblin Death.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/Goblin%20Death.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Goblin 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/goblin-scream-goblin-scream-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/goblin-scream",
+  "autor": "spookymodem",
+  "licence": "CC-BY 3.0",
+  "stitky": [
+   "netvoři",
+   "goblin"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.06,
+   "puvodni": "Goblin Scream – Goblin Scream.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/Goblin%20Scream.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Jásot davu 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/applause-applause-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/applause",
+  "autor": "neuvedeno",
+  "licence": "CC-BY 3.0",
+  "stitky": [
+   "lidé",
+   "crowd",
+   "cheer"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 7.68,
+   "puvodni": "Applause – applause.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/applause.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sliz 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/plight-of-the-slime-voice-little_slime-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/plight-slime-voice",
+  "autor": "bart",
+  "licence": "CC-BY 3.0",
+  "stitky": [
+   "netvoři",
+   "slime"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 16.59,
+   "puvodni": "Plight of the Slime (voice) – little_slime.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/little_slime.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Meč 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/sword-swing-sword_sfx-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/sword-swing",
+  "autor": "DavidW",
+  "licence": "OGA-BY 4.0",
+  "stitky": [
+   "boj",
+   "sword",
+   "clash"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.34,
+   "puvodni": "Sword Swing – sword_sfx.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/sword_sfx.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Léčení 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/heal-heal-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/heal",
+  "autor": "Zoltan Mihalyi",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "kouzla",
+   "heal"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 0.29,
+   "puvodni": "Heal – heal.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/heal.wav"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Šíp / luk",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/bow-arrow-shot-shoot-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/bow-arrow-shot",
+  "autor": "dorkster",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "boj",
+   "arrow",
+   "bow"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.47,
+   "puvodni": "Bow & Arrow Shot – shoot.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/shoot.ogg"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řev příšery 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-roar_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "roar"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.42,
+   "puvodni": "80 CC0 creature SFX – roar_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řev příšery 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-roar_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "roar"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.94,
+   "puvodni": "80 CC0 creature SFX – roar_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řev příšery 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-roar_03-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "roar"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.5,
+   "puvodni": "80 CC0 creature SFX – roar_03.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Trol 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-troll_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "troll"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.6,
+   "puvodni": "80 CC0 creature SFX – troll_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Trol 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-troll_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "troll"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.84,
+   "puvodni": "80 CC0 creature SFX – troll_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Trol 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-troll_03-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "troll"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.47,
+   "puvodni": "80 CC0 creature SFX – troll_03.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Vytí",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-howl-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "wolf",
+   "howl"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.76,
+   "puvodni": "80 CC0 creature SFX – howl.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Výkřik tvora 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-scream_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "scream"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.99,
+   "puvodni": "80 CC0 creature SFX – scream_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Výkřik tvora 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-scream_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "scream"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.99,
+   "puvodni": "80 CC0 creature SFX – scream_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Útok příšery 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-attack_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "attack"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.24,
+   "puvodni": "80 CC0 creture SFX #2 – attack_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Útok příšery 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-attack_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "attack"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.73,
+   "puvodni": "80 CC0 creture SFX #2 – attack_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Útok příšery 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-attack_03-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "attack"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.55,
+   "puvodni": "80 CC0 creture SFX #2 – attack_03.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Smrt příšery 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-die_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "death"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.52,
+   "puvodni": "80 CC0 creture SFX #2 – die_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Smrt příšery 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-die_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "death"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.71,
+   "puvodni": "80 CC0 creture SFX #2 – die_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Dupot obra",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-stomp_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "stomp"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.47,
+   "puvodni": "80 CC0 creture SFX #2 – stomp_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sliz 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-slime_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "slime"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.57,
+   "puvodni": "80 CC0 creture SFX #2 – slime_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Chrochtání 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-grunt_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "grunt",
+   "orc"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.97,
+   "puvodni": "80 CC0 creature SFX – grunt_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Chrochtání 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-grunt_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "grunt",
+   "orc"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.57,
+   "puvodni": "80 CC0 creature SFX – grunt_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Chrochtání 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-grunt_03-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "grunt",
+   "orc"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.71,
+   "puvodni": "80 CC0 creature SFX – grunt_03.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Hmyz 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-bug_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "insect",
+   "bug"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.63,
+   "puvodni": "80 CC0 creature SFX – bug_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Hmyz 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-bug_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "insect",
+   "bug"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.6,
+   "puvodni": "80 CC0 creature SFX – bug_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Hmyz / pavouk 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-bug_05-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "insect",
+   "spider"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.37,
+   "puvodni": "80 CC0 creture SFX #2 – bug_05.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Hmyz / pavouk 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-bug_06-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "insect",
+   "spider"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.47,
+   "puvodni": "80 CC0 creture SFX #2 – bug_06.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Příšera žere / plive 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-eat_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "monster"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.63,
+   "puvodni": "80 CC0 creature SFX – eat_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Příšera žere / plive 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creature-sfx-eat_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "monster"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.42,
+   "puvodni": "80 CC0 creature SFX – eat_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zavrčení příšery 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/16-monster-growls-monster-1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/16-monster-growls",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "growl"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.57,
+   "puvodni": "16 Monster Growls – monster.1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/monster_-_starninjas.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zavrčení příšery 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/16-monster-growls-monster-5-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/16-monster-growls",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "growl"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.97,
+   "puvodni": "16 Monster Growls – monster.5.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/monster_-_starninjas.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zavrčení příšery 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/16-monster-growls-monster-9-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/16-monster-growls",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "growl"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.28,
+   "puvodni": "16 Monster Growls – monster.9.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/monster_-_starninjas.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Monstrózní zavrčení 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/6-monstrous-growls-growl1-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/6-monstrous-growls",
+  "autor": "bart",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "netvoři",
+   "growl"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.12,
+   "puvodni": "6 monstrous growls – growl1.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/growls.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Monstrózní zavrčení 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/6-monstrous-growls-growl2-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/6-monstrous-growls",
+  "autor": "bart",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "netvoři",
+   "growl"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.28,
+   "puvodni": "6 monstrous growls – growl2.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/growls.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Monstrózní zavrčení 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/6-monstrous-growls-growl3-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/6-monstrous-growls",
+  "autor": "bart",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "netvoři",
+   "growl"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 4.39,
+   "puvodni": "6 monstrous growls – growl3.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/growls.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Medvěd 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/bear-growls-ogg-bear_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/bear-growls",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "bear",
+   "growl"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.1,
+   "puvodni": "Bear Growls – ogg/bear_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bear.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Medvěd 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/bear-growls-ogg-bear_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/bear-growls",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "bear",
+   "growl"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.23,
+   "puvodni": "Bear Growls – ogg/bear_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bear.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řev obří opice 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/gorilla-sounds-ogg-gorilla_roar-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/gorilla-sounds",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ape",
+   "roar"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.57,
+   "puvodni": "Gorilla Sounds – ogg/gorilla_roar.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/gorilla.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řev obří opice 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/gorilla-sounds-ogg-gorilla_snarl_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/gorilla-sounds",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ape",
+   "roar"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.12,
+   "puvodni": "Gorilla Sounds – ogg/gorilla_snarl_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/gorilla.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Netopýr 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/bat-screeches-ogg-bat_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/bat-screeches",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "bat"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.46,
+   "puvodni": "Bat Screeches – ogg/bat_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bat.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Netopýr 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/bat-screeches-ogg-bat_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/bat-screeches",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "bat"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.78,
+   "puvodni": "Bat Screeches – ogg/bat_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bat.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Netopýr 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/bat-screeches-ogg-bat_03-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/bat-screeches",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "bat"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.41,
+   "puvodni": "Bat Screeches – ogg/bat_03.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bat.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Duch / ghast 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/7-ghast-sounds-ghast-starninjas-ghast_hurt-1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/7-ghast-sounds",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ghost",
+   "ghast"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.54,
+   "puvodni": "7 Ghast Sounds – ghast - StarNinjas/ghast_hurt.1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/ghast_-_starninjas.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Duch / ghast 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/7-ghast-sounds-ghast-starninjas-ghast_cries-1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/7-ghast-sounds",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ghost",
+   "ghast"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.04,
+   "puvodni": "7 Ghast Sounds – ghast - StarNinjas/ghast_cries.1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/ghast_-_starninjas.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sténání nemrtvých 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/undead-moans-undead-1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/undead-moans",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "undead",
+   "moan"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.32,
+   "puvodni": "Undead Moans – undead-1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/undead-moans.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sténání nemrtvých 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/undead-moans-undead-2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/undead-moans",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "undead",
+   "moan"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.91,
+   "puvodni": "Undead Moans – undead-2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/undead-moans.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sténání nemrtvých 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/undead-moans-undead-3-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/undead-moans",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "undead",
+   "moan"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.12,
+   "puvodni": "Undead Moans – undead-3.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/undead-moans.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zombie 4",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/zombies-sound-pack-zombies-zombie-1-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/zombies-sound-pack",
+  "autor": "artisticdude",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "zombie"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.89,
+   "puvodni": "Zombies Sound Pack – zombies/zombie-1.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/zombies.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zombie 5",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/zombies-sound-pack-zombies-zombie-13-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/zombies-sound-pack",
+  "autor": "artisticdude",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "zombie"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.6,
+   "puvodni": "Zombies Sound Pack – zombies/zombie-13.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/zombies.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sténání ducha 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/ghost-monster-voice-moaning-growling-qubodup-ghostmoans-mp3-qubodup-ghostmoan02-.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/ghost-monster-voice-moaning-growling",
+  "autor": "qubodup",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ghost",
+   "moan"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 5.22,
+   "puvodni": "Ghost Monster Voice Moaning & Growling – qubodup-GhostMoans/mp3/qubodup-GhostMoan02.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/qubodup-GhostMoans.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sténání ducha 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/ghost-monster-voice-moaning-growling-qubodup-ghostmoans-mp3-qubodup-ghostmoan05-.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/ghost-monster-voice-moaning-growling",
+  "autor": "qubodup",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ghost",
+   "moan"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 1.8,
+   "puvodni": "Ghost Monster Voice Moaning & Growling – qubodup-GhostMoans/mp3/qubodup-GhostMoan05.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/qubodup-GhostMoans.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sténání ducha 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/ghost-monster-voice-moaning-growling-qubodup-ghostmoans-mp3-qubodup-ghostmoan03-.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/ghost-monster-voice-moaning-growling",
+  "autor": "qubodup",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "ghost",
+   "moan"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 5.8,
+   "puvodni": "Ghost Monster Voice Moaning & Growling – qubodup-GhostMoans/mp3/qubodup-GhostMoan03.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/qubodup-GhostMoans.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řeč goblina 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/goblin-speech-mp3-files-for-gaming-goblin-voices-mp3-die-human-die-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/goblin-speech-mp3-files-for-gaming",
+  "autor": "maclaird",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "netvoři",
+   "goblin",
+   "speech"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 3.27,
+   "puvodni": "Goblin speech MP3 files for gaming – Goblin Voices MP3/die human die!.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/Goblin%20Voices%20MP3_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řeč goblina 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/goblin-speech-mp3-files-for-gaming-goblin-voices-mp3-i-am-dying-mp3.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/goblin-speech-mp3-files-for-gaming",
+  "autor": "maclaird",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "netvoři",
+   "goblin",
+   "speech"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 3.16,
+   "puvodni": "Goblin speech MP3 files for gaming – Goblin Voices MP3/I am dying.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/Goblin%20Voices%20MP3_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řeč goblina 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/goblin-speech-mp3-files-for-gaming-goblin-voices-mp3-no-talking-human-move-along.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/goblin-speech-mp3-files-for-gaming",
+  "autor": "maclaird",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "netvoři",
+   "goblin",
+   "speech"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 6.09,
+   "puvodni": "Goblin speech MP3 files for gaming – Goblin Voices MP3/no talking human move along now.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/Goblin%20Voices%20MP3_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Chrastění kostí 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/bones-rattle-0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/bones-rattle",
+  "autor": "congusbongus",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "skeleton",
+   "bones"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.18,
+   "puvodni": "Bones rattle – 0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bones_rattle.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Chrastění kostí 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/bones-rattle-1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/bones-rattle",
+  "autor": "congusbongus",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "skeleton",
+   "bones"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.16,
+   "puvodni": "Bones rattle – 1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bones_rattle.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Chrastění kostí 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/bones-rattle-2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/bones-rattle",
+  "autor": "congusbongus",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "skeleton",
+   "bones"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 0.18,
+   "puvodni": "Bones rattle – 2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/bones_rattle.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Drak 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/nhfea-sound-sound-as_d_laugh-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/nhfea-sound",
+  "autor": "Roars Games",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "dragon"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.06,
+   "puvodni": "NHFEA: Sound – sound/as_d_laugh.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/sound.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Drak 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/nhfea-sound-sound-as_d_roar-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/nhfea-sound",
+  "autor": "Roars Games",
+  "licence": "CC0",
+  "stitky": [
+   "netvoři",
+   "dragon"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "netvoři",
+   "delkaSek": 2.85,
+   "puvodni": "NHFEA: Sound – sound/as_d_roar.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/sound.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Střet mečů 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/20-sword-sound-effects-attacks-and-clashes-sword-starninjas-sword-4-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sword",
+   "clash"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.63,
+   "puvodni": "20 Sword Sound Effects (Attacks and Clashes) – sword - StarNinjas/sword.4.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Střet mečů 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/20-sword-sound-effects-attacks-and-clashes-sword-starninjas-sword-5-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sword",
+   "clash"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 1.1,
+   "puvodni": "20 Sword Sound Effects (Attacks and Clashes) – sword - StarNinjas/sword.5.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Střet mečů 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/20-sword-sound-effects-attacks-and-clashes-sword-starninjas-sword-6-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sword",
+   "clash"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.57,
+   "puvodni": "20 Sword Sound Effects (Attacks and Clashes) – sword - StarNinjas/sword.6.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Čepel 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-blade_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "blade",
+   "sword"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.34,
+   "puvodni": "80 CC0 RPG SFX – blade_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Čepel 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-blade_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "blade",
+   "sword"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.34,
+   "puvodni": "80 CC0 RPG SFX – blade_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Čepel 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-blade_03-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "blade",
+   "sword"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.44,
+   "puvodni": "80 CC0 RPG SFX – blade_03.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Střet čepelí 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-weapons-and-apparel-sfx-library-sfx-sword-knife-clash-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sword",
+   "clash"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 1.38,
+   "puvodni": "Fantasy Weapons and Apparel SFX Library – sfx/sword-knife-clash-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/weapons-apparel.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Střet čepelí 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-weapons-and-apparel-sfx-library-sfx-sword-knife-clash-02-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sword",
+   "clash"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 1.57,
+   "puvodni": "Fantasy Weapons and Apparel SFX Library – sfx/sword-knife-clash-02.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/weapons-apparel.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Střet čepelí 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-weapons-and-apparel-sfx-library-sfx-sword-knife-clash-03-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sword",
+   "clash"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 1.33,
+   "puvodni": "Fantasy Weapons and Apparel SFX Library – sfx/sword-knife-clash-03.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/weapons-apparel.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Tasení / zasouvání zbraně 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-weapons-and-apparel-sfx-library-sfx-knife-sheathe-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sheathe",
+   "draw"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.65,
+   "puvodni": "Fantasy Weapons and Apparel SFX Library – sfx/knife-sheathe-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/weapons-apparel.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Tasení / zasouvání zbraně 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-weapons-and-apparel-sfx-library-sfx-knife-sheathe-02-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sheathe",
+   "draw"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.57,
+   "puvodni": "Fantasy Weapons and Apparel SFX Library – sfx/knife-sheathe-02.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/weapons-apparel.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Tasení / zasouvání zbraně 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-weapons-and-apparel-sfx-library-sfx-knife-sheathe-03-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sheathe",
+   "draw"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.6,
+   "puvodni": "Fantasy Weapons and Apparel SFX Library – sfx/knife-sheathe-03.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/weapons-apparel.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Šíp ve vzduchu 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-weapons-and-apparel-sfx-library-sfx-arrow-feathers-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "arrow"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.57,
+   "puvodni": "Fantasy Weapons and Apparel SFX Library – sfx/arrow-feathers-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/weapons-apparel.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Šíp ve vzduchu 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-weapons-and-apparel-sfx-library-sfx-arrow-feathers-02-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "arrow"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.94,
+   "puvodni": "Fantasy Weapons and Apparel SFX Library – sfx/arrow-feathers-02.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/weapons-apparel.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Výstřel z luku",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/battle-sound-effects-battle_sound_effects-bow-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/battle-sound-effects",
+  "autor": "neuvedeno",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "bow",
+   "arrow"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.57,
+   "puvodni": "Battle Sound Effects – battle_sound_effects/Bow.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/battle_sound_effects_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Svist zbraně 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/swishes-sound-pack-swishes-swish-1-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/swishes-sound-pack",
+  "autor": "artisticdude",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "swing",
+   "whoosh"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.16,
+   "puvodni": "Swishes Sound Pack – swishes/swish-1.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/swishes.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Svist zbraně 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/swishes-sound-pack-swishes-swish-10-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/swishes-sound-pack",
+  "autor": "artisticdude",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "swing",
+   "whoosh"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.16,
+   "puvodni": "Swishes Sound Pack – swishes/swish-10.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/swishes.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Svist zbraně 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/swishes-sound-pack-swishes-swish-4-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/swishes-sound-pack",
+  "autor": "artisticdude",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "swing",
+   "whoosh"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.18,
+   "puvodni": "Swishes Sound Pack – swishes/swish-4.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/swishes.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Náraz na štít 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/10-impact-shield-blocks-impact-1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/10-impactshield-blocks",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "shield",
+   "block"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.86,
+   "puvodni": "10 Impact/Shield Blocks – impact.1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/impact_-_starninjas.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Náraz na štít 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/10-impact-shield-blocks-impact-2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/10-impactshield-blocks",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "shield",
+   "block"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.52,
+   "puvodni": "10 Impact/Shield Blocks – impact.2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/impact_-_starninjas.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Náraz na štít 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/10-impact-shield-blocks-impact-3-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/10-impactshield-blocks",
+  "autor": "StarNinjas",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "shield",
+   "block"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.97,
+   "puvodni": "10 Impact/Shield Blocks – impact.3.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/impact_-_starninjas.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Úder (thwack) 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/thwack-sounds-pcm-thwack-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/thwack-sounds",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "hit",
+   "impact"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.34,
+   "puvodni": "Thwack Sounds – PCM/thwack-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/thwack-1.0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Úder (thwack) 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/thwack-sounds-pcm-thwack-02-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/thwack-sounds",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "hit",
+   "impact"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.26,
+   "puvodni": "Thwack Sounds – PCM/thwack-02.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/thwack-1.0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Úder (thwack) 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/thwack-sounds-pcm-thwack-03-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/thwack-sounds",
+  "autor": "AntumDeluge",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "hit",
+   "impact"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.18,
+   "puvodni": "Thwack Sounds – PCM/thwack-03.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/thwack-1.0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zásah těla 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fleshy-fight-sounds-hammer-1a-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fleshy-fight-sounds",
+  "autor": "will_leamon",
+  "licence": "OGA-BY 3.0",
+  "stitky": [
+   "boj",
+   "hit",
+   "punch",
+   "stab"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.63,
+   "puvodni": "Fleshy Fight Sounds – hammer-1a.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/fleshy_fight_sounds.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zásah těla 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fleshy-fight-sounds-piercing-1a-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fleshy-fight-sounds",
+  "autor": "will_leamon",
+  "licence": "OGA-BY 3.0",
+  "stitky": [
+   "boj",
+   "hit",
+   "punch",
+   "stab"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.42,
+   "puvodni": "Fleshy Fight Sounds – piercing-1a.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/fleshy_fight_sounds.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zásah těla 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fleshy-fight-sounds-punch_1a-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fleshy-fight-sounds",
+  "autor": "will_leamon",
+  "licence": "OGA-BY 3.0",
+  "stitky": [
+   "boj",
+   "hit",
+   "punch",
+   "stab"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.68,
+   "puvodni": "Fleshy Fight Sounds – punch_1a.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/fleshy_fight_sounds.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Sekání mečem",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/3-melee-sounds-melee-sounds-sword-sound-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/3-melee-sounds",
+  "autor": "remaxim",
+  "licence": "CC0",
+  "stitky": [
+   "boj",
+   "sword"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "boj",
+   "delkaSek": 0.57,
+   "puvodni": "3 Melee sounds – melee sounds/sword sound.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/melee%20sounds.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ohnivé kouzlo / výbuch 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-starter-pack-explode-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds-starter-pack",
+  "autor": "p0ss",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "kouzla",
+   "fire",
+   "explosion"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 5.17,
+   "puvodni": "Spell Sounds Starter Pack – explode.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/spells.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ohnivé kouzlo / výbuch 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-starter-pack-explode1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds-starter-pack",
+  "autor": "p0ss",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "kouzla",
+   "fire",
+   "explosion"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 5.17,
+   "puvodni": "Spell Sounds Starter Pack – explode1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/spells.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ohnivé kouzlo / výbuch 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-starter-pack-flamethrower-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds-starter-pack",
+  "autor": "p0ss",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "kouzla",
+   "fire",
+   "explosion"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 5.17,
+   "puvodni": "Spell Sounds Starter Pack – flamethrower.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/spells.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ohnivé kouzlo 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-spell_fire_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "fire",
+   "fireball"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.1,
+   "puvodni": "80 CC0 RPG SFX – spell_fire_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ohnivé kouzlo 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-spell_fire_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "fire",
+   "fireball"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.12,
+   "puvodni": "80 CC0 RPG SFX – spell_fire_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ohnivé kouzlo 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-spell_fire_03-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "fire",
+   "fireball"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.96,
+   "puvodni": "80 CC0 RPG SFX – spell_fire_03.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Blesk 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-starter-pack-zap2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds-starter-pack",
+  "autor": "p0ss",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "kouzla",
+   "lightning",
+   "zap"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 3.47,
+   "puvodni": "Spell Sounds Starter Pack – zap2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/spells.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Magický útok 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/8-magic-attacks-04_fire_explosion_04_medium-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/8-magic-attacks",
+  "autor": "leohpaz",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "kouzla",
+   "magic",
+   "attack"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 2.04,
+   "puvodni": "8 Magic Attacks – 04_Fire_explosion_04_medium.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/8_rpg_battle_magic_sfx_free_samples.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Magický útok 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/8-magic-attacks-13_ice_explosion_01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/8-magic-attacks",
+  "autor": "leohpaz",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "kouzla",
+   "magic",
+   "attack"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 2.72,
+   "puvodni": "8 Magic Attacks – 13_Ice_explosion_01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/8_rpg_battle_magic_sfx_free_samples.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Magický útok 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/8-magic-attacks-18_thunder_02-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/8-magic-attacks",
+  "autor": "leohpaz",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "kouzla",
+   "magic",
+   "attack"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 2.72,
+   "puvodni": "8 Magic Attacks – 18_Thunder_02.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/8_rpg_battle_magic_sfx_free_samples.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Léčení / posílení 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/8-heals-and-buffs-sfx-02_heal_02-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/8-heals-and-buffs-sfx",
+  "autor": "leohpaz",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "kouzla",
+   "heal",
+   "buff"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 2.04,
+   "puvodni": "8 Heals and Buffs SFX – 02_Heal_02.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/8_rpg_heals_buffs_sfx_samples.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Léčení / posílení 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/8-heals-and-buffs-sfx-16_atk_buff_04-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/8-heals-and-buffs-sfx",
+  "autor": "leohpaz",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "kouzla",
+   "heal",
+   "buff"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 3.37,
+   "puvodni": "8 Heals and Buffs SFX – 16_Atk_buff_04.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/8_rpg_heals_buffs_sfx_samples.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Léčení / posílení 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/8-heals-and-buffs-sfx-30_revive_03-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/8-heals-and-buffs-sfx",
+  "autor": "leohpaz",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "kouzla",
+   "heal",
+   "buff"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 6.71,
+   "puvodni": "8 Heals and Buffs SFX – 30_Revive_03.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/8_rpg_heals_buffs_sfx_samples.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Léčivé kouzlo 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/cure-magic-cure1-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/cure-magic",
+  "autor": "Someoneman",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "heal"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.85,
+   "puvodni": "Cure Magic – Cure1.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/curemagic.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Léčivé kouzlo 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/cure-magic-cure2-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/cure-magic",
+  "autor": "Someoneman",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "heal"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.2,
+   "puvodni": "Cure Magic – Cure2.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/curemagic.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Léčivé kouzlo 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/cure-magic-cure3-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/cure-magic",
+  "autor": "Someoneman",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "heal"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.52,
+   "puvodni": "Cure Magic – Cure3.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/curemagic.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ledové kouzlo 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/ice-spells-coldsnap-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/ice-spells",
+  "autor": "bart",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "ice",
+   "frost"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 2.69,
+   "puvodni": "Ice spells – coldsnap.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/icespells.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ledové kouzlo 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/ice-spells-ice-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/ice-spells",
+  "autor": "bart",
+  "licence": "CC0",
+  "stitky": [
+   "kouzla",
+   "ice",
+   "frost"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "kouzla",
+   "delkaSek": 1.2,
+   "puvodni": "Ice spells – ice.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/icespells.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Vrzání 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/50-rpg-sound-effects-ogg-creak1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/50-rpg-sound-effects",
+  "autor": "Kenney",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "creak",
+   "door"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.71,
+   "puvodni": "50 RPG sound effects – OGG/creak1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Vrzání 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/50-rpg-sound-effects-ogg-creak2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/50-rpg-sound-effects",
+  "autor": "Kenney",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "creak",
+   "door"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.86,
+   "puvodni": "50 RPG sound effects – OGG/creak2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Vrzání 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/50-rpg-sound-effects-ogg-creak3-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/50-rpg-sound-effects",
+  "autor": "Kenney",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "creak",
+   "door"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.37,
+   "puvodni": "50 RPG sound effects – OGG/creak3.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Otevření dveří 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/50-rpg-sound-effects-ogg-dooropen_1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/50-rpg-sound-effects",
+  "autor": "Kenney",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.97,
+   "puvodni": "50 RPG sound effects – OGG/doorOpen_1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Otevření dveří 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/50-rpg-sound-effects-ogg-dooropen_2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/50-rpg-sound-effects",
+  "autor": "Kenney",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 1.46,
+   "puvodni": "50 RPG sound effects – OGG/doorOpen_2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zavření dveří 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/50-rpg-sound-effects-ogg-doorclose_1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/50-rpg-sound-effects",
+  "autor": "Kenney",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.71,
+   "puvodni": "50 RPG sound effects – OGG/doorClose_1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zavření dveří 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/50-rpg-sound-effects-ogg-doorclose_2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/50-rpg-sound-effects",
+  "autor": "Kenney",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.65,
+   "puvodni": "50 RPG sound effects – OGG/doorClose_2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zámek / dveře 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/door-lock-sounds-doorlocksounds-dooropen-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/door-lock-sounds",
+  "autor": "Cough-E",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door",
+   "lock"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.65,
+   "puvodni": "Door Lock Sounds – DoorLockSounds/DoorOpen.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/DoorLockSounds.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zámek / dveře 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/door-lock-sounds-doorlocksounds-lockeddoorhandlejiggle-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/door-lock-sounds",
+  "autor": "Cough-E",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door",
+   "lock"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.97,
+   "puvodni": "Door Lock Sounds – DoorLockSounds/LockedDoorHandleJiggle.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/DoorLockSounds.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zámek / dveře 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/door-lock-sounds-doorlocksounds-unlockdoor-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/door-lock-sounds",
+  "autor": "Cough-E",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "door",
+   "lock"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.6,
+   "puvodni": "Door Lock Sounds – DoorLockSounds/UnlockDoor.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/DoorLockSounds.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zámek 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-lock_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "lock",
+   "chest"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.44,
+   "puvodni": "80 CC0 RPG SFX – lock_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zámek 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-lock_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "lock",
+   "chest"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.44,
+   "puvodni": "80 CC0 RPG SFX – lock_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Zámek 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-lock_03-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "lock",
+   "chest"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.39,
+   "puvodni": "80 CC0 RPG SFX – lock_03.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Truhla / klíče / zámek 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/100-cc0-metal-and-wood-sfx-door_open_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "chest",
+   "keys",
+   "lock"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.47,
+   "puvodni": "100 CC0 metal and wood SFX – door_open_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Truhla / klíče / zámek 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/100-cc0-metal-and-wood-sfx-keys_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "chest",
+   "keys",
+   "lock"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.44,
+   "puvodni": "100 CC0 metal and wood SFX – keys_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Truhla / klíče / zámek 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/100-cc0-metal-and-wood-sfx-keys_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "chest",
+   "keys",
+   "lock"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.5,
+   "puvodni": "100 CC0 metal and wood SFX – keys_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řetězy 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-chain_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "chains"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.55,
+   "puvodni": "80 CC0 RPG SFX – chain_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řetězy 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-chain_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "chains"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.52,
+   "puvodni": "80 CC0 RPG SFX – chain_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Řetězy 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-chain_03-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "chains"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.97,
+   "puvodni": "80 CC0 RPG SFX – chain_03.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kroky v zbroji 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/footsteps-leather-cloth-armor-footsteps-step_cloth1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+  "autor": "HaelDB",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "footsteps",
+   "armor"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.29,
+   "puvodni": "Footsteps Leather, Cloth, Armor – footsteps/step_cloth1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/footsteps.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kroky v zbroji 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/footsteps-leather-cloth-armor-footsteps-step_lth1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+  "autor": "HaelDB",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "footsteps",
+   "armor"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.29,
+   "puvodni": "Footsteps Leather, Cloth, Armor – footsteps/step_lth1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/footsteps.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kroky v zbroji 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/footsteps-leather-cloth-armor-footsteps-step_metal-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+  "autor": "HaelDB",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "footsteps",
+   "armor"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.29,
+   "puvodni": "Footsteps Leather, Cloth, Armor – footsteps/step_metal.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/footsteps.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Hod kostkou 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-accessory-sfx-library-sfx-dice-many-roll-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "dice",
+   "roll"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 1.31,
+   "puvodni": "Fantasy Accessory SFX Library – sfx/dice-many-roll-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/accessory.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Hod kostkou 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-accessory-sfx-library-sfx-dice-two-roll-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "dice",
+   "roll"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.78,
+   "puvodni": "Fantasy Accessory SFX Library – sfx/dice-two-roll-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/accessory.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Hod kostkou 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-accessory-sfx-library-sfx-die-one-roll-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "dice",
+   "roll"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.86,
+   "puvodni": "Fantasy Accessory SFX Library – sfx/die-one-roll-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/accessory.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Klíče / lahvička 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-accessory-sfx-library-sfx-keys-rattle-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "keys",
+   "potion"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 1.49,
+   "puvodni": "Fantasy Accessory SFX Library – sfx/keys-rattle-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/accessory.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Klíče / lahvička 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/fantasy-accessory-sfx-library-sfx-vial-glass-round-uncork-01-wav.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+  "autor": "Vehicle",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "keys",
+   "potion"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.55,
+   "puvodni": "Fantasy Accessory SFX Library – sfx/vial-glass-round-uncork-01.wav",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/accessory.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Drahokam 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-item_gem_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "gem",
+   "treasure"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.29,
+   "puvodni": "80 CC0 RPG SFX – item_gem_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Drahokam 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-item_gem_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "gem",
+   "treasure"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.24,
+   "puvodni": "80 CC0 RPG SFX – item_gem_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kov / kámen / dřevo 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-item_stone_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "metal",
+   "stone",
+   "wood"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.78,
+   "puvodni": "80 CC0 RPG SFX – item_stone_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kov / kámen / dřevo 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-item_stone_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "metal",
+   "stone",
+   "wood"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.34,
+   "puvodni": "80 CC0 RPG SFX – item_stone_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Kov / kámen / dřevo 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-rpg-sfx-metal_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "metal",
+   "stone",
+   "wood"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.63,
+   "puvodni": "80 CC0 RPG SFX – metal_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Cvaknutí zámku / pasti 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/50-rpg-sound-effects-ogg-metalclick-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/50-rpg-sound-effects",
+  "autor": "Kenney",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "trap",
+   "click"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.5,
+   "puvodni": "50 RPG sound effects – OGG/metalClick.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Cvaknutí zámku / pasti 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/50-rpg-sound-effects-ogg-metallatch-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/50-rpg-sound-effects",
+  "autor": "Kenney",
+  "licence": "CC0",
+  "stitky": [
+   "prostředí",
+   "trap",
+   "click"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "prostředí",
+   "delkaSek": 0.31,
+   "puvodni": "50 RPG sound effects – OGG/metalLatch.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Jásot davu 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/free-crowd-cheering-sounds-gregor-quendel-free-crowd-cheering-sounds-mp3-gregor-.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/free-crowd-cheering-sounds",
+  "autor": "Gregor Quendel",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "lidé",
+   "crowd",
+   "cheer"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 21.55,
+   "puvodni": "Free Crowd Cheering Sounds – Gregor Quendel - Free Crowd Cheering Sounds - MP3/Gregor Quendel - Crowd Cheering Sounds - 05 - Soft cheering - I.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/gregor_quendel_-_free_crowd_cheering_sounds_-_mp3.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Jásot davu 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/free-crowd-cheering-sounds-gregor-quendel-free-crowd-cheering-sounds-mp3-gregor--2.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/free-crowd-cheering-sounds",
+  "autor": "Gregor Quendel",
+  "licence": "CC-BY 4.0",
+  "stitky": [
+   "lidé",
+   "crowd",
+   "cheer"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 25.05,
+   "puvodni": "Free Crowd Cheering Sounds – Gregor Quendel - Free Crowd Cheering Sounds - MP3/Gregor Quendel - Crowd Cheering Sounds - 03 - Strong cheering - I.mp3",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/gregor_quendel_-_free_crowd_cheering_sounds_-_mp3.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Jásot 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-starter-pack-cheer-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds-starter-pack",
+  "autor": "p0ss",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "lidé",
+   "cheer"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 3.47,
+   "puvodni": "Spell Sounds Starter Pack – cheer.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/spells.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Jásot 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/spell-sounds-starter-pack-cheer-crowd-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/spell-sounds-starter-pack",
+  "autor": "p0ss",
+  "licence": "CC-BY-SA 3.0",
+  "stitky": [
+   "lidé",
+   "cheer"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 5.17,
+   "puvodni": "Spell Sounds Starter Pack – cheer-crowd.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/spells.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Mužský výkřik 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/aargh-male-screams-aargh0-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/aargh-male-screams",
+  "autor": "congusbongus",
+  "licence": "CC-BY 3.0",
+  "stitky": [
+   "lidé",
+   "scream",
+   "male"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 0.89,
+   "puvodni": "Aargh! (male screams) – aargh0.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/aargh.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Mužský výkřik 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/aargh-male-screams-aargh1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/aargh-male-screams",
+  "autor": "congusbongus",
+  "licence": "CC-BY 3.0",
+  "stitky": [
+   "lidé",
+   "scream",
+   "male"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 0.68,
+   "puvodni": "Aargh! (male screams) – aargh1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/aargh.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Mužský výkřik 3",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/aargh-male-screams-aargh2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/aargh-male-screams",
+  "autor": "congusbongus",
+  "licence": "CC-BY 3.0",
+  "stitky": [
+   "lidé",
+   "scream",
+   "male"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 0.73,
+   "puvodni": "Aargh! (male screams) – aargh2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/aargh.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ženský výkřik 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/female-screams-1-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/female-screams",
+  "autor": "congusbongus",
+  "licence": "CC-BY 3.0",
+  "stitky": [
+   "lidé",
+   "scream",
+   "female"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 0.65,
+   "puvodni": "Female screams – 1.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/female_screams.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Ženský výkřik 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/female-screams-2-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/female-screams",
+  "autor": "congusbongus",
+  "licence": "CC-BY 3.0",
+  "stitky": [
+   "lidé",
+   "scream",
+   "female"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 1.31,
+   "puvodni": "Female screams – 2.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/female_screams.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Lidský hlas 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-human_01-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "voice"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 0.65,
+   "puvodni": "80 CC0 creture SFX #2 – human_01.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ },
+ {
+  "druh": "zvuk",
+  "nazev": "Lidský hlas 2",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky/80-cc0-creture-sfx-2-human_02-ogg.mp3",
+  "nahled": null,
+  "zdroj": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "autor": "rubberduck",
+  "licence": "CC0",
+  "stitky": [
+   "lidé",
+   "voice"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "lidé",
+   "delkaSek": 0.78,
+   "puvodni": "80 CC0 creture SFX #2 – human_02.ogg",
+   "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip"
+  }
+ }
+]

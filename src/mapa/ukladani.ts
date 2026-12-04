@@ -1,6 +1,6 @@
 import type { Mapa } from '../types';
 
-export type KlicMapy = 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled';
+export type KlicMapy = 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled' | 'steny' | 'dynamika';
 export type ZmenaMapy = Partial<Pick<Mapa, KlicMapy>>;
 
 /** Jak rychle se změna pošle: hned, nejvýš jednou za ms (throttle), nebo až po klidu ms (debounce). */

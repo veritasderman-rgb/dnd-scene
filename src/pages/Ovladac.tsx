@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ChybaApi, odkazTv } from '../api';
-import { Listek, PinVyzva } from '../ovladac/Komponenty';
+import { Listek, PinVyzva, Sheet } from '../ovladac/Komponenty';
 import type { Ctx } from '../ovladac/Komponenty';
+import Denik from '../ovladac/Denik';
+import { KostkyPlovouci } from '../ovladac/KostkyPanel';
+import TabBoj from '../ovladac/TabBoj';
 import TabEfekty from '../ovladac/TabEfekty';
 import TabHudba from '../ovladac/TabHudba';
 import TabMapy from '../ovladac/TabMapy';
@@ -10,10 +13,11 @@ import TabText from '../ovladac/TabText';
 import { useStul } from '../ovladac/useStul';
 import './ovladac.css';
 
-type Tab = 'sceny' | 'mapy' | 'efekty' | 'hudba' | 'text';
+type Tab = 'sceny' | 'mapy' | 'boj' | 'efekty' | 'hudba' | 'text';
 const TABY: { klic: Tab; popisek: string; ikona: string }[] = [
   { klic: 'sceny', popisek: 'Scény', ikona: '🖼' },
   { klic: 'mapy', popisek: 'Mapy', ikona: '🗺' },
+  { klic: 'boj', popisek: 'Boj', ikona: '⚔' },
   { klic: 'efekty', popisek: 'Efekty', ikona: '⚡' },
   { klic: 'hudba', popisek: 'Hudba', ikona: '♪' },
   { klic: 'text', popisek: 'Text', ikona: '✎' },
@@ -59,6 +63,8 @@ export default function Ovladac({ id }: { id: string }) {
   const [toasty, setToasty] = useState<{ id: number; text: string; druh: 'chyba' | 'info' }[]>([]);
   const [odkaz, setOdkaz] = useState<null | boolean>(null);
   const [pinPotreba, setPinPotreba] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [denik, setDenik] = useState(false);
   const cislo = useRef(0);
   const siroke = useSirokeOkno();
 
@@ -143,6 +149,9 @@ export default function Ovladac({ id }: { id: string }) {
     obnovit,
     chyba,
     info: (t) => pridat(t, 'info'),
+    denik: (text, typ = 'poznamka') => {
+      api.zapsatDenik(id, text, typ).catch(() => undefined);
+    },
   };
 
   const prejmenovat = async () => {
@@ -185,6 +194,9 @@ export default function Ovladac({ id }: { id: string }) {
         <button type="button" className="ov-tl maly" onClick={odkazTvKlik}>
           Odkaz na TV
         </button>
+        <button type="button" className="ov-tl maly" aria-label="Další možnosti" onClick={() => setMenu(true)}>
+          ⋯
+        </button>
       </header>
 
       <Listek sprava={toasty} zavrit={(tid) => setToasty((t) => t.filter((x) => x.id !== tid))} />
@@ -196,6 +208,7 @@ export default function Ovladac({ id }: { id: string }) {
             <TabMapy c={c} />
           </div>
           <div className="ov-sloupec">
+            <TabBoj c={c} />
             <TabEfekty c={c} />
             <TabHudba c={c} />
             <TabText c={c} />
@@ -206,6 +219,7 @@ export default function Ovladac({ id }: { id: string }) {
           <main className="ov-obsah">
             {tab === 'sceny' && <TabSceny c={c} />}
             {tab === 'mapy' && <TabMapy c={c} />}
+            {tab === 'boj' && <TabBoj c={c} />}
             {tab === 'efekty' && <TabEfekty c={c} />}
             {tab === 'hudba' && <TabHudba c={c} />}
             {tab === 'text' && <TabText c={c} />}
@@ -225,6 +239,28 @@ export default function Ovladac({ id }: { id: string }) {
           </nav>
         </>
       )}
+
+      <KostkyPlovouci c={c} />
+
+      {menu && (
+        <Sheet nadpis="Menu" onZavrit={() => setMenu(false)}>
+          <div className="ov-menu-seznam">
+            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setDenik(true); }}>
+              📖 Deník sezení
+            </button>
+            <a className="ov-tl" href={`/bestiar/${id}`}>
+              🐲 Bestiář
+            </a>
+            <a className="ov-tl" href={`/knihovna/${id}`}>
+              📚 Knihovna
+            </a>
+            <a className="ov-tl" href="/">
+              ← Všechna dobrodružství
+            </a>
+          </div>
+        </Sheet>
+      )}
+      {denik && <Denik c={c} onZavrit={() => setDenik(false)} />}
 
       {odkaz !== null && (
         <div className="ov-zaves" onClick={() => setOdkaz(null)}>

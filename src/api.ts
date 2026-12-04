@@ -1,6 +1,6 @@
 import type {
   Bestie, BestiePrehled, DruhKnihovny, Handout, KategorieZetonu, Mapa, Nepritel, PolozkaKnihovny, PollOdpoved, Preset, Stav, Stul,
-  StulPrehled, Udalost, Scena, ZaznamDeniku, Zeton, Zvuk,
+  StulPrehled, Udalost, Scena, Ucastnik, ZaznamDeniku, Zeton, Zvuk,
 } from './types';
 
 const PIN_KLIC = 'dnd-scene-pin';
@@ -147,6 +147,27 @@ export const api = {
   zaloha: (id: string) => volat<unknown>(`/api/export?id=${id}`),
   obnovitZalohu: (data: unknown) => volat<{ id: string }>(`/api/export`, { method: 'POST', body: JSON.stringify(data) }),
 
+  /* ---------------------------------------------------------------- pohled hráčů (bez PINu) */
+  /** k = tajný klíč z osobního odkazu hráče (?k=…) */
+  pohybHrace: (mapaId: number, tokenId: string, x: number, y: number, k: string) =>
+    volat<{ ok: true }>(`/api/mapa?id=${mapaId}&akce=pohybHrace`, { method: 'POST', body: JSON.stringify({ tokenId, x, y, k }) }),
+  hodHrace: (id: string, k: string, hod: { vzorec: string; vysledky: number[]; modifikator: number; soucet: number; popis: string }) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=hodHrace`, { method: 'POST', body: JSON.stringify({ ...hod, k }) }),
+  /** Kdo jsem (podle klíče z odkazu) – bez PINu. */
+  hracPodleKlice: (k: string) => volat<{ id: number; stulId: string; jmeno: string; postava: string; barva: string }>(`/api/hraci?k=${encodeURIComponent(k)}`),
+  hraci: (id: string) => volat<Ucastnik[]>(`/api/hraci?stul=${id}`),
+  ulozitHrace: (id: string, h: { id?: number; jmeno: string; postava: string; email: string; barva?: string }) =>
+    volat<{ id: number }>(`/api/hraci?stul=${id}`, { method: 'POST', body: JSON.stringify(h) }),
+  smazatHrace: (id: string, hracId: number) => volat<{ ok: true }>(`/api/hraci?stul=${id}&ucastnik=${hracId}`, { method: 'DELETE' }),
+  /** Rozešle osobní odkazy e-mailem (všem s e-mailem, nebo jen vybraným ids). */
+  pozvatHrace: (id: string, ids?: number[]) =>
+    volat<{ odeslano: number; vysledky: { id: number; ok: boolean; chyba?: string }[] }>(`/api/hraci?stul=${id}&akce=pozvat`, {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    }),
+  novyOdkazHrace: (id: string, hracId: number) =>
+    volat<{ ok: true }>(`/api/hraci?stul=${id}&akce=novyKlic`, { method: 'POST', body: JSON.stringify({ id: hracId }) }),
+
   nahratZvuk: (id: string, data: Blob, nazev: string) =>
     volat<Zvuk>(`/api/upload?id=${id}&druh=zvuk&nazev=${encodeURIComponent(nazev)}`, {
       method: 'POST',
@@ -214,6 +235,9 @@ export function odkazTv(id: string) {
 }
 export function odkazOvladac(id: string) {
   return `${location.origin}/ovladac/${id}`;
+}
+export function odkazHrace(id: string) {
+  return `${location.origin}/hrac/${id}`;
 }
 export function odkazMapy(id: string, mapaId?: number) {
   return `${location.origin}/mapa/${id}${mapaId ? `/${mapaId}` : ''}`;

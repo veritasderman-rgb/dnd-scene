@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import type { Mapa, Token } from '../types';
+import type { Iniciativa, Mapa, Token } from '../types';
 import type { Kamera } from '../mapa/kamera';
 import { easeInOut, easeOut, prizpusobit, prolnoutKamery } from '../mapa/kamera';
 import { normalizovatMapu } from '../mapa/tokeny';
+import { polozkaNaTahu } from '../mapa/stavy';
 import { VykreslovacMapy } from '../mapa/vykreslovac';
 import { VideoPozadi } from '../mapa/videoPozadi';
 import { zmerPlatno } from './platno';
@@ -18,8 +19,11 @@ interface AnimTokenu {
   t0: number;
 }
 
-/** Mapa na televizi: mlha neprůhledná s měkkými okraji, skryté žetony vynechané, plynulá kamera i pohyb žetonů. */
-export default function MapaTv({ mapa: surova }: { mapa: Mapa | null }) {
+/**
+ * Mapa na televizi: mlha neprůhledná s měkkými okraji, skryté žetony vynechané, plynulá kamera i pohyb žetonů,
+ * dynamická mlha (výhled hráčů přes zdi a dveře) a zvýraznění žetonu na tahu (předej `iniciativa` ze stavu stolu).
+ */
+export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null; iniciativa?: Iniciativa | null }) {
   const platnoRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLDivElement>(null);
   const stavRef = useRef({
@@ -28,6 +32,7 @@ export default function MapaTv({ mapa: surova }: { mapa: Mapa | null }) {
     kamera: null as Kamera | null,
     animKamery: null as { z: Kamera; do: Kamera; t0: number } | null,
     tokeny: new Map<string, AnimTokenu>(),
+    naTahu: null as string | null,
     videoHraje: false,
     w: 0,
     h: 0,
@@ -88,10 +93,15 @@ export default function MapaTv({ mapa: surova }: { mapa: Mapa | null }) {
       mrizka: s.mapa.mrizka,
       mlha: s.mapa.mlha,
       tokeny,
+      tokenyVyhledu: s.mapa.tokeny,
+      steny: s.mapa.steny,
+      dynamika: s.mapa.dynamika,
+      naTahu: s.naTahu,
+      cas: ted,
       kreslitPodklad: p.typ !== 'youtube' || !s.videoHraje,
       jmena: true,
     });
-    if (animuje) naplanovat();
+    if (animuje || s.naTahu) naplanovat();
   };
 
   // vykreslovač a velikost plátna
@@ -199,6 +209,17 @@ export default function MapaTv({ mapa: surova }: { mapa: Mapa | null }) {
     naplanovat();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surova]);
+
+  // žeton na tahu (skrytá položka iniciativy ani skrytý žeton se nezvýrazní)
+  const polozka = polozkaNaTahu(iniciativa ?? null);
+  const naTahu = polozka && !polozka.skryta ? polozka.tokenId : null;
+  useEffect(() => {
+    const s = stavRef.current;
+    const t = naTahu && s.mapa?.tokeny.find((x) => x.id === naTahu);
+    s.naTahu = t && !t.skryty ? naTahu : null;
+    naplanovat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [naTahu, surova]);
 
   return (
     <div className="tv-mapa-obsah">

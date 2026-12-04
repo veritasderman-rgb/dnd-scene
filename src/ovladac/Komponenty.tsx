@@ -13,6 +13,8 @@ export interface Ctx {
   /** Zobrazí toast "Nepodařilo se …". */
   chyba: (text: string, e?: unknown) => void;
   info: (text: string) => void;
+  /** Zapíše záznam do deníku sezení (chyby se ignorují). */
+  denik: (text: string, typ?: string) => void;
 }
 
 export function haptika(ms = 15) {
@@ -205,6 +207,78 @@ export function Listek({ sprava, zavrit }: { sprava: { id: number; text: string;
           {s.text}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Spodní lišta (na telefonu), případně celoobrazovkový list. */
+export function Sheet({
+  nadpis,
+  onZavrit,
+  children,
+  siroky,
+  plny,
+  extra,
+}: {
+  nadpis: string;
+  onZavrit: () => void;
+  children: ReactNode;
+  siroky?: boolean;
+  plny?: boolean;
+  extra?: ReactNode;
+}) {
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => e.key === 'Escape' && onZavrit();
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [onZavrit]);
+  return (
+    <div className="ov-zaves" onClick={onZavrit}>
+      <div
+        className={`ov-sheet ${siroky ? 'siroky' : ''} ${plny ? 'plny' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label={nadpis}
+      >
+        <div className="ov-sheet-hlava">
+          <h3>{nadpis}</h3>
+          {extra}
+          <button type="button" className="ov-tl maly" aria-label="Zavřít" onClick={onZavrit}>
+            ✕
+          </button>
+        </div>
+        <div className="ov-sheet-telo">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Stepper − hodnota +. */
+export function Stepper({
+  hodnota,
+  min,
+  max,
+  onZmena,
+  popisek,
+  format,
+}: {
+  hodnota: number;
+  min: number;
+  max: number;
+  onZmena: (v: number) => void;
+  popisek: string;
+  format?: (v: number) => string;
+}) {
+  return (
+    <div className="ov-stepper" role="group" aria-label={popisek}>
+      <span className="ov-stepper-popisek">{popisek}</span>
+      <button type="button" className="ov-tl maly" aria-label={`${popisek}: méně`} disabled={hodnota <= min} onClick={() => onZmena(Math.max(min, hodnota - 1))}>
+        −
+      </button>
+      <b>{format ? format(hodnota) : hodnota}</b>
+      <button type="button" className="ov-tl maly" aria-label={`${popisek}: více`} disabled={hodnota >= max} onClick={() => onZmena(Math.min(max, hodnota + 1))}>
+        +
+      </button>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import type { Stav } from '../src/types.js';
 const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba', 'hod']);
 const KLICE_STAVU = new Set<keyof Stav>([
   'rezim', 'mapa', 'scena', 'prizpusobeni', 'kenBurns', 'prezentace', 'atmosfera', 'intenzita', 'tma', 'nadech', 'text', 'hudba',
-  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas',
+  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci',
 ]);
 
 /** Celý stůl: stav, scény a zvuky. Čte ho i televize, proto bez PINu. ?denik = deník sezení (s PINem). */
@@ -48,13 +48,35 @@ export async function PATCH(req: Request) {
 
 /** Jednorázová událost (blesk, zvuk, další skladba…), nebo přejmenování stolu / scény. */
 export async function POST(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
   const akce = parametr(req, 'akce') || 'udalost';
   const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const db = sql();
+
+  /** Hod hráče z mobilu (bez PINu, s klíčem z osobního odkazu; jen když PJ povolil kostky v pohledu hráčů). Tělo jako událost 'hod' + k. */
+  if (akce === 'hodHrace') {
+    const st = (await db`SELECT stav->'hraci' AS hraci FROM stoly WHERE id = ${id}`) as { hraci: { zapnuto?: boolean; kostky?: boolean } | null }[];
+    if (!st.length) return chyba('Dobrodružství neexistuje', 404);
+    if (!st[0].hraci?.zapnuto || st[0].hraci.kostky === false) return chyba('Kostky hráčů nejsou povolené', 403);
+    const hrac = (await db`SELECT jmeno, postava FROM ucastnici WHERE klic = ${String(telo.k || '')} AND stul_id = ${id}`) as { jmeno: string; postava: string }[];
+    if (!hrac.length) return chyba('Neplatný odkaz hráče', 403);
+    telo.kdo = hrac[0].postava || hrac[0].jmeno;
+    const data = {
+      vzorec: String(telo.vzorec || '').slice(0, 40),
+      vysledky: (Array.isArray(telo.vysledky) ? telo.vysledky : []).slice(0, 20).map(Number),
+      modifikator: Number(telo.modifikator) || 0,
+      soucet: Number(telo.soucet) || 0,
+      popis: String(telo.popis || '').slice(0, 80),
+      kdo: String(telo.kdo || 'Hráč').slice(0, 40),
+    };
+    const rows = (await db`INSERT INTO udalosti (stul_id, typ, data) VALUES (${id}, 'hod', ${JSON.stringify(data)}::jsonb) RETURNING id`) as { id: number }[];
+    await zapsatDenik(id, 'hod', `${data.kdo} hodil ${data.vzorec} = ${data.soucet}${data.popis ? ` (${data.popis})` : ''}`, data);
+    return json({ id: Number(rows[0].id) });
+  }
+
+  const zamitnuto = overitPin(req);
+  if (zamitnuto) return zamitnuto;
 
   if (akce === 'udalost') {
     const typ = String(telo.typ || '');

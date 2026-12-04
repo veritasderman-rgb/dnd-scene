@@ -5,6 +5,8 @@ import type { Scena } from '../types';
 import { haptika, Prepinac, Sekce } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import UrlFormular from './UrlFormular';
+import Presety from './Presety';
+import Handouty from './Handouty';
 
 function Dlazdice({
   s,
@@ -161,6 +163,8 @@ export default function TabSceny({ c }: { c: Ctx }) {
 
   return (
     <>
+      <Presety c={c} />
+
       <Sekce nadpis="Scény">
         <div className="sc-ovladani">
           <button type="button" className="ov-tl" onClick={() => jdi(-1)} disabled={!sceny.length}>
@@ -263,6 +267,8 @@ export default function TabSceny({ c }: { c: Ctx }) {
           </label>
         </div>
       </Sekce>
+
+      <Handouty c={c} />
 
       {menu && (
         <div className="ov-zaves" onClick={() => setMenu(null)}>

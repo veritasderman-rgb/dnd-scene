@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ChybaApi, odkazMapy, odkazOvladac } from '../api';
 import { Listek, PinVyzva } from '../ovladac/Komponenty';
+import { nahledPolozky, usePrehravac } from '../ovladac/KnihovnaVyber';
+import { sloucitStav } from '../types';
 import type { DruhKnihovny, KategorieZetonu, PolozkaKnihovny } from '../types';
 import './ovladac.css';
 import '../knihovna/knihovna.css';
@@ -10,6 +12,9 @@ const DRUHY: { klic: DruhKnihovny; popisek: string }[] = [
   { klic: 'mapa', popisek: 'Mapy' },
   { klic: 'animovana', popisek: 'Animované mapy' },
   { klic: 'zeton', popisek: 'Žetony' },
+  { klic: 'hudba', popisek: 'Hudba' },
+  { klic: 'ambience', popisek: 'Ambience' },
+  { klic: 'zvuk', popisek: 'Zvuky' },
 ];
 const KATEGORIE: { klic: KategorieZetonu; popisek: string }[] = [
   { klic: 'nepritel', popisek: 'Nepřítel' },
@@ -28,31 +33,43 @@ function Karta({
   pracuje,
   onPridat,
   onOtevrit,
+  onPustit,
+  onAmbience,
+  hraje,
+  onPrehrat,
 }: {
   p: PolozkaKnihovny;
   pracuje: boolean;
   onPridat: (jako: 'mapa' | 'scena', kategorie?: KategorieZetonu) => void;
   onOtevrit: () => void;
+  onPustit: () => void;
+  onAmbience: () => void;
+  hraje: boolean;
+  onPrehrat: () => void;
 }) {
   const [kat, setKat] = useState<KategorieZetonu>('nepritel');
   const zeton = p.druh === 'zeton';
-  const obr = p.nahled ?? p.url;
+  const obr = p.druh === 'hudba' || p.druh === 'ambience' ? nahledPolozky(p) : (p.nahled ?? p.url);
+  const zvuk = p.druh === 'zvuk';
+  const hudebni = p.druh === 'hudba' || p.druh === 'ambience';
+  const kategorie = typeof p.data?.kategorie === 'string' ? p.data.kategorie : null;
   return (
     <article className={`kn-karta ${zeton ? 'zeton' : ''}`}>
       <button
         type="button"
         className="kn-nahled"
-        onClick={onOtevrit}
-        disabled={p.druh !== 'animovana'}
-        aria-label={p.druh === 'animovana' ? `Přehrát náhled: ${p.nazev}` : p.nazev}
+        onClick={zvuk ? onPrehrat : onOtevrit}
+        disabled={p.druh !== 'animovana' && !zvuk}
+        aria-label={p.druh === 'animovana' ? `Přehrát náhled: ${p.nazev}` : zvuk ? `Přehrát zvuk: ${p.nazev}` : p.nazev}
       >
-        <img src={obr} alt="" loading="lazy" draggable={false} />
+        {obr ? <img src={obr} alt="" loading="lazy" draggable={false} /> : <span className="kn-bez">{zvuk ? '🔊' : '♪'}</span>}
         {p.druh === 'animovana' && <span className="kn-prehrat">▶</span>}
+        {zvuk && <span className="kn-prehrat">{hraje ? '■' : '▶'}</span>}
       </button>
       <div className="kn-telo">
         <h3 title={p.nazev}>{p.nazev}</h3>
         <p className="kn-meta">
-          {[p.autor, p.licence].filter(Boolean).join(' · ') || 'Autor neuveden'}
+          {[kategorie, p.autor, p.licence].filter(Boolean).join(' · ') || 'Autor neuveden'}
           {p.mrizka ? ` · mřížka ${p.mrizka} px` : ''}
         </p>
         {p.zdroj && (
@@ -60,7 +77,25 @@ function Karta({
             Zdroj ↗
           </a>
         )}
-        {zeton ? (
+        {zvuk ? (
+          <div className="kn-akce">
+            <button type="button" className={`ov-tl ${hraje ? 'aktivni' : ''}`} onClick={onPrehrat}>
+              {hraje ? '■ Zastavit' : '▶ Přehrát'}
+            </button>
+            <button type="button" className="ov-tl zlate" disabled={pracuje} onClick={() => onPridat('mapa')}>
+              {pracuje ? 'Přidávám…' : 'Přidat do zvuků dobrodružství'}
+            </button>
+          </div>
+        ) : hudebni ? (
+          <div className="kn-akce">
+            <button type="button" className="ov-tl zlate" disabled={pracuje} onClick={onPustit}>
+              Pustit jako hudbu
+            </button>
+            <button type="button" className="ov-tl" disabled={pracuje} onClick={onAmbience}>
+              Přidat do ambience
+            </button>
+          </div>
+        ) : zeton ? (
           <div className="kn-akce">
             <select value={kat} onChange={(e) => setKat(e.target.value as KategorieZetonu)} aria-label="Kategorie žetonu">
               {KATEGORIE.map((k) => (
@@ -114,6 +149,11 @@ export default function Knihovna({ id }: { id: string }) {
   }, [hledej]);
 
   useEffect(() => {
+    prehravac.zastavit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [druh]);
+
+  useEffect(() => {
     let zruseno = false;
     setPolozky(null);
     setChyba(null);
@@ -142,6 +182,40 @@ export default function Knihovna({ id }: { id: string }) {
     [polozky, stitek],
   );
 
+  const prehravac = usePrehravac();
+
+  const pustitHudbu = async (p: PolozkaKnihovny) => {
+    setPracuje(p.id);
+    try {
+      const s = await api.stul(id);
+      const h = sloucitStav(s.stav).hudba;
+      await api.zmenitStav(id, { hudba: { ...h, zdroj: p.url, prehravat: true } });
+      toast(`Hraje: ${p.nazev}`, 'info');
+    } catch (e) {
+      if (e instanceof ChybaApi && e.status === 401) setPin(true);
+      else toast(`Nepodařilo se pustit hudbu${e instanceof Error && e.message ? `: ${e.message}` : ''}`, 'chyba');
+    }
+    setPracuje(null);
+  };
+
+  const doAmbience = async (p: PolozkaKnihovny) => {
+    setPracuje(p.id);
+    try {
+      const s = await api.stul(id);
+      const amb = sloucitStav(s.stav).ambience;
+      if (amb.length >= 3) toast('Nepodařilo se přidat: ambience má už 3 vrstvy', 'chyba');
+      else if (amb.some((v) => v.zdroj === p.url)) toast('Tato vrstva už v ambienci je', 'info');
+      else {
+        await api.zmenitStav(id, { ambience: [...amb, { zdroj: p.url, nazev: p.nazev, hlasitost: 50, zapnuta: true }] });
+        toast(`Přidáno do ambience: ${p.nazev}`, 'info');
+      }
+    } catch (e) {
+      if (e instanceof ChybaApi && e.status === 401) setPin(true);
+      else toast(`Nepodařilo se přidat do ambience${e instanceof Error && e.message ? `: ${e.message}` : ''}`, 'chyba');
+    }
+    setPracuje(null);
+  };
+
   const pridat = async (p: PolozkaKnihovny, jako: 'mapa' | 'scena', kategorie?: KategorieZetonu) => {
     setPracuje(p.id);
     try {
@@ -169,7 +243,7 @@ export default function Knihovna({ id }: { id: string }) {
       <header className="kn-hlava">
         <div>
           <h1>Knihovna</h1>
-          <p>Volně dostupné mapy, animované mapy a žetony</p>
+          <p>Volně dostupné mapy, žetony, hudba, ambience a zvuky</p>
         </div>
         <nav className="kn-odkazy">
           <a className="ov-tl maly" href={odkazOvladac(id)}>← Ovladač</a>
@@ -217,7 +291,17 @@ export default function Knihovna({ id }: { id: string }) {
       )}
       <div className={`kn-mrizka ${druh === 'zeton' ? 'zetony' : ''}`}>
         {zobrazene.map((p) => (
-          <Karta key={p.id} p={p} pracuje={pracuje === p.id} onPridat={(j, k) => pridat(p, j, k)} onOtevrit={() => setVideo(p)} />
+          <Karta
+            key={p.id}
+            p={p}
+            pracuje={pracuje === p.id}
+            onPridat={(j, k) => pridat(p, j, k)}
+            onOtevrit={() => setVideo(p)}
+            onPustit={() => pustitHudbu(p)}
+            onAmbience={() => doAmbience(p)}
+            hraje={prehravac.hraje === p.id}
+            onPrehrat={() => prehravac.prepni(p.id, p.url)}
+          />
         ))}
       </div>
 

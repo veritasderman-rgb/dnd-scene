@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './tv.css';
 import { api, spustitPolling } from '../api';
 import { sloucitStav, vychoziStav } from '../types';
-import type { Nadech, Stav, Stul, SynthZvuk, UdalostZaznam } from '../types';
+import type { Atmosfera, Nadech, Stav, Stul, SynthZvuk, UdalostZaznam } from '../types';
+import { denniDoba, tmaPodleHodiny } from '../harptos';
 import { Efekty } from '../tv/efekty';
 import { Zablesky } from '../tv/zablesky';
 import { Zvuky } from '../tv/zvuky';
@@ -13,6 +14,14 @@ import TextPrekryv from '../tv/Text';
 import Start from '../tv/Start';
 import MapaTv from '../tv/MapaTv';
 import VideoScena from '../tv/VideoScena';
+import IniciativaTv from '../tv/Iniciativa';
+import HandoutTv from '../tv/Handout';
+import Kostky from '../tv/Kostky';
+import type { KostkyAPI } from '../tv/Kostky';
+import CasUkazatel from '../tv/CasUkazatel';
+import { AmbiencePrehravac } from '../tv/ambience';
+
+const POCASI_ATMOSFERA: Partial<Record<string, Atmosfera>> = { dest: 'dest', bourka: 'bourka', snih: 'snih', vanice: 'vanice', mlha: 'mlha' };
 
 const rnd = Math.random;
 
@@ -38,6 +47,9 @@ export default function Tv({ id }: { id: string }) {
   const infoRef = useRef<Stav['info']>({});
   const zvukyRef = useRef<Zvuky | null>(null);
   const hudbaRef = useRef<HudbaPrehravac | null>(null);
+  const ambienceRef = useRef<AmbiencePrehravac | null>(null);
+  const ambienceHostRef = useRef<HTMLDivElement>(null);
+  const kostkyRef = useRef<KostkyAPI>(null);
   const efektyRef = useRef<Efekty | null>(null);
   const zablyskyRef = useRef<Zablesky | null>(null);
   const bleskRef = useRef<() => void>(() => {});
@@ -160,9 +172,11 @@ export default function Tv({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // počasí z herního času spustí odpovídající atmosféru, pokud DM žádnou nevybral
+  const atmosferaEf: Atmosfera = stav.atmosfera === 'nic' ? POCASI_ATMOSFERA[stav.cas.pocasi] ?? 'nic' : stav.atmosfera;
   useEffect(() => {
-    efektyRef.current?.nastav(stav.atmosfera, stav.intenzita);
-  }, [stav.atmosfera, stav.intenzita]);
+    efektyRef.current?.nastav(atmosferaEf, stav.intenzita);
+  }, [atmosferaEf, stav.intenzita]);
 
   useEffect(() => {
     const c = fxPlatnoRef.current;
@@ -182,7 +196,10 @@ export default function Tv({ id }: { id: string }) {
 
   useEffect(() => {
     const z = zvukyRef.current!;
-    z.onAktivita = (hraje) => hudbaRef.current?.ztlumit(hraje);
+    z.onAktivita = (hraje) => {
+      hudbaRef.current?.ztlumit(hraje);
+      ambienceRef.current?.ztlumit(hraje);
+    };
     return () => {
       z.onAktivita = null;
     };
@@ -193,10 +210,19 @@ export default function Tv({ id }: { id: string }) {
     hudbaRef.current?.nastav({ zdroj: h.zdroj, prehravat: h.prehravat, hlasitost: h.hlasitost, nahodne: h.nahodne });
   }, [h.zdroj, h.prehravat, h.hlasitost, h.nahodne, spusteno]);
 
+  // ambience: vrstvy se synchronizují podle obsahu, ne podle identity objektu
+  const ambienceKlic = JSON.stringify(stav.ambience.map((v) => [v.zdroj, v.hlasitost, v.zapnuta]));
+  useEffect(() => {
+    ambienceRef.current?.nastav(stav.ambience);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ambienceKlic, spusteno]);
+
   useEffect(
     () => () => {
       hudbaRef.current?.zrusit();
       hudbaRef.current = null;
+      ambienceRef.current?.zrusit();
+      ambienceRef.current = null;
       for (const t of casovace.current) clearTimeout(t);
       casovace.current.clear();
     },
@@ -340,6 +366,16 @@ export default function Tv({ id }: { id: string }) {
         }
         break;
       }
+      case 'hod':
+        kostkyRef.current?.pridat({
+          vzorec: String(d.vzorec ?? ''),
+          vysledky: Array.isArray(d.vysledky) ? (d.vysledky as unknown[]).map(Number) : [],
+          modifikator: Number(d.modifikator) || 0,
+          soucet: Number(d.soucet) || 0,
+          popis: String(d.popis ?? ''),
+          kdo: String(d.kdo ?? ''),
+        });
+        break;
       case 'hudba': {
         const p = d.prikaz;
         if (p === 'dalsi' || p === 'predchozi' || p === 'znovu') hudbaRef.current?.prikaz(p);
@@ -383,6 +419,12 @@ export default function Tv({ id }: { id: string }) {
       hudbaRef.current = hp;
       hp.nastav({ zdroj: h.zdroj, prehravat: h.prehravat, hlasitost: h.hlasitost, nahodne: h.nahodne });
       hp.init().catch((e) => console.warn('YouTube se nepodařilo spustit', e));
+    }
+    const amb = ambienceHostRef.current;
+    if (amb && !ambienceRef.current) {
+      const ap = new AmbiencePrehravac(amb);
+      ambienceRef.current = ap;
+      ap.nastav(stav.ambience);
     }
     spustenoRef.current = true;
     setSpusteno(true);
@@ -441,8 +483,20 @@ export default function Tv({ id }: { id: string }) {
   const posledniNadech = useRef<Exclude<Nadech, 'nic'>>('noc');
   if (stav.nadech !== 'nic') posledniNadech.current = stav.nadech;
   const barvaNadechu = stav.nadech !== 'nic' ? stav.nadech : posledniNadech.current;
-  const nadechAktivni = stav.nadech !== 'nic';
-  const tma = Math.max(0, Math.min(0.9, Number.isFinite(stav.tma) ? stav.tma : 0));
+  // automatické světlo podle herní hodiny: tma a nádech (noc chladně modrá, svítání/soumrak teple oranžová)
+  const auto = stav.cas.automatickeSvetlo;
+  const doba = denniDoba(stav.cas.hodina);
+  const tmaZakladni = Math.max(0, Number.isFinite(stav.tma) ? stav.tma : 0);
+  const tma = Math.max(0, Math.min(0.9, auto ? Math.max(tmaZakladni, tmaPodleHodiny(stav.cas.hodina)) : tmaZakladni));
+  const autoNadech: { barva: Exclude<Nadech, 'nic'>; sila: number } | null =
+    auto && stav.nadech === 'nic' ? (doba === 'noc' ? { barva: 'noc', sila: 0.85 } : doba === 'den' ? null : { barva: 'zlato', sila: 0.32 }) : null;
+  const posledniAutoNadech = useRef<Exclude<Nadech, 'nic'>>('noc');
+  if (autoNadech) posledniAutoNadech.current = autoNadech.barva;
+  const nadechAktivni = stav.nadech !== 'nic' || Boolean(autoNadech);
+  const barvaNadechuEf: Exclude<Nadech, 'nic'> = stav.nadech !== 'nic' ? barvaNadechu : autoNadech ? autoNadech.barva : posledniAutoNadech.current;
+  const silaNadechu = stav.nadech !== 'nic' ? 1 : autoNadech ? autoNadech.sila : 0;
+  const tokeny = stul?.aktivniMapa?.tokeny ?? [];
+  const handoutObj = stav.handout.id != null ? stul?.handouty?.find((x) => x.id === stav.handout.id) ?? null : null;
 
   return (
     <div className="tv" ref={rootRef}>
@@ -451,10 +505,10 @@ export default function Tv({ id }: { id: string }) {
         <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns} onMa={setMaScenu} />
         <VideoScena youtubeId={videoId} nahled={videoNahled} />
         <div className={`tv-mapa ${mapaViditelna ? 'viditelna' : ''}`}>
-          {(mapaPripojena || mapaViditelna) && <MapaTv mapa={aktivniMapa ?? posledniMapa.current} />}
+          {(mapaPripojena || mapaViditelna) && <MapaTv mapa={aktivniMapa ?? posledniMapa.current} iniciativa={stav.iniciativa} />}
         </div>
-        <div className={`tv-nadech a ${barvaNadechu}`} style={{ opacity: nadechAktivni ? 1 : 0 }} />
-        <div className={`tv-nadech b ${barvaNadechu}`} style={{ opacity: nadechAktivni ? 1 : 0 }} />
+        <div className={`tv-nadech a ${barvaNadechuEf}`} style={{ opacity: nadechAktivni ? silaNadechu : 0 }} />
+        <div className={`tv-nadech b ${barvaNadechuEf}`} style={{ opacity: nadechAktivni ? silaNadechu : 0 }} />
         <div className="tv-tma" style={{ opacity: tma }} />
         <div className="tv-vinjeta" style={{ opacity: Math.min(1, 0.3 + tma * 1.1) }} />
         <canvas className="tv-castice" ref={platnoRef} />
@@ -472,9 +526,24 @@ export default function Tv({ id }: { id: string }) {
 
       <TextPrekryv text={stav.text} />
 
+      <IniciativaTv ini={stav.iniciativa} tokeny={tokeny} />
+      <CasUkazatel cas={stav.cas} />
+      <HandoutTv handout={handoutObj} viditelny={stav.handout.viditelny} />
+      <Kostky
+        ref={kostkyRef}
+        onStart={(krit) => {
+          try {
+            zvukyRef.current?.prehratKostky(krit);
+          } catch (e) {
+            console.warn('Zvuk kostek selhal', e);
+          }
+        }}
+      />
+
       {ztraceno && <div className="tv-spojeni">Spojení ztraceno…</div>}
 
       <div className="tv-yt" ref={ytRef} aria-hidden />
+      <div className="tv-yt-amb" ref={ambienceHostRef} aria-hidden />
 
       {!spusteno && (
         <Start

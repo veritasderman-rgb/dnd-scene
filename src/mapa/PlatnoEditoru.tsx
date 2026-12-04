@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type { Mapa, MlhaTah, Token } from '../types';
+import type { Mapa, MlhaTah, Stena, Token } from '../types';
 import type { Kamera, Obdelnik } from './kamera';
 import { naMapu, napomer, prizpusobit, viditelnyObdelnik, zoomKolem } from './kamera';
 import { prichytit, vzdalenostPolicek } from './tokeny';
+import { noveId } from './soubory';
 import { VykreslovacMapy, zaoblenyObdelnik } from './vykreslovac';
 import { VideoPozadi } from './videoPozadi';
 import { Ikona } from './Ikony';
@@ -16,7 +17,10 @@ export type Nastroj =
   | 'zakrytStetec'
   | 'odkrytMnohouhelnik'
   | 'zakrytMnohouhelnik'
-  | 'kalibrace';
+  | 'kalibrace'
+  | 'zdi'
+  | 'dvere'
+  | 'okno';
 
 export const JE_MLHA: Record<Nastroj, boolean> = {
   vyber: false,
@@ -27,7 +31,28 @@ export const JE_MLHA: Record<Nastroj, boolean> = {
   odkrytMnohouhelnik: true,
   zakrytMnohouhelnik: true,
   kalibrace: false,
+  zdi: false,
+  dvere: false,
+  okno: false,
 };
+
+/** Nástroje kreslení zdí / dveří / oken. */
+export const JE_ZED: Record<Nastroj, boolean> = {
+  vyber: false,
+  odkrytObdelnik: false,
+  zakrytObdelnik: false,
+  odkrytStetec: false,
+  zakrytStetec: false,
+  odkrytMnohouhelnik: false,
+  zakrytMnohouhelnik: false,
+  kalibrace: false,
+  zdi: true,
+  dvere: true,
+  okno: true,
+};
+
+const TYP_STENY: Partial<Record<Nastroj, Stena['typ']>> = { zdi: 'zed', dvere: 'dvere', okno: 'okno' };
+const BARVA_STENY: Record<Stena['typ'], string> = { zed: '#e2b75e', dvere: '#fb923c', okno: '#7dd3fc' };
 
 export interface PlatnoApi {
   prizpusobit(): void;
@@ -58,6 +83,15 @@ interface Props {
   onTah: (tah: MlhaTah) => void;
   onKalibrace: (x1: number, y1: number, x2: number, y2: number) => void;
   onDrop: (data: string, x: number, y: number) => void;
+  /** id žetonu na tahu (pulzující zvýraznění) */
+  naTahu: string | null;
+  /** vykreslit přesně to, co vidí televize */
+  nahledHracu: boolean;
+  vybranaStena: string | null;
+  onVybratStenu: (id: string | null) => void;
+  /** nové pole stěn (po dokončení úpravy) */
+  onSteny: (steny: Stena[]) => void;
+  onPrepnoutDvere: (id: string) => void;
 }
 
 type Akce =
@@ -77,7 +111,8 @@ type Akce =
     }
   | { typ: 'ram'; x0: number; y0: number; x1: number; y1: number; pridat: boolean; puvodni: string[] }
   | { typ: 'obdelnik'; x0: number; y0: number; x1: number; y1: number; ucel: 'odkryt' | 'zakryt' | 'kalibrace' }
-  | { typ: 'stetec'; body: number[]; ucel: 'odkryt' | 'zakryt' };
+  | { typ: 'stetec'; body: number[]; ucel: 'odkryt' | 'zakryt' }
+  | { typ: 'bodSteny'; ids: { id: string; i: 0 | 1 }[]; x0: number; y0: number; sx: number; sy: number; pohnuto: boolean };
 
 const zaokr = (v: number) => Math.round(v * 10) / 10;
 
@@ -88,6 +123,7 @@ export default function PlatnoEditoru(props: Props) {
   const platnoRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLDivElement>(null);
   const vykreslovac = useRef<VykreslovacMapy | null>(null);
+  const vykreslovacTv = useRef<VykreslovacMapy | null>(null);
   const video = useRef<VideoPozadi | null>(null);
   const raf = useRef(0);
   const [zoomText, setZoomText] = useState('100 %');
@@ -106,6 +142,12 @@ export default function PlatnoEditoru(props: Props) {
     mezernik: false,
     videoHraje: false,
     alt: false,
+    /** poslední bod rozkreslené lomené čáry zdí */
+    retez: null as [number, number] | null,
+    /** přichycený bod pod kurzorem (nástroje zdí) */
+    bodZdi: null as [number, number] | null,
+    najetaStena: null as string | null,
+    nahledSten: null as Stena[] | null,
   });
 
   const naplanovat = () => {
@@ -129,12 +171,13 @@ export default function PlatnoEditoru(props: Props) {
   function kreslit() {
     raf.current = 0;
     const c = platnoRef.current;
-    const v = vykreslovac.current;
+    const v = propsRef.current.nahledHracu ? vykreslovacTv.current : vykreslovac.current;
     if (!c || !v) return;
     const ctx = c.getContext('2d');
     if (!ctx) return;
     const st = s.current;
-    const { mapa, vybrane, naTv, nastroj } = propsRef.current;
+    const { mapa, vybrane, naTv, nastroj, naTahu, nahledHracu, vybranaStena } = propsRef.current;
+    const tokenNaTahu = naTahu ? mapa.tokeny.find((t) => t.id === naTahu) : null;
     if (st.prizpusobitPri === mapa.id && st.w > 0) {
       st.prizpusobitPri = -1;
       const p = mapa.podklad;
@@ -160,7 +203,17 @@ export default function PlatnoEditoru(props: Props) {
       kreslitPodklad: p.typ !== 'youtube' || !st.videoHraje,
       vybrane: new Set(vybrane),
       najety: st.najety,
+      jmena: true,
+      steny: st.nahledSten ?? mapa.steny,
+      dynamika: mapa.dynamika,
+      naTahu: tokenNaTahu && !(nahledHracu && tokenNaTahu.skryty) ? naTahu : null,
+      cas: performance.now(),
+      kreslitSteny: !nahledHracu,
+      bodySten: JE_ZED[nastroj],
+      vybranaStena,
+      najetaStena: st.najetaStena,
     });
+    if (tokenNaTahu) naplanovat(); // pulzování
 
     // ---- překryvy v souřadnicích obrazovky
     ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
@@ -286,6 +339,64 @@ export default function PlatnoEditoru(props: Props) {
         ctx.fill();
       }
     }
+    // rozkreslená zeď a přichycený bod
+    if (JE_ZED[nastroj] && st.bodZdi && !st.akce) {
+      const typ = TYP_STENY[nastroj] ?? 'zed';
+      const [bx, by] = st.bodZdi;
+      if (st.retez) {
+        const [ax, ay] = st.retez;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+        ctx.beginPath();
+        ctx.moveTo(sx(ax), sy(ay));
+        ctx.lineTo(sx(bx), sy(by));
+        ctx.stroke();
+        ctx.setLineDash([8, 5]);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = BARVA_STENY[typ];
+        ctx.stroke();
+        ctx.restore();
+        const delka = Math.hypot(bx - ax, by - ay);
+        if (delka > 1) {
+          const ft = Math.round(((delka / mapa.mrizka.velikost) * mapa.mrizka.stopy) * 10) / 10;
+          stitek(ctx, `${ft.toLocaleString('cs-CZ')} ft`, (sx(ax) + sx(bx)) / 2, (sy(ay) + sy(by)) / 2 - 16, BARVA_STENY[typ]);
+        }
+        ctx.beginPath();
+        ctx.arc(sx(ax), sy(ay), 4, 0, Math.PI * 2);
+        ctx.fillStyle = BARVA_STENY[typ];
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(sx(bx), sy(by), 6, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sx(bx), sy(by), 5, 0, Math.PI * 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = BARVA_STENY[typ];
+      ctx.stroke();
+    }
+    if (nahledHracu) {
+      ctx.save();
+      ctx.font = '600 11px Inter, system-ui, sans-serif';
+      const text = 'Náhled hráčů – takhle to vidí televize';
+      const tw = ctx.measureText(text).width + 20;
+      zaoblenyObdelnik(ctx, st.w / 2 - tw / 2, 10, tw, 24, 12);
+      ctx.fillStyle = 'rgba(13,11,9,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#bfe8fb';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, st.w / 2, 22.5);
+      ctx.restore();
+    }
+
     // pravítko při tažení žetonu
     if (a?.typ === 'zeton' && a.pohnuto) {
       const z = a.start.get(a.primarni);
@@ -317,6 +428,8 @@ export default function PlatnoEditoru(props: Props) {
   useEffect(() => {
     const v = new VykreslovacMapy('pj', naplanovat);
     vykreslovac.current = v;
+    const vTv = new VykreslovacMapy('tv', naplanovat);
+    vykreslovacTv.current = vTv;
     const zmerit = () => {
       const c = platnoRef.current;
       const o = obalRef.current;
@@ -344,7 +457,9 @@ export default function PlatnoEditoru(props: Props) {
     return () => {
       ro.disconnect();
       v.zrusit();
+      vTv.zrusit();
       vykreslovac.current = null;
+      vykreslovacTv.current = null;
       cancelAnimationFrame(raf.current);
       raf.current = 0;
     };
@@ -374,6 +489,8 @@ export default function PlatnoEditoru(props: Props) {
     s.current.mnohouhelnik = [];
     s.current.akce = null;
     s.current.nahled = null;
+    s.current.retez = null;
+    s.current.nahledSten = null;
     naplanovat();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapaId]);
@@ -391,6 +508,8 @@ export default function PlatnoEditoru(props: Props) {
 
   useEffect(() => {
     s.current.mnohouhelnik = [];
+    s.current.retez = null;
+    s.current.bodZdi = null;
     naplanovat();
     aktualizovatKurzor();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -417,7 +536,8 @@ export default function PlatnoEditoru(props: Props) {
     if (st.akce?.typ === 'posun') kurzor = 'grabbing';
     else if (st.mezernik) kurzor = 'grab';
     else if (st.akce?.typ === 'zeton') kurzor = 'grabbing';
-    else if (n === 'vyber') kurzor = st.najety ? 'grab' : 'default';
+    else if (st.akce?.typ === 'bodSteny') kurzor = 'grabbing';
+    else if (n === 'vyber') kurzor = st.najety ? 'grab' : st.najetaStena ? 'pointer' : 'default';
     else if (n === 'odkrytStetec' || n === 'zakrytStetec') kurzor = 'none';
     else kurzor = 'crosshair';
     if (c.style.cursor !== kurzor) c.style.cursor = kurzor;
@@ -443,6 +563,80 @@ export default function PlatnoEditoru(props: Props) {
     return null;
   };
 
+  /* ------------------------------------------------------------------ zdi */
+  const steny = () => s.current.nahledSten ?? propsRef.current.mapa.steny;
+
+  /** Přichycení bodu zdi: ke koncovým bodům (do 10 px), jinak k průsečíkům mřížky; Alt = volně. */
+  const prichytitBodZdi = (mx: number, my: number, volne: boolean, krome?: Set<string>): [number, number] => {
+    const k = s.current.kamera;
+    const tol = 10 / k.zoom;
+    let nej: [number, number] | null = null;
+    let nejD = tol * tol;
+    for (const st of steny()) {
+      for (const i of [0, 1] as const) {
+        if (krome?.has(`${st.id}:${i}`)) continue;
+        const x = st.body[i * 2];
+        const y = st.body[i * 2 + 1];
+        const d = (x - mx) ** 2 + (y - my) ** 2;
+        if (d <= nejD) {
+          nejD = d;
+          nej = [x, y];
+        }
+      }
+    }
+    if (nej) return nej;
+    const m = propsRef.current.mapa.mrizka;
+    if (!volne && m.velikost * k.zoom >= 6) {
+      return [zaokr(m.posunX + Math.round((mx - m.posunX) / m.velikost) * m.velikost), zaokr(m.posunY + Math.round((my - m.posunY) / m.velikost) * m.velikost)];
+    }
+    return [zaokr(mx), zaokr(my)];
+  };
+
+  /** Koncové body pod kurzorem (všechny shodné – spojené zdi se posouvají spolu). */
+  const zasahBodu = (mx: number, my: number): { ids: { id: string; i: 0 | 1 }[]; x: number; y: number } | null => {
+    const tol = 8 / s.current.kamera.zoom;
+    let nej: { x: number; y: number } | null = null;
+    let nejD = tol * tol;
+    for (const st of steny()) {
+      for (const i of [0, 1]) {
+        const x = st.body[i * 2];
+        const y = st.body[i * 2 + 1];
+        const d = (x - mx) ** 2 + (y - my) ** 2;
+        if (d <= nejD) {
+          nejD = d;
+          nej = { x, y };
+        }
+      }
+    }
+    if (!nej) return null;
+    const ids: { id: string; i: 0 | 1 }[] = [];
+    for (const st of steny()) {
+      for (const i of [0, 1] as const) if (Math.abs(st.body[i * 2] - nej.x) < 0.5 && Math.abs(st.body[i * 2 + 1] - nej.y) < 0.5) ids.push({ id: st.id, i });
+    }
+    return { ids, ...nej };
+  };
+
+  /** Nejbližší stěna do tol px obrazovky. */
+  const zasahSteny = (mx: number, my: number, tolPx: number, jenDvere = false): Stena | null => {
+    const tol = tolPx / s.current.kamera.zoom;
+    let nej: Stena | null = null;
+    let nejD = tol * tol;
+    for (const st of steny()) {
+      if (jenDvere && st.typ !== 'dvere') continue;
+      const [ax, ay, bx, by] = st.body;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const dd = dx * dx + dy * dy || 1e-9;
+      const t = Math.max(0, Math.min(1, ((mx - ax) * dx + (my - ay) * dy) / dd));
+      const d = (ax + t * dx - mx) ** 2 + (ay + t * dy - my) ** 2;
+      if (d <= nejD) {
+        nejD = d;
+        nej = st;
+      }
+    }
+    return nej;
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const c = platnoRef.current;
     if (!c) return;
@@ -461,8 +655,45 @@ export default function PlatnoEditoru(props: Props) {
     }
     if (e.button !== 0) return;
     const n = pr.nastroj;
+    if (JE_ZED[n]) {
+      const typ = TYP_STENY[n] ?? 'zed';
+      if (st.retez) {
+        const [bx, by] = prichytitBodZdi(mx, my, e.altKey);
+        const [ax, ay] = st.retez;
+        if (Math.hypot(bx - ax, by - ay) > 0.5) {
+          pr.onSteny([...pr.mapa.steny, { id: noveId(), body: [ax, ay, bx, by], typ, otevreno: false }]);
+        }
+        st.retez = typ === 'dvere' ? null : [bx, by];
+        naplanovat();
+        return;
+      }
+      const bod = !e.shiftKey ? zasahBodu(mx, my) : null;
+      if (bod) {
+        st.akce = { typ: 'bodSteny', ids: bod.ids, x0: bod.x, y0: bod.y, sx: px, sy: py, pohnuto: false };
+        c.setPointerCapture(e.pointerId);
+        aktualizovatKurzor();
+        return;
+      }
+      const stena = !e.shiftKey ? zasahSteny(mx, my, 6) : null;
+      if (stena) {
+        pr.onVybratStenu(stena.id);
+        naplanovat();
+        return;
+      }
+      if (pr.vybranaStena) pr.onVybratStenu(null);
+      st.retez = prichytitBodZdi(mx, my, e.altKey);
+      st.bodZdi = st.retez;
+      naplanovat();
+      return;
+    }
     if (n === 'vyber') {
       const t = zasah(mx, my);
+      const dvere = t ? null : zasahSteny(mx, my, 9, true);
+      if (dvere) {
+        pr.onPrepnoutDvere(dvere.id);
+        naplanovat();
+        return;
+      }
       if (t) {
         let vyber = pr.vybrane;
         if (e.shiftKey || e.ctrlKey || e.metaKey) {
@@ -520,16 +751,48 @@ export default function PlatnoEditoru(props: Props) {
       if (pr.nastroj === 'vyber') {
         const t = zasah(mx, my);
         const id = t?.id ?? null;
-        if (id !== st.najety) {
+        const dvere = t ? null : zasahSteny(mx, my, 9, true)?.id ?? null;
+        if (id !== st.najety || dvere !== st.najetaStena) {
           st.najety = id;
+          st.najetaStena = dvere;
           aktualizovatKurzor();
+          naplanovat();
         }
+      }
+      if (JE_ZED[pr.nastroj]) {
+        st.bodZdi = prichytitBodZdi(mx, my, e.altKey);
+        const najeta = st.retez ? null : zasahSteny(mx, my, 6)?.id ?? null;
+        st.najetaStena = najeta;
+        const naBodu = !st.retez && zasahBodu(mx, my);
+        const c = platnoRef.current;
+        if (c) c.style.cursor = naBodu ? 'move' : 'crosshair';
+        naplanovat();
+        return;
       }
       if (pr.nastroj !== 'vyber' && pr.nastroj !== 'kalibrace') naplanovat();
       return;
     }
     if (a.typ === 'posun') {
       zmenitKameru({ ...st.kamera, x: a.kx + px - a.sx, y: a.ky + py - a.sy });
+      return;
+    }
+    if (a.typ === 'bodSteny') {
+      if (!a.pohnuto && Math.hypot(px - a.sx, py - a.sy) < 3) return;
+      a.pohnuto = true;
+      const krome = new Set(a.ids.map((x) => `${x.id}:${x.i}`));
+      const [nx, ny] = prichytitBodZdi(mx, my, e.altKey, krome);
+      const mapaId = new Map(a.ids.map((x) => [x.id, x.i] as const));
+      st.nahledSten = pr.mapa.steny.map((w) => {
+        if (!mapaId.has(w.id)) return w;
+        const body = [...w.body] as Stena['body'];
+        for (const q of a.ids) {
+          if (q.id !== w.id) continue;
+          body[q.i * 2] = nx;
+          body[q.i * 2 + 1] = ny;
+        }
+        return { ...w, body };
+      });
+      naplanovat();
       return;
     }
     if (a.typ === 'zeton') {
@@ -588,7 +851,16 @@ export default function PlatnoEditoru(props: Props) {
     const pr = propsRef.current;
     const [px, py] = souradnice(e);
     const [mx, my] = naMapu(st.kamera, px, py);
-    if (a.typ === 'zeton') {
+    if (a.typ === 'bodSteny') {
+      if (a.pohnuto && st.nahledSten) {
+        // úsečky zkrácené na nulovou délku zahoď
+        pr.onSteny(st.nahledSten.filter((w) => Math.hypot(w.body[2] - w.body[0], w.body[3] - w.body[1]) > 0.5));
+      } else if (!a.pohnuto) {
+        st.retez = [a.x0, a.y0];
+        st.bodZdi = st.retez;
+      }
+      st.nahledSten = null;
+    } else if (a.typ === 'zeton') {
       if (a.pohnuto && st.nahled && (a.dx !== 0 || a.dy !== 0)) pr.onTokeny(st.nahled, true);
       st.nahled = null;
     } else if (a.typ === 'obdelnik') {
@@ -655,6 +927,13 @@ export default function PlatnoEditoru(props: Props) {
         }
       }
       const n = propsRef.current.nastroj;
+      if (JE_ZED[n] && s.current.retez && (e.key === 'Escape' || e.key === 'Enter')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        s.current.retez = null;
+        naplanovat();
+        return;
+      }
       if ((n === 'odkrytMnohouhelnik' || n === 'zakrytMnohouhelnik') && s.current.mnohouhelnik.length) {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -705,6 +984,7 @@ export default function PlatnoEditoru(props: Props) {
         onPointerCancel={onPointerUp}
         onPointerLeave={() => {
           s.current.mys = null;
+          s.current.bodZdi = s.current.retez ? s.current.bodZdi : null;
           if (s.current.najety) {
             s.current.najety = null;
             aktualizovatKurzor();
@@ -714,6 +994,10 @@ export default function PlatnoEditoru(props: Props) {
         onDoubleClick={() => {
           const n = propsRef.current.nastroj;
           if (n === 'odkrytMnohouhelnik' || n === 'zakrytMnohouhelnik') uzavritMnohouhelnik();
+          if (JE_ZED[n]) {
+            s.current.retez = null;
+            naplanovat();
+          }
         }}
         onContextMenu={(e) => e.preventDefault()}
         onDragOver={(e) => {
