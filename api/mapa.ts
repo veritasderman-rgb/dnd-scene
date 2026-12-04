@@ -41,8 +41,8 @@ export async function POST(req: Request) {
   if (akce === 'kopie') {
     const id = Number(parametr(req, 'id'));
     const rows = (await db`
-      INSERT INTO mapy (stul_id, nazev, podklad, mrizka, mlha, tokeny, pohled)
-      SELECT stul_id, nazev || ' (kopie)', podklad, mrizka, mlha, tokeny, pohled FROM mapy WHERE id = ${id}
+      INSERT INTO mapy (stul_id, nazev, podklad, mrizka, mlha, tokeny, pohled, steny, dynamika)
+      SELECT stul_id, nazev || ' (kopie)', podklad, mrizka, mlha, tokeny, pohled, steny, dynamika FROM mapy WHERE id = ${id}
       RETURNING id, stul_id AS "stulId"`) as { id: number; stulId: string }[];
     if (!rows.length) return chyba('Mapa neexistuje', 404);
     await zvysitVerzi(rows[0].stulId);
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
 }
 
 /**
- * PATCH /api/mapa?id=MAPA  { nazev?, mrizka?, mlha?, tokeny?, pohled? }
+ * PATCH /api/mapa?id=MAPA  { nazev?, mrizka?, mlha?, tokeny?, pohled?, steny?, dynamika? }
  * Každý poslaný klíč se přepíše celý. Zvýší verzi mapy i dobrodružství (televize si mapu načte znovu).
  */
 export async function PATCH(req: Request) {
@@ -71,6 +71,8 @@ export async function PATCH(req: Request) {
       mrizka = coalesce(${j(z.mrizka)}::jsonb, mrizka),
       mlha = coalesce(${j(z.mlha)}::jsonb, mlha),
       tokeny = coalesce(${j(z.tokeny)}::jsonb, tokeny),
+      steny = coalesce(${j(z.steny)}::jsonb, steny),
+      dynamika = coalesce(${j(z.dynamika)}::jsonb, dynamika),
       pohled = CASE WHEN ${'pohled' in z} THEN ${j(z.pohled)}::jsonb ELSE pohled END,
       verze = verze + 1, upraveno = now()
     WHERE id = ${id}

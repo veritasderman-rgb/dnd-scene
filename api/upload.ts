@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   if (zamitnuto) return zamitnuto;
   const id = parametr(req, 'id');
   const druh = parametr(req, 'druh');
-  if (!id || !druh || !['scena', 'zvuk', 'mapa', 'zeton'].includes(druh)) return chyba('Chybí parametry');
+  if (!id || !druh || !['scena', 'zvuk', 'mapa', 'zeton', 'handout'].includes(druh)) return chyba('Chybí parametry');
   const typ = (req.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   const pripona = PRIPONY[typ];
   if (!pripona) return chyba(`Nepodporovaný typ souboru: ${typ || 'neznámý'}`);
@@ -57,6 +57,12 @@ export async function POST(req: Request) {
       VALUES (${id}, ${nazev || 'Mapa'}, ${JSON.stringify(podklad)}::jsonb, ${JSON.stringify(vychoziMrizka)}::jsonb)
       RETURNING id`) as { id: number }[];
     radek = await nacistMapu(Number(rows[0].id));
+  } else if (druh === 'handout') {
+    const rows = await db`
+      INSERT INTO handouty (stul_id, nazev, url, klic, poradi)
+      VALUES (${id}, ${nazev || 'Handout'}, ${url}, ${klic}, (SELECT coalesce(max(poradi), -1) + 1 FROM handouty WHERE stul_id = ${id}))
+      RETURNING id, nazev, url, text, poradi`;
+    radek = { ...rows[0], id: Number(rows[0].id) };
   } else if (druh === 'zeton') {
     const k = parametr(req, 'kategorie');
     const kategorie = k && ['hrac', 'nepritel', 'npc', 'objekt'].includes(k) ? k : 'nepritel';

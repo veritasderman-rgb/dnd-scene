@@ -18,6 +18,63 @@ export interface Stav {
   hudba: { zdroj: string; prehravat: boolean; hlasitost: number; nahodne: boolean };
   hlasitostEfektu: number;
   info: { skladba?: string; tvAktivni?: string };
+  /** Až 3 současné vrstvy ambience z YouTube (déšť, oheň, hluk taverny…), každá s vlastní hlasitostí. */
+  ambience: VrstvaAmbience[];
+  iniciativa: Iniciativa;
+  /** Handout ukázaný hráčům na TV (id z Stul.handouty). */
+  handout: { id: number | null; viditelny: boolean };
+  /** Herní čas podle kalendáře Harptos + počasí. */
+  cas: HerniCas;
+}
+
+export interface VrstvaAmbience {
+  /** odkaz na YouTube video (nebo id) */
+  zdroj: string;
+  nazev: string;
+  /** 0–100 */
+  hlasitost: number;
+  zapnuta: boolean;
+}
+
+export interface PolozkaIniciativy {
+  id: string;
+  nazev: string;
+  hodnota: number;
+  /** žeton na aktivní mapě, který se při tahu zvýrazní */
+  tokenId: string | null;
+  nepritelId: number | null;
+  hrac: boolean;
+  /** skrytá před hráči (TV ji neukáže) */
+  skryta: boolean;
+}
+
+export interface Iniciativa {
+  zapnuta: boolean;
+  kolo: number;
+  /** index v seřazených položkách */
+  naTahu: number;
+  ukazatNaTv: boolean;
+  polozky: PolozkaIniciativy[];
+}
+
+export type Pocasi = 'jasno' | 'oblacno' | 'zatazeno' | 'dest' | 'bourka' | 'snih' | 'vanice' | 'mlha';
+
+export interface HerniCas {
+  /** rok podle letopočtu Dalereckého (DR) */
+  rok: number;
+  /** 0–11 = měsíce Harptos (Hammer … Nightal) */
+  mesic: number;
+  /** 1–30; svátky mezi měsíci řeší pole svatek */
+  den: number;
+  /** název svátku mimo měsíce (Midwinter, Greengrass, Midsummer, Shieldmeet, Highharvestide, Feast of the Moon), jinak null */
+  svatek: string | null;
+  /** 0–24 (desetinné) */
+  hodina: number;
+  pocasi: Pocasi;
+  /** podle hodiny automaticky nastavovat tmu a nádech scény */
+  automatickeSvetlo: boolean;
+  /** ukázat na TV malý ukazatel data, času a počasí */
+  ukazatNaTv: boolean;
 }
 
 export const vychoziStav: Stav = {
@@ -35,6 +92,10 @@ export const vychoziStav: Stav = {
   hudba: { zdroj: '', prehravat: false, hlasitost: 60, nahodne: false },
   hlasitostEfektu: 80,
   info: {},
+  ambience: [],
+  iniciativa: { zapnuta: false, kolo: 1, naTahu: 0, ukazatNaTv: true, polozky: [] },
+  handout: { id: null, viditelny: false },
+  cas: { rok: 1491, mesic: 0, den: 1, svatek: null, hodina: 12, pocasi: 'jasno', automatickeSvetlo: false, ukazatNaTv: false },
 };
 
 export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
@@ -46,6 +107,10 @@ export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
     text: { ...vychoziStav.text, ...(z.text ?? {}) },
     hudba: { ...vychoziStav.hudba, ...(z.hudba ?? {}) },
     info: { ...(z.info ?? {}) },
+    ambience: Array.isArray(z.ambience) ? z.ambience : [],
+    iniciativa: { ...vychoziStav.iniciativa, ...(z.iniciativa ?? {}), polozky: Array.isArray(z.iniciativa?.polozky) ? z.iniciativa!.polozky : [] },
+    handout: { ...vychoziStav.handout, ...(z.handout ?? {}) },
+    cas: { ...vychoziStav.cas, ...(z.cas ?? {}) },
   };
 }
 
@@ -83,6 +148,9 @@ export interface Stul {
   zvuky: Zvuk[];
   mapy: MapaPrehled[];
   zetony: Zeton[];
+  nepratele: Nepritel[];
+  presety: Preset[];
+  handouty: Handout[];
   /** Celá mapa, kterou má televize ukázat (stav.rezim === 'mapa' && stav.mapa), jinak null. */
   aktivniMapa: Mapa | null;
 }
@@ -148,6 +216,36 @@ export interface Token {
   hpMax: number | null;
   /** hráči vidí HP lištu? */
   hpVerejne: boolean;
+  /** stavy žetonu (zraněný, omráčený…) – klíče ze STAVY_ZETONU; kreslí se jako barevné kroužky */
+  stavy?: string[];
+  /** vazba na nepřítele dobrodružství (statistiky, statblok) */
+  nepritelId?: number | null;
+  ac?: number | null;
+  /** světlo, které žeton nese (dynamická mlha): jasné a šeré v stopách */
+  svetlo?: { jasne: number; sere: number } | null;
+  /** vidění ve tmě v stopách (dynamická mlha) */
+  videniVeTme?: number | null;
+}
+
+/** Zeď / dveře / okno pro dynamickou mlhu; úsečka v pixelech podkladu. */
+export interface Stena {
+  id: string;
+  /** [x1, y1, x2, y2] */
+  body: [number, number, number, number];
+  typ: 'zed' | 'dvere' | 'okno';
+  /** dveře: otevřené = neblokují výhled */
+  otevreno: boolean;
+}
+
+export interface Dynamika {
+  /** dynamická mlha podle výhledu hráčských žetonů */
+  zapnuta: boolean;
+  /** okolní světlo 0 (tma, vidí jen se světlem/viděním ve tmě) – 1 (den, vidí vše v dohledu) */
+  okolniSvetlo: number;
+  /** jednou viděná místa zůstanou ztlumeně odkrytá */
+  pamatovat: boolean;
+  /** prozkoumané oblasti (polygony výhledu), ploché pole souřadnic na položku */
+  prozkoumano: number[][];
 }
 
 /** Výřez mapy pro televizi v pixelech podkladu; null = celá mapa. */
@@ -169,7 +267,109 @@ export interface Mapa extends MapaPrehled {
   mlha: Mlha;
   tokeny: Token[];
   pohled: Pohled | null;
+  steny: Stena[];
+  dynamika: Dynamika;
   verze: number;
+}
+
+export const vychoziDynamika: Dynamika = { zapnuta: false, okolniSvetlo: 1, pamatovat: true, prozkoumano: [] };
+
+/* ------------------------------------------------------------------ bestiář a nepřátelé */
+
+export interface PolozkaStatbloku {
+  nazev: string;
+  popis: string;
+}
+
+/** Statblok nestvůry (SRD 5.2 nebo vlastní). Texty akcí jsou v angličtině ze SRD, u vlastních libovolně. */
+export interface Statblok {
+  nazev: string;
+  velikost: string;
+  typ: string;
+  presvedceni: string;
+  ac: number;
+  acPopis: string;
+  hp: number;
+  hpVzorec: string;
+  rychlost: string;
+  /** síla, obratnost, odolnost, inteligence, moudrost, charisma */
+  vlastnosti: { sil: number; obr: number; odl: number; int: number; mou: number; cha: number };
+  zachrany: string;
+  dovednosti: string;
+  odolnosti: string;
+  smysly: string;
+  jazyky: string;
+  cr: number;
+  xp: number;
+  iniciativa: number;
+  rysy: PolozkaStatbloku[];
+  akce: PolozkaStatbloku[];
+  bonusoveAkce: PolozkaStatbloku[];
+  reakce: PolozkaStatbloku[];
+  legendarniAkce: PolozkaStatbloku[];
+}
+
+export interface BestiePrehled {
+  id: number;
+  klic: string;
+  nazev: string;
+  nazevCz: string | null;
+  typ: string | null;
+  velikost: string | null;
+  cr: number | null;
+  ac: number | null;
+  hp: number | null;
+}
+
+export interface Bestie extends BestiePrehled {
+  hpVzorec: string | null;
+  staty: Statblok;
+  zdroj: string;
+  licence: string;
+}
+
+export type UpravaNepritele = 'zaklad' | 'slabsi' | 'silnejsi' | 'vlastni';
+
+/** Nepřítel uložený v dobrodružství: kopie ze SRD, variace (slabší/silnější) nebo úplně vlastní. */
+export interface Nepritel {
+  id: number;
+  nazev: string;
+  /** klíč bestie ze SRD, ze které vychází (null u úplně vlastních) */
+  zaklad: string | null;
+  uprava: UpravaNepritele;
+  staty: Statblok;
+  /** obrázek žetonu */
+  obrazek: string | null;
+  kategorie: KategorieZetonu;
+  poznamky: string;
+}
+
+/* ------------------------------------------------------------------ presety, handouty, deník */
+
+/** Připravená scéna jedním ťuknutím: uložené klíče stavu, které se při použití přepíšou. */
+export interface Preset {
+  id: number;
+  nazev: string;
+  ikona: string;
+  data: Partial<Pick<Stav, 'rezim' | 'scena' | 'mapa' | 'atmosfera' | 'intenzita' | 'tma' | 'nadech' | 'text' | 'hudba' | 'ambience' | 'prizpusobeni' | 'kenBurns'>>;
+  poradi: number;
+}
+
+export interface Handout {
+  id: number;
+  nazev: string;
+  url: string;
+  /** volitelný text (dopis, nápis), který se ukáže pod obrázkem */
+  text: string;
+  poradi: number;
+}
+
+export interface ZaznamDeniku {
+  id: number;
+  cas: string;
+  typ: string;
+  text: string;
+  data: Record<string, unknown>;
 }
 
 /** Žeton uložený u dobrodružství (paleta, ze které se přetahuje na mapu). */
@@ -180,7 +380,7 @@ export interface Zeton {
   kategorie: KategorieZetonu;
 }
 
-export type DruhKnihovny = 'mapa' | 'zeton' | 'animovana';
+export type DruhKnihovny = 'mapa' | 'zeton' | 'animovana' | 'hudba' | 'ambience' | 'zvuk';
 
 export interface PolozkaKnihovny {
   id: number;
@@ -206,7 +406,9 @@ export type Udalost =
   | { typ: 'kouzlo' }
   | { typ: 'leceni' }
   | { typ: 'zvuk'; synth?: SynthZvuk; zvukId?: number }
-  | { typ: 'hudba'; prikaz: 'dalsi' | 'predchozi' | 'znovu' };
+  | { typ: 'hudba'; prikaz: 'dalsi' | 'predchozi' | 'znovu' }
+  /** Veřejný hod kostkou – TV ukáže animaci. Skryté hody DM se na server neposílají. */
+  | { typ: 'hod'; vzorec: string; vysledky: number[]; modifikator: number; soucet: number; popis: string; kdo: string };
 
 export interface UdalostZaznam {
   id: number;
@@ -220,3 +422,29 @@ export interface PollOdpoved {
   udalosti: UdalostZaznam[];
   posledni: number;
 }
+
+/** Stavy žetonů podle pravidel D&D 5.5 + praktické stavy u stolu. Kreslí se jako barevný kroužek kolem žetonu. */
+export const STAVY_ZETONU: { klic: string; nazev: string; barva: string; zkratka: string }[] = [
+  { klic: 'zraneny', nazev: 'Zraněný', barva: '#f59e0b', zkratka: 'ZR' },
+  { klic: 'vazneZraneny', nazev: 'Vážně zraněný', barva: '#dc2626', zkratka: 'VZ' },
+  { klic: 'bezvedomi', nazev: 'V bezvědomí', barva: '#4b5563', zkratka: 'BV' },
+  { klic: 'omraceny', nazev: 'Omráčený', barva: '#facc15', zkratka: 'OM' },
+  { klic: 'zmameny', nazev: 'Zmámený', barva: '#ec4899', zkratka: 'ZM' },
+  { klic: 'otraveny', nazev: 'Otrávený', barva: '#65a30d', zkratka: 'OT' },
+  { klic: 'vystraseny', nazev: 'Vystrašený', barva: '#a855f7', zkratka: 'VY' },
+  { klic: 'paralyzovany', nazev: 'Paralyzovaný', barva: '#0ea5e9', zkratka: 'PA' },
+  { klic: 'zkameneny', nazev: 'Zkamenělý', barva: '#9ca3af', zkratka: 'ZK' },
+  { klic: 'zadrzeny', nazev: 'Zadržený', barva: '#b45309', zkratka: 'ZD' },
+  { klic: 'uchopeny', nazev: 'Uchopený', barva: '#d97706', zkratka: 'UC' },
+  { klic: 'lezici', nazev: 'Ležící', barva: '#78716c', zkratka: 'LE' },
+  { klic: 'oslepeny', nazev: 'Oslepený', barva: '#1f2937', zkratka: 'OS' },
+  { klic: 'ohluchly', nazev: 'Ohluchlý', barva: '#6b7280', zkratka: 'OH' },
+  { klic: 'neviditelny', nazev: 'Neviditelný', barva: '#e5e7eb', zkratka: 'NV' },
+  { klic: 'neschopny', nazev: 'Neschopný', barva: '#7c2d12', zkratka: 'NE' },
+  { klic: 'vycerpany', nazev: 'Vyčerpaný', barva: '#92400e', zkratka: 'VČ' },
+  { klic: 'koncentrace', nazev: 'Koncentrace', barva: '#38bdf8', zkratka: 'KO' },
+  { klic: 'pozehnany', nazev: 'Požehnaný', barva: '#fde68a', zkratka: 'PO' },
+  { klic: 'proklety', nazev: 'Prokletý', barva: '#581c87', zkratka: 'PR' },
+  { klic: 'horici', nazev: 'Hořící', barva: '#f97316', zkratka: 'HO' },
+  { klic: 'oznaceny', nazev: 'Označený (cíl)', barva: '#ef4444', zkratka: 'CÍL' },
+];

@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   return json((rows as PolozkaKnihovny[]).map((r) => ({ ...r, id: Number(r.id) })));
 }
 
-type Cil = 'mapa' | 'scena' | 'zeton';
+type Cil = 'mapa' | 'scena' | 'zeton' | 'handout';
 
 /**
  * POST /api/knihovna?akce=pouzit  { polozka: id, stul, jako?: 'mapa'|'scena', kategorie? }
@@ -55,9 +55,9 @@ export async function POST(req: Request) {
 
     if (akce === 'url') {
       const url = String(telo.url || '').trim();
-      const jako = (['mapa', 'scena', 'zeton'].includes(String(telo.jako)) ? telo.jako : 'mapa') as Cil;
+      const jako = (['mapa', 'scena', 'zeton', 'handout'].includes(String(telo.jako)) ? telo.jako : 'mapa') as Cil;
       const nazev = String(telo.nazev || '').trim().slice(0, 200);
-      const yt = jako !== 'zeton' && /youtu/.test(url) ? youtubeId(url) : null;
+      const yt = (jako === 'mapa' || jako === 'scena') && /youtu/.test(url) ? youtubeId(url) : null;
       const vysledek = yt
         ? await zalozitYoutube(stul, yt, nazev || 'Animovaná mapa', jako === 'scena' ? 'scena' : 'mapa', null)
         : await zalozitZUrl(stul, url, nazev || nazevZUrl(url), jako, kategorie, null);
@@ -112,6 +112,12 @@ async function zalozitZUrl(stul: string, url: string, nazev: string, jako: Cil, 
     const rows = (await db`
       INSERT INTO zetony (stul_id, nazev, url, klic, kategorie) VALUES (${stul}, ${nazev}, ${verejna}, ${klic}, ${kategorie}) RETURNING id`) as { id: number }[];
     return { druh: 'zeton', id: Number(rows[0].id) };
+  }
+  if (jako === 'handout') {
+    const rows = (await db`
+      INSERT INTO handouty (stul_id, nazev, url, klic, poradi)
+      VALUES (${stul}, ${nazev}, ${verejna}, ${klic}, (SELECT coalesce(max(poradi), -1) + 1 FROM handouty WHERE stul_id = ${stul})) RETURNING id`) as { id: number }[];
+    return { druh: 'handout', id: Number(rows[0].id) };
   }
   if (jako === 'scena') {
     const rows = (await db`

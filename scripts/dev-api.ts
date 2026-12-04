@@ -15,6 +15,8 @@ const moduly: Record<string, () => Promise<Record<string, (req: Request) => Prom
   upload: () => import('../api/upload.js'),
   mapa: () => import('../api/mapa.js'),
   knihovna: () => import('../api/knihovna.js'),
+  bestiar: () => import('../api/bestiar.js'),
+  export: () => import('../api/export.js'),
 };
 
 createServer(async (req, res) => {

@@ -1,7 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { AwsClient } from 'aws4fetch';
-import type { Mapa, MapaPrehled, Scena, Stul, Zeton, Zvuk } from '../src/types.js';
-import { sloucitStav, vychoziMrizka } from '../src/types.js';
+import type { Handout, Mapa, MapaPrehled, Nepritel, Preset, Scena, Stul, Zeton, Zvuk } from '../src/types.js';
+import { sloucitStav, vychoziDynamika, vychoziMrizka } from '../src/types.js';
 
 function env(nazev: string): string {
   const v = process.env[nazev];
@@ -86,12 +86,15 @@ export async function nacistStul(id: string): Promise<Stul | null> {
   const r = rows[0];
   const stav = sloucitStav(r.stav as never);
   const aktivniId = stav.rezim === 'mapa' && stav.mapa ? stav.mapa : null;
-  const [sceny, zvuky, mapy, zetony, aktivni] = await Promise.all([
+  const [sceny, zvuky, mapy, zetony, aktivni, nepratele, presety, handouty] = await Promise.all([
     db`SELECT id, typ, youtube_id AS "youtubeId", url, nazev, poradi, sirka, vyska FROM sceny WHERE stul_id = ${id} ORDER BY poradi, id`,
     db`SELECT id, url, nazev FROM zvuky WHERE stul_id = ${id} ORDER BY id`,
     db`SELECT id, nazev, podklad FROM mapy WHERE stul_id = ${id} ORDER BY id`,
     db`SELECT id, nazev, url, kategorie FROM zetony WHERE stul_id = ${id} ORDER BY kategorie, nazev, id`,
     aktivniId ? nacistMapu(aktivniId, id) : Promise.resolve(null),
+    db`SELECT id, nazev, zaklad, uprava, staty, obrazek, kategorie, poznamky FROM nepratele WHERE stul_id = ${id} ORDER BY nazev, id`,
+    db`SELECT id, nazev, ikona, data, poradi FROM presety WHERE stul_id = ${id} ORDER BY poradi, id`,
+    db`SELECT id, nazev, url, text, poradi FROM handouty WHERE stul_id = ${id} ORDER BY poradi, id`,
   ]);
   return {
     id: r.id,
@@ -103,12 +106,24 @@ export async function nacistStul(id: string): Promise<Stul | null> {
     mapy: (mapy as MapaPrehled[]).map((m) => ({ ...m, id: Number(m.id) })),
     zetony: (zetony as Zeton[]).map((z) => ({ ...z, id: Number(z.id) })),
     aktivniMapa: aktivni,
+    nepratele: (nepratele as Nepritel[]).map((n) => ({ ...n, id: Number(n.id) })),
+    presety: (presety as Preset[]).map((p) => ({ ...p, id: Number(p.id) })),
+    handouty: (handouty as Handout[]).map((h) => ({ ...h, id: Number(h.id) })),
   };
+}
+
+/** Zápis do deníku sezení (nevadí, když selže). */
+export async function zapsatDenik(stulId: string, typ: string, text: string, data: Record<string, unknown> = {}) {
+  try {
+    await sql()`INSERT INTO denik (stul_id, typ, text, data) VALUES (${stulId}, ${typ}, ${text.slice(0, 2000)}, ${JSON.stringify(data)}::jsonb)`;
+  } catch {
+    /* deník není kritický */
+  }
 }
 
 export async function nacistMapu(mapaId: number, stulId?: string): Promise<(Mapa & { stulId: string }) | null> {
   const rows = (await sql()`
-    SELECT id, stul_id AS "stulId", nazev, podklad, mrizka, mlha, tokeny, pohled, verze FROM mapy
+    SELECT id, stul_id AS "stulId", nazev, podklad, mrizka, mlha, tokeny, pohled, steny, dynamika, verze FROM mapy
     WHERE id = ${mapaId}`) as (Mapa & { stulId: string })[];
   const m = rows[0];
   if (!m || (stulId && m.stulId !== stulId)) return null;
@@ -119,6 +134,8 @@ export async function nacistMapu(mapaId: number, stulId?: string): Promise<(Mapa
     mlha: { zapnuta: Boolean(m.mlha?.zapnuta), tahy: Array.isArray(m.mlha?.tahy) ? m.mlha.tahy : [] },
     tokeny: Array.isArray(m.tokeny) ? m.tokeny : [],
     pohled: m.pohled ?? null,
+    steny: Array.isArray(m.steny) ? m.steny : [],
+    dynamika: { ...vychoziDynamika, ...(m.dynamika ?? {}), prozkoumano: Array.isArray(m.dynamika?.prozkoumano) ? m.dynamika.prozkoumano : [] },
   };
 }
 

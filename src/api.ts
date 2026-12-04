@@ -1,5 +1,6 @@
 import type {
-  DruhKnihovny, KategorieZetonu, Mapa, PolozkaKnihovny, PollOdpoved, Stav, Stul, StulPrehled, Udalost, Scena, Zeton, Zvuk,
+  Bestie, BestiePrehled, DruhKnihovny, Handout, KategorieZetonu, Mapa, Nepritel, PolozkaKnihovny, PollOdpoved, Preset, Stav, Stul,
+  StulPrehled, Udalost, Scena, ZaznamDeniku, Zeton, Zvuk,
 } from './types';
 
 const PIN_KLIC = 'dnd-scene-pin';
@@ -74,7 +75,7 @@ export const api = {
   /* ---------------------------------------------------------------- mapy */
   mapa: (mapaId: number) => volat<Mapa>(`/api/mapa?id=${mapaId}`),
   /** Pošli jen klíče, které se mění; každý se přepíše celý (např. celé pole tokeny). */
-  zmenitMapu: (mapaId: number, zmena: Partial<Pick<Mapa, 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled'>>) =>
+  zmenitMapu: (mapaId: number, zmena: Partial<Pick<Mapa, 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled' | 'steny' | 'dynamika'>>) =>
     volat<{ verze: number }>(`/api/mapa?id=${mapaId}`, { method: 'PATCH', body: JSON.stringify(zmena) }),
   smazatMapu: (mapaId: number) => volat<{ ok: true }>(`/api/mapa?id=${mapaId}`, { method: 'DELETE' }),
   kopieMapy: (mapaId: number) => volat<Mapa>(`/api/mapa?id=${mapaId}&akce=kopie`, { method: 'POST' }),
@@ -105,11 +106,46 @@ export const api = {
       body: JSON.stringify({ stul: id, polozka, jako, kategorie }),
     }),
   /** Import obrázku z libovolné URL (nebo odkazu na YouTube u mapy/scény). */
-  importZUrl: (id: string, url: string, jako: 'mapa' | 'scena' | 'zeton', nazev = '', kategorie?: KategorieZetonu) =>
-    volat<{ druh: 'mapa' | 'scena' | 'zeton'; id: number; mapa?: Mapa }>(`/api/knihovna?akce=url`, {
+  importZUrl: (id: string, url: string, jako: 'mapa' | 'scena' | 'zeton' | 'handout', nazev = '', kategorie?: KategorieZetonu) =>
+    volat<{ druh: 'mapa' | 'scena' | 'zeton' | 'handout'; id: number; mapa?: Mapa }>(`/api/knihovna?akce=url`, {
       method: 'POST',
       body: JSON.stringify({ stul: id, url, jako, nazev, kategorie }),
     }),
+
+  /* ---------------------------------------------------------------- bestiář a nepřátelé */
+  bestiar: (q = '', filtr: { typ?: string; crOd?: number; crDo?: number } = {}) =>
+    volat<BestiePrehled[]>(
+      `/api/bestiar?q=${encodeURIComponent(q)}${filtr.typ ? `&typ=${encodeURIComponent(filtr.typ)}` : ''}${filtr.crOd != null ? `&crOd=${filtr.crOd}` : ''}${filtr.crDo != null ? `&crDo=${filtr.crDo}` : ''}`,
+    ),
+  bestie: (klic: string) => volat<Bestie>(`/api/bestiar?klic=${encodeURIComponent(klic)}`),
+  /** Uloží nepřítele dobrodružství (bez id = nový). Statblok spočítej na klientovi (src/bestiar.ts). */
+  ulozitNepritele: (id: string, n: Omit<Nepritel, 'id'> & { id?: number }) =>
+    volat<{ id: number }>(`/api/bestiar?stul=${id}`, { method: 'POST', body: JSON.stringify(n) }),
+  smazatNepritele: (id: string, nepritelId: number) =>
+    volat<{ ok: true }>(`/api/bestiar?stul=${id}&nepritel=${nepritelId}`, { method: 'DELETE' }),
+
+  /* ---------------------------------------------------------------- presety, handouty, deník, záloha */
+  ulozitPreset: (id: string, p: Omit<Preset, 'id' | 'poradi'> & { id?: number }) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=preset`, { method: 'POST', body: JSON.stringify(p) }),
+  pouzitPreset: (id: string, presetId: number) =>
+    volat<{ verze: number }>(`/api/stul?id=${id}&akce=pouzitPreset`, { method: 'POST', body: JSON.stringify({ id: presetId }) }),
+  smazatPreset: (id: string, presetId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&preset=${presetId}`, { method: 'DELETE' }),
+  nahratHandout: (id: string, data: Blob, nazev: string) =>
+    volat<Handout>(`/api/upload?id=${id}&druh=handout&nazev=${encodeURIComponent(nazev)}`, {
+      method: 'POST',
+      body: data,
+      headers: { 'content-type': data.type || 'image/jpeg' },
+    }),
+  upravitHandout: (id: string, handoutId: number, zmena: { nazev?: string; text?: string }) =>
+    volat<{ ok: true }>(`/api/stul?id=${id}&akce=handout`, { method: 'POST', body: JSON.stringify({ id: handoutId, ...zmena }) }),
+  smazatHandout: (id: string, handoutId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&handout=${handoutId}`, { method: 'DELETE' }),
+  denik: (id: string) => volat<ZaznamDeniku[]>(`/api/stul?id=${id}&denik`),
+  zapsatDenik: (id: string, text: string, typ = 'poznamka', data: Record<string, unknown> = {}) =>
+    volat<{ ok: true }>(`/api/stul?id=${id}&akce=denik`, { method: 'POST', body: JSON.stringify({ text, typ, data }) }),
+  smazatZaznamDeniku: (id: string, zaznamId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&denik=${zaznamId}`, { method: 'DELETE' }),
+  /** URL zálohy ke stažení (GET vrací JSON se Content-Disposition). S PINem stáhni přes fetch + Blob. */
+  zaloha: (id: string) => volat<unknown>(`/api/export?id=${id}`),
+  obnovitZalohu: (data: unknown) => volat<{ id: string }>(`/api/export`, { method: 'POST', body: JSON.stringify(data) }),
 
   nahratZvuk: (id: string, data: Blob, nazev: string) =>
     volat<Zvuk>(`/api/upload?id=${id}&druh=zvuk&nazev=${encodeURIComponent(nazev)}`, {

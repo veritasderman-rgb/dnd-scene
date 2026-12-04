@@ -1,16 +1,22 @@
-import { chyba, json, nacistStul, nahledYoutube, overitPin, parametr, smazatSoubor, sql, youtubeId, zvysitVerzi } from './_lib.js';
+import { chyba, json, nacistStul, nahledYoutube, overitPin, parametr, smazatSoubor, sql, youtubeId, zapsatDenik, zvysitVerzi } from './_lib.js';
 import type { Stav } from '../src/types.js';
 
-const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba']);
+const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba', 'hod']);
 const KLICE_STAVU = new Set<keyof Stav>([
   'rezim', 'mapa', 'scena', 'prizpusobeni', 'kenBurns', 'prezentace', 'atmosfera', 'intenzita', 'tma', 'nadech', 'text', 'hudba',
-  'hlasitostEfektu', 'info',
+  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas',
 ]);
 
-/** Celý stůl: stav, scény a zvuky. Čte ho i televize, proto bez PINu. */
+/** Celý stůl: stav, scény a zvuky. Čte ho i televize, proto bez PINu. ?denik = deník sezení (s PINem). */
 export async function GET(req: Request) {
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
+  if (parametr(req, 'denik') !== null) {
+    const zamitnuto = overitPin(req);
+    if (zamitnuto) return zamitnuto;
+    const rows = await sql()`SELECT id, cas, typ, text, data FROM denik WHERE stul_id = ${id} ORDER BY cas DESC LIMIT 1000`;
+    return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id) })));
+  }
   const stul = await nacistStul(id);
   if (!stul) return chyba('Stůl neexistuje', 404);
   return json(stul);
@@ -57,6 +63,10 @@ export async function POST(req: Request) {
     const rows = (await db`
       INSERT INTO udalosti (stul_id, typ, data) VALUES (${id}, ${typ}, ${JSON.stringify(data)}::jsonb) RETURNING id`) as { id: number }[];
     if (Math.random() < 0.05) await db`DELETE FROM udalosti WHERE vytvoreno < now() - interval '1 day'`;
+    if (typ === 'hod') {
+      const d = data as { kdo?: string; vzorec?: string; soucet?: number; popis?: string };
+      await zapsatDenik(id, 'hod', `${d.kdo || 'DM'} hodil ${d.vzorec || ''} = ${d.soucet ?? '?'}${d.popis ? ` (${d.popis})` : ''}`, data);
+    }
     return json({ id: Number(rows[0].id) });
   }
 
@@ -71,6 +81,47 @@ export async function POST(req: Request) {
       RETURNING id`) as { id: number }[];
     await zvysitVerzi(id);
     return json({ id: Number(rows[0].id) });
+  }
+
+  /* ---------- presety: { nazev, ikona, data } (id → úprava) */
+  if (akce === 'preset') {
+    const pid = Number(telo.id) || 0;
+    const nazev = String(telo.nazev || '').trim().slice(0, 120) || 'Scéna';
+    const ikona = String(telo.ikona || '').slice(0, 16);
+    const data = JSON.stringify(telo.data ?? {});
+    const rows = (pid
+      ? await db`UPDATE presety SET nazev = ${nazev}, ikona = ${ikona}, data = ${data}::jsonb WHERE id = ${pid} AND stul_id = ${id} RETURNING id`
+      : await db`INSERT INTO presety (stul_id, nazev, ikona, data, poradi)
+          VALUES (${id}, ${nazev}, ${ikona}, ${data}::jsonb, (SELECT coalesce(max(poradi), -1) + 1 FROM presety WHERE stul_id = ${id})) RETURNING id`) as { id: number }[];
+    await zvysitVerzi(id);
+    return json({ id: Number(rows[0]?.id) });
+  }
+
+  /** Použít preset: přepíše uložené klíče stavu a zapíše do deníku. */
+  if (akce === 'pouzitPreset') {
+    const rows = (await db`SELECT nazev, data FROM presety WHERE id = ${Number(telo.id)} AND stul_id = ${id}`) as { nazev: string; data: Record<string, unknown> }[];
+    if (!rows.length) return chyba('Preset neexistuje', 404);
+    const r = (await db`UPDATE stoly SET stav = stav || ${JSON.stringify(rows[0].data)}::jsonb, verze = verze + 1, upraveno = now()
+      WHERE id = ${id} RETURNING verze`) as { verze: number }[];
+    await zapsatDenik(id, 'preset', `Scéna: ${rows[0].nazev}`);
+    return json({ verze: r[0]?.verze });
+  }
+
+  /* ---------- handouty: { id?, nazev, text } (obrázek přes /api/upload?druh=handout nebo importem) */
+  if (akce === 'handout') {
+    const hid = Number(telo.id);
+    await db`UPDATE handouty SET nazev = coalesce(${(telo.nazev as string) ?? null}, nazev), text = coalesce(${(telo.text as string) ?? null}, text)
+      WHERE id = ${hid} AND stul_id = ${id}`;
+    await zvysitVerzi(id);
+    return json({ ok: true });
+  }
+
+  /* ---------- deník: { typ?, text } ruční zápis DM */
+  if (akce === 'denik') {
+    const text = String(telo.text || '').trim();
+    if (!text) return chyba('Prázdný zápis');
+    await zapsatDenik(id, String(telo.typ || 'poznamka').slice(0, 30), text, (telo.data as Record<string, unknown>) ?? {});
+    return json({ ok: true });
   }
 
   if (akce === 'prejmenovat') {
@@ -100,7 +151,7 @@ export async function POST(req: Request) {
   return chyba('Neznámá akce');
 }
 
-/** Smazání scény (?scena=), zvuku (?zvuk=) nebo žetonu z palety (?zeton=). */
+/** Smazání scény (?scena=), zvuku (?zvuk=), žetonu z palety (?zeton=), presetu (?preset=), handoutu (?handout=) nebo zápisu deníku (?denik=). */
 export async function DELETE(req: Request) {
   const zamitnuto = overitPin(req);
   if (zamitnuto) return zamitnuto;
@@ -108,8 +159,24 @@ export async function DELETE(req: Request) {
   const scena = parametr(req, 'scena');
   const zvuk = parametr(req, 'zvuk');
   const zeton = parametr(req, 'zeton');
-  if (!id || (!scena && !zvuk && !zeton)) return chyba('Chybí parametry');
+  const preset = parametr(req, 'preset');
+  const handout = parametr(req, 'handout');
+  const denik = parametr(req, 'denik');
+  if (!id) return chyba('Chybí parametry');
   const db = sql();
+  if (preset || denik) {
+    if (preset) await db`DELETE FROM presety WHERE id = ${Number(preset)} AND stul_id = ${id}`;
+    if (denik) await db`DELETE FROM denik WHERE id = ${Number(denik)} AND stul_id = ${id}`;
+    await zvysitVerzi(id);
+    return json({ ok: true });
+  }
+  if (handout) {
+    const h = (await db`DELETE FROM handouty WHERE id = ${Number(handout)} AND stul_id = ${id} RETURNING klic`) as { klic: string | null }[];
+    if (h[0]?.klic) await smazatSoubor(h[0].klic);
+    await zvysitVerzi(id);
+    return json({ ok: true });
+  }
+  if (!scena && !zvuk && !zeton) return chyba('Chybí parametry');
   const rows = (scena
     ? await db`DELETE FROM sceny WHERE id = ${Number(scena)} AND stul_id = ${id} RETURNING klic`
     : zvuk
