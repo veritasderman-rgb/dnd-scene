@@ -99,9 +99,9 @@ export const api = {
   /* ---------------------------------------------------------------- knihovna */
   knihovna: (druh?: DruhKnihovny, q = '') =>
     volat<PolozkaKnihovny[]>(`/api/knihovna?${druh ? `druh=${druh}&` : ''}q=${encodeURIComponent(q)}`),
-  /** Zkopíruje položku knihovny do dobrodružství. jako = 'mapa' | 'scena' (u animovaných map a map), u žetonů se ignoruje. */
+  /** Zkopíruje položku knihovny do dobrodružství. jako = 'mapa' | 'scena' (u animovaných map a map), u žetonů se ignoruje; zvuk se zkopíruje do zvuků dobrodružství. Hudba/ambience se nekopírují – pusť je přes odkaz. */
   pouzitZKnihovny: (id: string, polozka: number, jako: 'mapa' | 'scena' = 'mapa', kategorie?: KategorieZetonu) =>
-    volat<{ druh: 'mapa' | 'scena' | 'zeton'; id: number; mapa?: Mapa }>(`/api/knihovna?akce=pouzit`, {
+    volat<{ druh: 'mapa' | 'scena' | 'zeton' | 'zvuk'; id: number; mapa?: Mapa }>(`/api/knihovna?akce=pouzit`, {
       method: 'POST',
       body: JSON.stringify({ stul: id, polozka, jako, kategorie }),
     }),

@@ -44,6 +44,17 @@ export async function POST(req: Request) {
       const rows = (await db`SELECT * FROM knihovna WHERE id = ${Number(telo.polozka)}`) as PolozkaKnihovny[];
       const p = rows[0];
       if (!p) return chyba('Položka knihovny neexistuje', 404);
+      if (p.druh === 'zvuk') {
+        const { data, typ } = await stahnout(p.url);
+        const pripona = ({ 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mp4': 'm4a' } as Record<string, string>)[typ]
+          || p.url.split('?')[0].split('.').pop() || 'mp3';
+        const klic = `${stul}/zvuk/${nahodneId(14)}.${pripona}`;
+        await ulozitSoubor(klic, data, typ.startsWith('audio/') ? typ : `audio/${pripona === 'mp3' ? 'mpeg' : pripona}`);
+        const r = (await db`INSERT INTO zvuky (stul_id, klic, url, nazev) VALUES (${stul}, ${klic}, ${verejnaUrl(klic)}, ${p.nazev}) RETURNING id`) as { id: number }[];
+        await zvysitVerzi(stul);
+        return json({ druh: 'zvuk', id: Number(r[0].id) });
+      }
+      if (p.druh === 'hudba' || p.druh === 'ambience') return chyba('Hudbu a ambienci pusť přímo přes odkaz (hudba.zdroj / ambience)');
       const jako: Cil = p.druh === 'zeton' ? 'zeton' : telo.jako === 'scena' ? 'scena' : 'mapa';
       const yt = p.druh === 'animovana' ? youtubeId(p.url) : null;
       const vysledek = yt
