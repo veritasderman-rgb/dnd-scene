@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { nacistPin, ulozitPin } from '../api';
+import type { Stav, Stul } from '../types';
+
+export interface Ctx {
+  id: string;
+  stul: Stul;
+  stav: Stav;
+  zmenit: (z: Partial<Stav>) => void;
+  upravit: (fn: (s: Stul) => Stul) => void;
+  obnovit: () => void;
+  /** Zobrazí toast "Nepodařilo se …". */
+  chyba: (text: string, e?: unknown) => void;
+  info: (text: string) => void;
+}
+
+export function haptika(ms = 15) {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    /* ignoruj */
+  }
+}
+
+export function Sekce({ nadpis, children, extra }: { nadpis: string; children: ReactNode; extra?: ReactNode }) {
+  return (
+    <section className="ov-sekce">
+      <div className="ov-sekce-hlava">
+        <h2>{nadpis}</h2>
+        {extra}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Posuvnik({
+  hodnota,
+  min,
+  max,
+  krok = 1,
+  onZmena,
+  popisek,
+  format,
+}: {
+  hodnota: number;
+  min: number;
+  max: number;
+  krok?: number;
+  onZmena: (v: number) => void;
+  popisek: string;
+  format?: (v: number) => string;
+}) {
+  const [lok, setLok] = useState<number | null>(null);
+  const posledni = useRef(0);
+  const casovac = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cekajici = useRef<number | null>(null);
+  const cb = useRef(onZmena);
+  cb.current = onZmena;
+
+  useEffect(() => () => clearTimeout(casovac.current), []);
+
+  const odeslat = (v: number) => {
+    posledni.current = Date.now();
+    cekajici.current = null;
+    cb.current(v);
+  };
+  const zmena = (v: number) => {
+    setLok(v);
+    cekajici.current = v;
+    const ubehlo = Date.now() - posledni.current;
+    clearTimeout(casovac.current);
+    if (ubehlo >= 150) odeslat(v);
+    else
+      casovac.current = setTimeout(() => {
+        if (cekajici.current !== null) odeslat(cekajici.current);
+      }, 150 - ubehlo);
+  };
+  const konec = () => {
+    clearTimeout(casovac.current);
+    if (cekajici.current !== null) odeslat(cekajici.current);
+    setLok(null);
+  };
+  const v = lok ?? hodnota;
+  return (
+    <label className="ov-posuvnik">
+      <span className="ov-posuvnik-radek">
+        <span>{popisek}</span>
+        <b>{format ? format(v) : String(Math.round(v))}</b>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={krok}
+        value={v}
+        onChange={(e) => zmena(Number(e.target.value))}
+        onPointerUp={konec}
+        onPointerCancel={konec}
+        onTouchEnd={konec}
+        onMouseUp={konec}
+        onKeyUp={konec}
+        onBlur={konec}
+        style={{ ['--vypln' as string]: `${((v - min) / (max - min)) * 100}%` }}
+      />
+    </label>
+  );
+}
+
+export function Prepinac({
+  zapnuto,
+  onZmena,
+  popisek,
+}: {
+  zapnuto: boolean;
+  onZmena: (v: boolean) => void;
+  popisek: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={zapnuto}
+      className={`ov-prepinac ${zapnuto ? 'zap' : ''}`}
+      onClick={() => {
+        haptika(10);
+        onZmena(!zapnuto);
+      }}
+    >
+      <span className="ov-prepinac-popisek">{popisek}</span>
+      <span className="ov-prepinac-kolej">
+        <span className="ov-prepinac-palec" />
+      </span>
+    </button>
+  );
+}
+
+export function Segment<T extends string>({
+  hodnoty,
+  vybrano,
+  onVyber,
+  mrizka,
+}: {
+  hodnoty: { klic: T; popisek: string }[];
+  vybrano: T;
+  onVyber: (k: T) => void;
+  mrizka?: boolean;
+}) {
+  return (
+    <div className={`ov-segment ${mrizka ? 'mrizka' : ''}`} role="radiogroup">
+      {hodnoty.map((h) => (
+        <button
+          key={h.klic}
+          type="button"
+          role="radio"
+          aria-checked={vybrano === h.klic}
+          className={vybrano === h.klic ? 'aktivni' : ''}
+          onClick={() => {
+            haptika(8);
+            onVyber(h.klic);
+          }}
+        >
+          {h.popisek}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function PinVyzva({ onOk, text }: { onOk: () => void; text?: string }) {
+  const [pin, setPin] = useState(nacistPin());
+  return (
+    <form
+      className="ov-pin"
+      onSubmit={(e) => {
+        e.preventDefault();
+        ulozitPin(pin.trim());
+        onOk();
+      }}
+    >
+      <h2>Zadej PIN</h2>
+      <p>{text ?? 'Aplikace je chráněná PINem.'}</p>
+      <input
+        type="password"
+        inputMode="numeric"
+        autoComplete="current-password"
+        placeholder="PIN aplikace"
+        value={pin}
+        onChange={(e) => setPin(e.target.value)}
+        autoFocus
+      />
+      <button type="submit" className="ov-tl zlate">
+        Potvrdit
+      </button>
+    </form>
+  );
+}
+
+export function Listek({ sprava, zavrit }: { sprava: { id: number; text: string; druh: 'chyba' | 'info' }[]; zavrit: (id: number) => void }) {
+  return (
+    <div className="ov-toasty" aria-live="polite">
+      {sprava.map((s) => (
+        <button key={s.id} className={`ov-toast ${s.druh}`} onClick={() => zavrit(s.id)}>
+          {s.text}
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,31 @@
+:root {
+  --pozadi: #0d0b09;
+  --panel: #17130f;
+  --panel-2: #211b15;
+  --linka: #3a2f24;
+  --text: #efe4cc;
+  --text-tlumeny: #a8987c;
+  --zlato: #d4a54a;
+  --zlato-svetle: #f0cf7e;
+  --krev: #b8322a;
+  --led: #7fb8d8;
+  --jed: #6fae4d;
+  --magie: #9a6cf0;
+  --radius: 14px;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-nadpis: 'Cinzel', 'Times New Roman', serif;
+  --font-kniha: 'EB Garamond', Georgia, serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body {
+  background: var(--pozadi);
+  color: var(--text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--zlato-svetle); }

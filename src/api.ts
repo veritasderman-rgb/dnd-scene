@@ -1,0 +1,135 @@
+import type { PollOdpoved, Stav, Stul, StulPrehled, Udalost, Scena, Zvuk } from './types';
+
+const PIN_KLIC = 'dnd-scene-pin';
+
+export function nacistPin() {
+  try {
+    return localStorage.getItem(PIN_KLIC) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function ulozitPin(pin: string) {
+  try {
+    localStorage.setItem(PIN_KLIC, pin);
+  } catch {
+    /* soukromý režim */
+  }
+}
+
+export class ChybaApi extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+async function volat<T>(cesta: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  const pin = nacistPin();
+  if (pin) headers.set('x-pin', pin);
+  if (init.body && typeof init.body === 'string' && !headers.has('content-type')) {
+    headers.set('content-type', 'application/json');
+  }
+  const res = await fetch(cesta, { ...init, headers, cache: 'no-store' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ChybaApi((data as { chyba?: string }).chyba || `Chyba ${res.status}`, res.status);
+  return data as T;
+}
+
+export const api = {
+  seznamStolu: () => volat<StulPrehled[]>('/api/stoly'),
+  novyStul: (nazev: string) => volat<{ id: string; nazev: string }>('/api/stoly', { method: 'POST', body: JSON.stringify({ nazev }) }),
+  smazatStul: (id: string) => volat<{ ok: true }>(`/api/stoly?id=${id}`, { method: 'DELETE' }),
+
+  stul: (id: string) => volat<Stul>(`/api/stul?id=${id}`),
+  /** Pošli celé klíče nejvyšší úrovně, např. { text: {...celý objekt...} } nebo { tma: 0.5 }. */
+  zmenitStav: (id: string, zmena: Partial<Stav>) =>
+    volat<{ verze: number }>(`/api/stul?id=${id}`, { method: 'PATCH', body: JSON.stringify(zmena) }),
+  udalost: (id: string, u: Udalost) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=udalost`, { method: 'POST', body: JSON.stringify(u) }),
+  prejmenovatStul: (id: string, nazev: string) =>
+    volat<{ ok: true }>(`/api/stul?id=${id}&akce=prejmenovat`, { method: 'POST', body: JSON.stringify({ nazev }) }),
+  prejmenovatScenu: (id: string, scenaId: number, nazev: string) =>
+    volat<{ ok: true }>(`/api/stul?id=${id}&akce=scena`, { method: 'POST', body: JSON.stringify({ scenaId, nazev }) }),
+  poradiScen: (id: string, poradi: number[]) =>
+    volat<{ ok: true }>(`/api/stul?id=${id}&akce=poradi`, { method: 'POST', body: JSON.stringify({ poradi }) }),
+  smazatScenu: (id: string, scenaId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&scena=${scenaId}`, { method: 'DELETE' }),
+  smazatZvuk: (id: string, zvukId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&zvuk=${zvukId}`, { method: 'DELETE' }),
+
+  poll: (id: string, verze: number, posledniUdalost: number, signal?: AbortSignal) =>
+    volat<PollOdpoved>(`/api/poll?id=${id}&v=${verze}&e=${posledniUdalost}`, { signal }),
+
+  nahratScenu: (id: string, data: Blob, nazev: string, sirka: number, vyska: number) =>
+    volat<Scena>(
+      `/api/upload?id=${id}&druh=scena&nazev=${encodeURIComponent(nazev)}&sirka=${sirka}&vyska=${vyska}`,
+      { method: 'POST', body: data, headers: { 'content-type': data.type || 'image/jpeg' } },
+    ),
+  nahratZvuk: (id: string, data: Blob, nazev: string) =>
+    volat<Zvuk>(`/api/upload?id=${id}&druh=zvuk&nazev=${encodeURIComponent(nazev)}`, {
+      method: 'POST',
+      body: data,
+      headers: { 'content-type': data.type || 'audio/mpeg' },
+    }),
+};
+
+/**
+ * Hook-free smyčka dotazování. Volá onZmena při nové verzi stolu a onUdalost pro každou novou událost.
+ * Vrací funkci pro zastavení.
+ */
+export function spustitPolling(
+  id: string,
+  opts: {
+    interval: number;
+    onZmena: (stul: Stul) => void;
+    onUdalost?: (u: PollOdpoved['udalosti'][number]) => void;
+    onChyba?: (e: unknown) => void;
+    onSpojeni?: (ok: boolean) => void;
+  },
+) {
+  let verze = -1;
+  let posledni = -1;
+  let bezi = true;
+  let casovac: ReturnType<typeof setTimeout> | undefined;
+  const ctrl = new AbortController();
+
+  const kolo = async () => {
+    if (!bezi) return;
+    try {
+      const r = await api.poll(id, verze, posledni, ctrl.signal);
+      opts.onSpojeni?.(true);
+      if (r.stul) {
+        verze = r.verze;
+        opts.onZmena(r.stul);
+      }
+      if (posledni >= 0) for (const u of r.udalosti) opts.onUdalost?.(u);
+      posledni = Math.max(posledni, r.posledni, ...r.udalosti.map((u) => u.id));
+    } catch (e) {
+      if (!bezi) return;
+      opts.onSpojeni?.(false);
+      opts.onChyba?.(e);
+    }
+    if (bezi) casovac = setTimeout(kolo, document.hidden ? Math.max(opts.interval, 3000) : opts.interval);
+  };
+  kolo();
+
+  return {
+    zastavit() {
+      bezi = false;
+      clearTimeout(casovac);
+      ctrl.abort();
+    },
+    /** Po vlastní změně si hned řekni o novou verzi. */
+    obnovit() {
+      clearTimeout(casovac);
+      kolo();
+    },
+  };
+}
+
+export function odkazTv(id: string) {
+  return `${location.origin}/tv/${id}`;
+}
+export function odkazOvladac(id: string) {
+  return `${location.origin}/ovladac/${id}`;
+}

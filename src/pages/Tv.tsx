@@ -1,0 +1,464 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import './tv.css';
+import { api, spustitPolling } from '../api';
+import { sloucitStav, vychoziStav } from '../types';
+import type { Nadech, Stav, Stul, SynthZvuk, UdalostZaznam } from '../types';
+import { Efekty } from '../tv/efekty';
+import { Zablesky } from '../tv/zablesky';
+import { Zvuky } from '../tv/zvuky';
+import { HudbaPrehravac } from '../tv/youtube';
+import Scena from '../tv/Scena';
+import Idle from '../tv/Idle';
+import TextPrekryv from '../tv/Text';
+import Start from '../tv/Start';
+
+const rnd = Math.random;
+
+function animuj(el: HTMLElement | null, kf: Keyframe[], opt: KeyframeAnimationOptions) {
+  try {
+    el?.animate(kf, opt);
+  } catch {
+    /* nikdy nespadnout */
+  }
+}
+
+export default function Tv({ id }: { id: string }) {
+  const [stul, setStul] = useState<Stul | null>(null);
+  const [spusteno, setSpusteno] = useState(false);
+  const [pripravuji, setPripravuji] = useState(false);
+  const [ztraceno, setZtraceno] = useState(false);
+  const [maScenu, setMaScenu] = useState(false);
+  const [lokalniScena, setLokalniScena] = useState<number | null>(null);
+
+  const stav: Stav = stul ? sloucitStav(stul.stav) : vychoziStav;
+  const stulRef = useRef<Stul | null>(null);
+  const spustenoRef = useRef(false);
+  const infoRef = useRef<Stav['info']>({});
+  const zvukyRef = useRef<Zvuky | null>(null);
+  const hudbaRef = useRef<HudbaPrehravac | null>(null);
+  const efektyRef = useRef<Efekty | null>(null);
+  const zablyskyRef = useRef<Zablesky | null>(null);
+  const bleskRef = useRef<() => void>(() => {});
+  const rootRef = useRef<HTMLDivElement>(null);
+  const svetRef = useRef<HTMLDivElement>(null);
+  const platnoRef = useRef<HTMLCanvasElement>(null);
+  const fxPlatnoRef = useRef<HTMLCanvasElement>(null);
+  const ytRef = useRef<HTMLDivElement>(null);
+  const flashRef = useRef<HTMLDivElement>(null);
+  const zasahRef = useRef<HTMLDivElement>(null);
+  const vybuchRef = useRef<HTMLDivElement>(null);
+  const vybuchBlyskRef = useRef<HTMLDivElement>(null);
+  const kouzloRef = useRef<HTMLDivElement>(null);
+  const leceniRef = useRef<HTMLDivElement>(null);
+  const otresAnim = useRef<Animation | null>(null);
+  const casovace = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  if (!zvukyRef.current) zvukyRef.current = new Zvuky();
+
+  const odlozit = useCallback((fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      casovace.current.delete(t);
+      fn();
+    }, ms);
+    casovace.current.add(t);
+  }, []);
+
+  /* ------------------------------------------------------------ polling */
+  useEffect(() => {
+    let ztrataCasovac: ReturnType<typeof setTimeout> | undefined;
+    const poll = spustitPolling(id, {
+      interval: 600,
+      onZmena: (s) => {
+        stulRef.current = s;
+        infoRef.current = { ...(s.stav?.info ?? {}) };
+        setStul(s);
+      },
+      onUdalost: (u) => {
+        try {
+          zpracujRef.current(u);
+        } catch (e) {
+          console.warn('Událost selhala', e);
+        }
+      },
+      onSpojeni: (ok) => {
+        if (ok) {
+          clearTimeout(ztrataCasovac);
+          ztrataCasovac = undefined;
+          setZtraceno(false);
+        } else if (!ztrataCasovac) {
+          ztrataCasovac = setTimeout(() => setZtraceno(true), 5000);
+        }
+      },
+    });
+    return () => {
+      poll.zastavit();
+      clearTimeout(ztrataCasovac);
+    };
+  }, [id]);
+
+  /* ------------------------------------------------------------ scéna a prezentace */
+  const sceny = useMemo(() => [...(stul?.sceny ?? [])].sort((a, b) => a.poradi - b.poradi), [stul?.sceny]);
+  const scenyKlic = sceny.map((s) => s.id).join(',');
+
+  useEffect(() => {
+    setLokalniScena(stav.scena);
+  }, [stav.scena]);
+
+  const lokalniRef = useRef<number | null>(null);
+  lokalniRef.current = lokalniScena;
+
+  useEffect(() => {
+    if (!stav.prezentace.zapnuto || sceny.length < 2) return;
+    const ms = Math.max(3, stav.prezentace.interval || 20) * 1000;
+    const t = setInterval(() => {
+      const i = sceny.findIndex((s) => s.id === lokalniRef.current);
+      setLokalniScena(sceny[(i + 1) % sceny.length].id);
+    }, ms);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stav.prezentace.zapnuto, stav.prezentace.interval, scenyKlic, stav.scena]);
+
+  const url = useMemo(() => {
+    if (lokalniScena == null) return null;
+    return sceny.find((s) => s.id === lokalniScena)?.url ?? null;
+  }, [lokalniScena, sceny]);
+
+  /* ------------------------------------------------------------ efekty (částice) */
+  useEffect(() => {
+    const c = platnoRef.current;
+    if (!c) return;
+    const e = new Efekty(c, () => bleskRef.current());
+    efektyRef.current = e;
+    e.nastav(stav.atmosfera, stav.intenzita);
+    e.start();
+    return () => {
+      e.zastavit();
+      efektyRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    efektyRef.current?.nastav(stav.atmosfera, stav.intenzita);
+  }, [stav.atmosfera, stav.intenzita]);
+
+  useEffect(() => {
+    const c = fxPlatnoRef.current;
+    if (!c) return;
+    const z = new Zablesky(c);
+    zablyskyRef.current = z;
+    return () => {
+      z.zrusit();
+      zablyskyRef.current = null;
+    };
+  }, []);
+
+  /* ------------------------------------------------------------ zvuk a hudba */
+  useEffect(() => {
+    zvukyRef.current?.nastavHlasitost(stav.hlasitostEfektu);
+  }, [stav.hlasitostEfektu]);
+
+  useEffect(() => {
+    const z = zvukyRef.current!;
+    z.onAktivita = (hraje) => hudbaRef.current?.ztlumit(hraje);
+    return () => {
+      z.onAktivita = null;
+    };
+  }, []);
+
+  const h = stav.hudba;
+  useEffect(() => {
+    hudbaRef.current?.nastav({ zdroj: h.zdroj, prehravat: h.prehravat, hlasitost: h.hlasitost, nahodne: h.nahodne });
+  }, [h.zdroj, h.prehravat, h.hlasitost, h.nahodne, spusteno]);
+
+  useEffect(
+    () => () => {
+      hudbaRef.current?.zrusit();
+      hudbaRef.current = null;
+      for (const t of casovace.current) clearTimeout(t);
+      casovace.current.clear();
+    },
+    [],
+  );
+
+  /* ------------------------------------------------------------ jednorázové efekty */
+  const otres = useCallback((amplituda: number, ms: number) => {
+    const el = svetRef.current;
+    if (!el) return;
+    try {
+      otresAnim.current?.cancel();
+      const A = window.innerWidth * amplituda;
+      const n = Math.max(6, Math.round(ms / 33));
+      const kf: Keyframe[] = [];
+      for (let i = 0; i <= n; i++) {
+        const p = i / n;
+        const k = (1 - p) * (1 - p) * A;
+        kf.push({
+          offset: p,
+          transform: `translate3d(${((rnd() * 2 - 1) * k).toFixed(1)}px,${((rnd() * 2 - 1) * k * 0.8).toFixed(1)}px,0) rotate(${((rnd() * 2 - 1) * k * 0.012).toFixed(3)}deg) scale(${(1 + 0.04 * (1 - p)).toFixed(4)})`,
+        });
+      }
+      otresAnim.current = el.animate(kf, { duration: ms, easing: 'linear' });
+    } catch {
+      /* nic */
+    }
+  }, []);
+
+  const bleskVizual = useCallback(() => {
+    animuj(
+      flashRef.current,
+      [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 0.05 },
+        { opacity: 0.08, offset: 0.2 },
+        { opacity: 0, offset: 0.3 },
+        { opacity: 0.6, offset: 0.4 },
+        { opacity: 0, offset: 0.6 },
+        { opacity: 0, offset: 1 },
+      ],
+      { duration: 400, easing: 'ease-out' },
+    );
+  }, []);
+
+  const synth = useCallback((t: SynthZvuk) => {
+    try {
+      zvukyRef.current?.prehratSynth(t);
+    } catch (e) {
+      console.warn('Zvuk selhal', e);
+    }
+  }, []);
+
+  // blesk z bouřky: záblesk hned, hrom s realistickým zpožděním
+  bleskRef.current = () => {
+    if (!spustenoRef.current) return;
+    bleskVizual();
+    odlozit(() => synth('hrom'), 350 + rnd() * 900);
+  };
+
+  const zpracuj = (u: UdalostZaznam) => {
+    if (!spustenoRef.current) return;
+    const d = (u.data ?? {}) as Record<string, unknown>;
+    switch (u.typ) {
+      case 'blesk':
+        bleskVizual();
+        synth('hrom');
+        break;
+      case 'otres':
+        otres(0.014, 900);
+        break;
+      case 'zasah':
+        animuj(
+          zasahRef.current,
+          [
+            { opacity: 0, offset: 0 },
+            { opacity: 1, offset: 0.12 },
+            { opacity: 0.35, offset: 0.4 },
+            { opacity: 0.8, offset: 0.55 },
+            { opacity: 0, offset: 1 },
+          ],
+          { duration: 700, easing: 'ease-out' },
+        );
+        otres(0.006, 420);
+        break;
+      case 'vybuch':
+        animuj(
+          vybuchRef.current,
+          [
+            { opacity: 1, transform: 'scale(0.08)', offset: 0 },
+            { opacity: 0.95, transform: 'scale(1.1)', offset: 0.35 },
+            { opacity: 0, transform: 'scale(2.6)', offset: 1 },
+          ],
+          { duration: 1100, easing: 'cubic-bezier(.1,.7,.3,1)' },
+        );
+        animuj(
+          vybuchBlyskRef.current,
+          [
+            { opacity: 0, offset: 0 },
+            { opacity: 0.85, offset: 0.06 },
+            { opacity: 0, offset: 1 },
+          ],
+          { duration: 700, easing: 'ease-out' },
+        );
+        otres(0.02, 1300);
+        synth('vybuch');
+        break;
+      case 'kouzlo':
+        animuj(
+          kouzloRef.current,
+          [
+            { opacity: 0, transform: 'scale(0.7)', offset: 0 },
+            { opacity: 0.95, transform: 'scale(1)', offset: 0.55 },
+            { opacity: 0, transform: 'scale(1.25)', offset: 1 },
+          ],
+          { duration: 1700, easing: 'ease-in-out' },
+        );
+        zablyskyRef.current?.kouzlo();
+        synth('kouzlo');
+        break;
+      case 'leceni':
+        animuj(
+          leceniRef.current,
+          [
+            { opacity: 0, offset: 0 },
+            { opacity: 0.9, offset: 0.35 },
+            { opacity: 0, offset: 1 },
+          ],
+          { duration: 2800, easing: 'ease-in-out' },
+        );
+        zablyskyRef.current?.leceni();
+        synth('leceni');
+        break;
+      case 'zvuk': {
+        const s = d.synth as SynthZvuk | undefined;
+        const zid = d.zvukId;
+        if (typeof s === 'string') synth(s);
+        else if (zid != null) {
+          const zv = stulRef.current?.zvuky.find((x) => x.id === Number(zid));
+          if (zv) zvukyRef.current?.prehratUrl(zv.url);
+        }
+        break;
+      }
+      case 'hudba': {
+        const p = d.prikaz;
+        if (p === 'dalsi' || p === 'predchozi' || p === 'znovu') hudbaRef.current?.prikaz(p);
+        break;
+      }
+    }
+  };
+  const zpracujRef = useRef(zpracuj);
+  zpracujRef.current = zpracuj;
+
+  /* ------------------------------------------------------------ start, fullscreen, kurzor */
+  const prepniCelouObrazovku = useCallback(() => {
+    try {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen().catch(() => {});
+    } catch {
+      /* nic */
+    }
+  }, []);
+
+  const nahlasitInfo = useCallback(
+    (zmena: Partial<Stav['info']>) => {
+      infoRef.current = { ...infoRef.current, ...zmena };
+      api.zmenitStav(id, { info: infoRef.current }).catch(() => {});
+    },
+    [id],
+  );
+
+  const spustit = async () => {
+    if (pripravuji || spustenoRef.current) return;
+    setPripravuji(true);
+    try {
+      await zvukyRef.current?.start();
+    } catch (e) {
+      console.warn('Audio se nepodařilo spustit', e);
+    }
+    zvukyRef.current?.nastavHlasitost(stav.hlasitostEfektu);
+    const host = ytRef.current;
+    if (host && !hudbaRef.current) {
+      const hp = new HudbaPrehravac(host, (skladba) => nahlasitInfo({ skladba }));
+      hudbaRef.current = hp;
+      hp.nastav({ zdroj: h.zdroj, prehravat: h.prehravat, hlasitost: h.hlasitost, nahodne: h.nahodne });
+      hp.init().catch((e) => console.warn('YouTube se nepodařilo spustit', e));
+    }
+    spustenoRef.current = true;
+    setSpusteno(true);
+    setPripravuji(false);
+    try {
+      (navigator as Navigator & { wakeLock?: { request: (t: string) => Promise<unknown> } }).wakeLock?.request('screen').catch(() => {});
+    } catch {
+      /* nic */
+    }
+    nahlasitInfo({ tvAktivni: new Date().toISOString() });
+  };
+
+  // tep TV, ať ovladač ví, že obrazovka běží
+  useEffect(() => {
+    if (!spusteno) return;
+    const t = setInterval(() => nahlasitInfo({ tvAktivni: new Date().toISOString() }), 45000);
+    return () => clearInterval(t);
+  }, [spusteno, nahlasitInfo]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        prepniCelouObrazovku();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [prepniCelouObrazovku]);
+
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const root = rootRef.current;
+    const ukaz = () => {
+      root?.classList.remove('bez-kurzoru');
+      clearTimeout(t);
+      t = setTimeout(() => root?.classList.add('bez-kurzoru'), 3000);
+    };
+    ukaz();
+    window.addEventListener('mousemove', ukaz);
+    return () => {
+      window.removeEventListener('mousemove', ukaz);
+      clearTimeout(t);
+    };
+  }, []);
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = stul?.nazev ? `${stul.nazev} – TV` : 'DnD scéna – TV';
+    return () => {
+      document.title = prev;
+    };
+  }, [stul?.nazev]);
+
+  /* ------------------------------------------------------------ vykreslení */
+  const posledniNadech = useRef<Exclude<Nadech, 'nic'>>('noc');
+  if (stav.nadech !== 'nic') posledniNadech.current = stav.nadech;
+  const barvaNadechu = stav.nadech !== 'nic' ? stav.nadech : posledniNadech.current;
+  const nadechAktivni = stav.nadech !== 'nic';
+  const tma = Math.max(0, Math.min(0.9, Number.isFinite(stav.tma) ? stav.tma : 0));
+
+  return (
+    <div className="tv" ref={rootRef}>
+      <div className="tv-svet" ref={svetRef}>
+        <Idle nazev={stul?.nazev ?? ''} skryty={maScenu} />
+        <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns} onMa={setMaScenu} />
+        <div className={`tv-nadech a ${barvaNadechu}`} style={{ opacity: nadechAktivni ? 1 : 0 }} />
+        <div className={`tv-nadech b ${barvaNadechu}`} style={{ opacity: nadechAktivni ? 1 : 0 }} />
+        <div className="tv-tma" style={{ opacity: tma }} />
+        <div className="tv-vinjeta" style={{ opacity: Math.min(1, 0.3 + tma * 1.1) }} />
+        <canvas className="tv-castice" ref={platnoRef} />
+      </div>
+
+      <div className="tv-fx" aria-hidden>
+        <div className="tv-fx-blesk" ref={flashRef} />
+        <div className="tv-fx-zasah" ref={zasahRef} />
+        <div className="tv-fx-vybuch-blysk" ref={vybuchBlyskRef} />
+        <div className="tv-fx-vybuch" ref={vybuchRef} />
+        <div className="tv-fx-kouzlo" ref={kouzloRef} />
+        <div className="tv-fx-leceni" ref={leceniRef} />
+        <canvas className="tv-fx-platno" ref={fxPlatnoRef} />
+      </div>
+
+      <TextPrekryv text={stav.text} />
+
+      {ztraceno && <div className="tv-spojeni">Spojení ztraceno…</div>}
+
+      <div className="tv-yt" ref={ytRef} aria-hidden />
+
+      {!spusteno && (
+        <Start
+          id={id}
+          nazev={stul?.nazev ?? ''}
+          pripravuji={pripravuji}
+          onSpustit={spustit}
+          onCelaObrazovka={prepniCelouObrazovku}
+        />
+      )}
+    </div>
+  );
+}

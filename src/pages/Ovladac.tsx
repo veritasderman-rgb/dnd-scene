@@ -1,0 +1,240 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, ChybaApi, odkazTv } from '../api';
+import { Listek, PinVyzva } from '../ovladac/Komponenty';
+import type { Ctx } from '../ovladac/Komponenty';
+import TabEfekty from '../ovladac/TabEfekty';
+import TabHudba from '../ovladac/TabHudba';
+import TabSceny from '../ovladac/TabSceny';
+import TabText from '../ovladac/TabText';
+import { useStul } from '../ovladac/useStul';
+import './ovladac.css';
+
+type Tab = 'sceny' | 'efekty' | 'hudba' | 'text';
+const TABY: { klic: Tab; popisek: string; ikona: string }[] = [
+  { klic: 'sceny', popisek: 'Scény', ikona: '🖼' },
+  { klic: 'efekty', popisek: 'Efekty', ikona: '⚡' },
+  { klic: 'hudba', popisek: 'Hudba', ikona: '♪' },
+  { klic: 'text', popisek: 'Text', ikona: '✎' },
+];
+
+function useSirokeOkno() {
+  const dotaz = '(min-width: 900px)';
+  const [siroke, setSiroke] = useState(() => window.matchMedia(dotaz).matches);
+  useEffect(() => {
+    const m = window.matchMedia(dotaz);
+    const f = () => setSiroke(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return siroke;
+}
+
+async function zkopirovat(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const t = document.createElement('textarea');
+      t.value = text;
+      t.style.position = 'fixed';
+      t.style.opacity = '0';
+      document.body.appendChild(t);
+      t.select();
+      t.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      t.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export default function Ovladac({ id }: { id: string }) {
+  const { stul, faze, online, zmenitStav, upravit, obnovit, opakovat, nastavitChybu } = useStul(id);
+  const [tab, setTab] = useState<Tab>('sceny');
+  const [toasty, setToasty] = useState<{ id: number; text: string; druh: 'chyba' | 'info' }[]>([]);
+  const [odkaz, setOdkaz] = useState<null | boolean>(null);
+  const [pinPotreba, setPinPotreba] = useState(false);
+  const cislo = useRef(0);
+  const siroke = useSirokeOkno();
+
+  const pridat = useCallback((text: string, druh: 'chyba' | 'info') => {
+    const tid = ++cislo.current;
+    setToasty((t) => [...t.filter((x) => x.text !== text), { id: tid, text, druh }].slice(-3));
+    setTimeout(() => setToasty((t) => t.filter((x) => x.id !== tid)), druh === 'chyba' ? 5000 : 2500);
+  }, []);
+
+  const chyba = useCallback(
+    (text: string, e?: unknown) => {
+      if (e instanceof ChybaApi && e.status === 401) {
+        setPinPotreba(true);
+        return;
+      }
+      const detail = e instanceof Error && e.message ? `: ${e.message}` : '';
+      pridat(text.startsWith('Nepodařilo') ? text + detail : `Nepodařilo se ${text}${detail}`, 'chyba');
+    },
+    [pridat],
+  );
+
+  useEffect(() => {
+    nastavitChybu((e) => chyba('Nepodařilo se spojit se serverem', e));
+  }, [nastavitChybu, chyba]);
+
+  const zmenit = useCallback(
+    (z: Parameters<typeof zmenitStav>[0]) => {
+      zmenitStav(z).catch((e) => chyba('Nepodařilo se změnit nastavení', e));
+    },
+    [zmenitStav, chyba],
+  );
+
+  if (pinPotreba || faze === 'pin') {
+    return (
+      <div className="ov-stred">
+        <PinVyzva
+          onOk={() => {
+            setPinPotreba(false);
+            opakovat();
+          }}
+        />
+      </div>
+    );
+  }
+  if (faze === 'nenalezeno') {
+    return (
+      <div className="ov-stred">
+        <h2>Dobrodružství neexistuje</h2>
+        <p>Odkaz je asi starý, nebo bylo dobrodružství smazáno.</p>
+        <a className="ov-tl zlate" href="/">
+          Na úvodní stránku
+        </a>
+      </div>
+    );
+  }
+  if (faze === 'chyba') {
+    return (
+      <div className="ov-stred">
+        <h2>Nepodařilo se načíst dobrodružství</h2>
+        <p>Zkontroluj připojení k internetu.</p>
+        <button className="ov-tl zlate" onClick={opakovat}>
+          Zkusit znovu
+        </button>
+      </div>
+    );
+  }
+  if (!stul) {
+    return (
+      <div className="ov-stred">
+        <div className="ov-spinner" />
+        <p>Načítám dobrodružství…</p>
+      </div>
+    );
+  }
+
+  const c: Ctx = {
+    id,
+    stul,
+    stav: stul.stav,
+    zmenit,
+    upravit,
+    obnovit,
+    chyba,
+    info: (t) => pridat(t, 'info'),
+  };
+
+  const prejmenovat = async () => {
+    const novy = window.prompt('Název dobrodružství', stul.nazev)?.trim();
+    if (!novy || novy === stul.nazev) return;
+    upravit((s) => ({ ...s, nazev: novy }));
+    try {
+      await api.prejmenovatStul(id, novy);
+      obnovit();
+    } catch (e) {
+      chyba('Nepodařilo se přejmenovat dobrodružství', e);
+    }
+  };
+
+  const odkazTvKlik = async () => {
+    const ok = await zkopirovat(odkazTv(id));
+    setOdkaz(ok);
+  };
+
+  return (
+    <div className="ov">
+      <header className="ov-hlava">
+        <div className="ov-hlava-text">
+          <button type="button" className="ov-nazev" onClick={prejmenovat} title="Přejmenovat dobrodružství">
+            {stul.nazev}
+          </button>
+          <div className="ov-hraje">
+            <span className={`ov-tecka ${online ? 'ok' : 'off'}`} title={online ? 'Spojeno' : 'Bez spojení'} />
+            <span className="ov-hraje-text">
+              {!online ? 'Bez spojení' : stul.stav.info.skladba ? `♪ ${stul.stav.info.skladba}` : stul.stav.info.tvAktivni ? 'TV připojena' : 'TV zatím nepřipojena'}
+            </span>
+          </div>
+        </div>
+        <button type="button" className="ov-tl maly" onClick={odkazTvKlik}>
+          Odkaz na TV
+        </button>
+      </header>
+
+      <Listek sprava={toasty} zavrit={(tid) => setToasty((t) => t.filter((x) => x.id !== tid))} />
+
+      {siroke ? (
+        <main className="ov-obsah siroky">
+          <div className="ov-sloupec">
+            <TabSceny c={c} />
+          </div>
+          <div className="ov-sloupec">
+            <TabEfekty c={c} />
+            <TabHudba c={c} />
+            <TabText c={c} />
+          </div>
+        </main>
+      ) : (
+        <>
+          <main className="ov-obsah">
+            {tab === 'sceny' && <TabSceny c={c} />}
+            {tab === 'efekty' && <TabEfekty c={c} />}
+            {tab === 'hudba' && <TabHudba c={c} />}
+            {tab === 'text' && <TabText c={c} />}
+          </main>
+          <nav className="ov-nav" aria-label="Sekce">
+            {TABY.map((t) => (
+              <button
+                key={t.klic}
+                type="button"
+                className={tab === t.klic ? 'aktivni' : ''}
+                onClick={() => setTab(t.klic)}
+              >
+                <span className="ov-nav-ikona">{t.ikona}</span>
+                {t.popisek}
+              </button>
+            ))}
+          </nav>
+        </>
+      )}
+
+      {odkaz !== null && (
+        <div className="ov-zaves" onClick={() => setOdkaz(null)}>
+          <div className="ov-list" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Odkaz na televizi">
+            <h3>{odkaz ? 'Odkaz zkopírován' : 'Odkaz na televizi'}</h3>
+            <code className="ov-odkaz">{odkazTv(id)}</code>
+            <a className="ov-tl zlate" href={odkazTv(id)} target="_blank" rel="noreferrer">
+              Otevřít televizi
+            </a>
+            {!odkaz && (
+              <button type="button" className="ov-tl" onClick={odkazTvKlik}>
+                Zkusit zkopírovat znovu
+              </button>
+            )}
+            <button type="button" className="ov-tl" onClick={() => setOdkaz(null)}>
+              Zavřít
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
