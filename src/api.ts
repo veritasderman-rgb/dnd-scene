@@ -1,4 +1,6 @@
-import type { PollOdpoved, Stav, Stul, StulPrehled, Udalost, Scena, Zvuk } from './types';
+import type {
+  DruhKnihovny, KategorieZetonu, Mapa, PolozkaKnihovny, PollOdpoved, Stav, Stul, StulPrehled, Udalost, Scena, Zeton, Zvuk,
+} from './types';
 
 const PIN_KLIC = 'dnd-scene-pin';
 
@@ -65,6 +67,50 @@ export const api = {
       `/api/upload?id=${id}&druh=scena&nazev=${encodeURIComponent(nazev)}&sirka=${sirka}&vyska=${vyska}`,
       { method: 'POST', body: data, headers: { 'content-type': data.type || 'image/jpeg' } },
     ),
+  /** Animovaná scéna z YouTube (video běží na TV ztlumené ve smyčce). */
+  pridatVideoScenu: (id: string, url: string, nazev: string) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=video`, { method: 'POST', body: JSON.stringify({ url, nazev }) }),
+
+  /* ---------------------------------------------------------------- mapy */
+  mapa: (mapaId: number) => volat<Mapa>(`/api/mapa?id=${mapaId}`),
+  /** Pošli jen klíče, které se mění; každý se přepíše celý (např. celé pole tokeny). */
+  zmenitMapu: (mapaId: number, zmena: Partial<Pick<Mapa, 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled'>>) =>
+    volat<{ verze: number }>(`/api/mapa?id=${mapaId}`, { method: 'PATCH', body: JSON.stringify(zmena) }),
+  smazatMapu: (mapaId: number) => volat<{ ok: true }>(`/api/mapa?id=${mapaId}`, { method: 'DELETE' }),
+  kopieMapy: (mapaId: number) => volat<Mapa>(`/api/mapa?id=${mapaId}&akce=kopie`, { method: 'POST' }),
+  youtubeMapa: (id: string, url: string, nazev: string) =>
+    volat<Mapa>(`/api/mapa?stul=${id}&akce=youtube`, { method: 'POST', body: JSON.stringify({ url, nazev }) }),
+  /** Obrázek mapy (zmenšený v prohlížeči, max ~4 MB) → nová mapa. */
+  nahratMapu: (id: string, data: Blob, nazev: string, sirka: number, vyska: number) =>
+    volat<Mapa>(`/api/upload?id=${id}&druh=mapa&nazev=${encodeURIComponent(nazev)}&sirka=${sirka}&vyska=${vyska}`, {
+      method: 'POST',
+      body: data,
+      headers: { 'content-type': data.type || 'image/jpeg' },
+    }),
+  nahratZeton: (id: string, data: Blob, nazev: string, kategorie: KategorieZetonu) =>
+    volat<Zeton>(`/api/upload?id=${id}&druh=zeton&nazev=${encodeURIComponent(nazev)}&kategorie=${kategorie}`, {
+      method: 'POST',
+      body: data,
+      headers: { 'content-type': data.type || 'image/png' },
+    }),
+  smazatZeton: (id: string, zetonId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&zeton=${zetonId}`, { method: 'DELETE' }),
+
+  /* ---------------------------------------------------------------- knihovna */
+  knihovna: (druh?: DruhKnihovny, q = '') =>
+    volat<PolozkaKnihovny[]>(`/api/knihovna?${druh ? `druh=${druh}&` : ''}q=${encodeURIComponent(q)}`),
+  /** Zkopíruje položku knihovny do dobrodružství. jako = 'mapa' | 'scena' (u animovaných map a map), u žetonů se ignoruje. */
+  pouzitZKnihovny: (id: string, polozka: number, jako: 'mapa' | 'scena' = 'mapa', kategorie?: KategorieZetonu) =>
+    volat<{ druh: 'mapa' | 'scena' | 'zeton'; id: number; mapa?: Mapa }>(`/api/knihovna?akce=pouzit`, {
+      method: 'POST',
+      body: JSON.stringify({ stul: id, polozka, jako, kategorie }),
+    }),
+  /** Import obrázku z libovolné URL (nebo odkazu na YouTube u mapy/scény). */
+  importZUrl: (id: string, url: string, jako: 'mapa' | 'scena' | 'zeton', nazev = '', kategorie?: KategorieZetonu) =>
+    volat<{ druh: 'mapa' | 'scena' | 'zeton'; id: number; mapa?: Mapa }>(`/api/knihovna?akce=url`, {
+      method: 'POST',
+      body: JSON.stringify({ stul: id, url, jako, nazev, kategorie }),
+    }),
+
   nahratZvuk: (id: string, data: Blob, nazev: string) =>
     volat<Zvuk>(`/api/upload?id=${id}&druh=zvuk&nazev=${encodeURIComponent(nazev)}`, {
       method: 'POST',
@@ -132,4 +178,7 @@ export function odkazTv(id: string) {
 }
 export function odkazOvladac(id: string) {
   return `${location.origin}/ovladac/${id}`;
+}
+export function odkazMapy(id: string, mapaId?: number) {
+  return `${location.origin}/mapa/${id}${mapaId ? `/${mapaId}` : ''}`;
 }

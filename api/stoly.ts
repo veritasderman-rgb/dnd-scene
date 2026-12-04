@@ -27,7 +27,9 @@ export async function DELETE(req: Request) {
   if (!id) return chyba('Chybí id');
   const db = sql();
   const klice = (await db`
-    SELECT klic FROM sceny WHERE stul_id = ${id} UNION ALL SELECT klic FROM zvuky WHERE stul_id = ${id}`) as { klic: string }[];
+    SELECT klic FROM sceny WHERE stul_id = ${id} AND klic <> '' UNION ALL SELECT klic FROM zvuky WHERE stul_id = ${id}
+    UNION ALL SELECT klic FROM zetony WHERE stul_id = ${id} AND klic IS NOT NULL
+    UNION ALL SELECT podklad->>'klic' FROM mapy WHERE stul_id = ${id} AND podklad ? 'klic'`) as { klic: string }[];
   await db`DELETE FROM stoly WHERE id = ${id}`;
   await Promise.all(klice.map((k) => smazatSoubor(k.klic)));
   return json({ ok: true });

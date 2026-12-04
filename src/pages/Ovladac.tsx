@@ -4,14 +4,16 @@ import { Listek, PinVyzva } from '../ovladac/Komponenty';
 import type { Ctx } from '../ovladac/Komponenty';
 import TabEfekty from '../ovladac/TabEfekty';
 import TabHudba from '../ovladac/TabHudba';
+import TabMapy from '../ovladac/TabMapy';
 import TabSceny from '../ovladac/TabSceny';
 import TabText from '../ovladac/TabText';
 import { useStul } from '../ovladac/useStul';
 import './ovladac.css';
 
-type Tab = 'sceny' | 'efekty' | 'hudba' | 'text';
+type Tab = 'sceny' | 'mapy' | 'efekty' | 'hudba' | 'text';
 const TABY: { klic: Tab; popisek: string; ikona: string }[] = [
   { klic: 'sceny', popisek: 'Scény', ikona: '🖼' },
+  { klic: 'mapy', popisek: 'Mapy', ikona: '🗺' },
   { klic: 'efekty', popisek: 'Efekty', ikona: '⚡' },
   { klic: 'hudba', popisek: 'Hudba', ikona: '♪' },
   { klic: 'text', popisek: 'Text', ikona: '✎' },
@@ -155,6 +157,9 @@ export default function Ovladac({ id }: { id: string }) {
     }
   };
 
+  const zivaMapa = stul.stav.rezim === 'mapa' ? stul.mapy.find((m) => m.id === stul.stav.mapa) : undefined;
+  const naTv = stul.stav.rezim === 'mapa' ? `Na TV: mapa${zivaMapa ? ` ${zivaMapa.nazev}` : ''}` : 'Na TV: scéna';
+
   const odkazTvKlik = async () => {
     const ok = await zkopirovat(odkazTv(id));
     setOdkaz(ok);
@@ -174,6 +179,9 @@ export default function Ovladac({ id }: { id: string }) {
             </span>
           </div>
         </div>
+        <span className={`ov-pilulka ${stul.stav.rezim === 'mapa' ? 'mapa' : ''}`} title="Co právě ukazuje televize">
+          {naTv}
+        </span>
         <button type="button" className="ov-tl maly" onClick={odkazTvKlik}>
           Odkaz na TV
         </button>
@@ -185,6 +193,7 @@ export default function Ovladac({ id }: { id: string }) {
         <main className="ov-obsah siroky">
           <div className="ov-sloupec">
             <TabSceny c={c} />
+            <TabMapy c={c} />
           </div>
           <div className="ov-sloupec">
             <TabEfekty c={c} />
@@ -196,6 +205,7 @@ export default function Ovladac({ id }: { id: string }) {
         <>
           <main className="ov-obsah">
             {tab === 'sceny' && <TabSceny c={c} />}
+            {tab === 'mapy' && <TabMapy c={c} />}
             {tab === 'efekty' && <TabEfekty c={c} />}
             {tab === 'hudba' && <TabHudba c={c} />}
             {tab === 'text' && <TabText c={c} />}

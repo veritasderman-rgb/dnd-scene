@@ -4,6 +4,7 @@ import { zmensitObrazek } from '../obrazky';
 import type { Scena } from '../types';
 import { haptika, Prepinac, Sekce } from './Komponenty';
 import type { Ctx } from './Komponenty';
+import UrlFormular from './UrlFormular';
 
 function Dlazdice({
   s,
@@ -48,6 +49,7 @@ function Dlazdice({
         }}
       >
         <img src={s.url} alt={s.nazev} loading="lazy" draggable={false} />
+        {s.typ === 'youtube' && <span className="sc-dl-video">▶ video</span>}
         <span className="sc-dl-nazev">{s.nazev}</span>
       </button>
       <button type="button" className="sc-dl-menu" aria-label={`Možnosti: ${s.nazev}`} onClick={onMenu}>
@@ -63,6 +65,22 @@ export default function TabSceny({ c }: { c: Ctx }) {
   const [menu, setMenu] = useState<Scena | null>(null);
   const [nahrava, setNahrava] = useState<string | null>(null);
   const vstup = useRef<HTMLInputElement>(null);
+  const [formular, setFormular] = useState<null | 'video' | 'odkaz'>(null);
+  const [pracuje, setPracuje] = useState(false);
+
+  const pridatZOdkazu = async (url: string, nazev: string) => {
+    setPracuje(true);
+    try {
+      if (formular === 'video') await api.pridatVideoScenu(id, url, nazev);
+      else await api.importZUrl(id, url, 'scena', nazev);
+      c.info('Scéna přidána');
+      setFormular(null);
+      c.obnovit();
+    } catch (e) {
+      c.chyba('Nepodařilo se přidat scénu', e);
+    }
+    setPracuje(false);
+  };
 
   const index = sceny.findIndex((s) => s.id === stav.scena);
   const jdi = (smer: 1 | -1) => {
@@ -70,7 +88,7 @@ export default function TabSceny({ c }: { c: Ctx }) {
     let i: number;
     if (index < 0) i = smer === 1 ? 0 : sceny.length - 1;
     else i = (index + smer + sceny.length) % sceny.length;
-    c.zmenit({ scena: sceny[i].id });
+    c.zmenit({ scena: sceny[i].id, rezim: 'scena' });
   };
 
   const prejmenovat = async (s: Scena) => {
@@ -169,7 +187,7 @@ export default function TabSceny({ c }: { c: Ctx }) {
                 key={s.id}
                 s={s}
                 aktivni={stav.scena === s.id}
-                onVyber={() => c.zmenit({ scena: s.id })}
+                onVyber={() => c.zmenit({ scena: s.id, rezim: 'scena' })}
                 onMenu={() => setMenu(s)}
               />
             ))}
@@ -192,6 +210,28 @@ export default function TabSceny({ c }: { c: Ctx }) {
         >
           {nahrava ?? 'Nahrát obrázky'}
         </button>
+        <div className="ov-dva sc-pridat">
+          <button type="button" className={`ov-tl ${formular === 'video' ? 'aktivni' : ''}`} onClick={() => setFormular(formular === 'video' ? null : 'video')}>
+            Animovaná scéna z YouTube
+          </button>
+          <button type="button" className={`ov-tl ${formular === 'odkaz' ? 'aktivni' : ''}`} onClick={() => setFormular(formular === 'odkaz' ? null : 'odkaz')}>
+            Z odkazu
+          </button>
+        </div>
+        {formular && (
+          <UrlFormular
+            key={formular}
+            popisekTlacitka={formular === 'video' ? 'Přidat animovanou scénu' : 'Přidat obrázek jako scénu'}
+            zastupnyUrl={formular === 'video' ? 'https://www.youtube.com/watch?v=…' : 'https://…/obrazek.jpg'}
+            zastupnyNazev="Např. Tavern v dešti"
+            pracuje={pracuje}
+            onOdeslat={pridatZOdkazu}
+            onZavrit={() => setFormular(null)}
+          />
+        )}
+        <a className="ov-tl siroke" href={`/knihovna/${id}`}>
+          Knihovna map a žetonů
+        </a>
       </Sekce>
 
       <Sekce nadpis="Zobrazení">

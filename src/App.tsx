@@ -1,11 +1,15 @@
 import Domu from './pages/Domu';
 import Tv from './pages/Tv';
 import Ovladac from './pages/Ovladac';
+import MapovyEditor from './pages/MapovyEditor';
+import Knihovna from './pages/Knihovna';
 
-/** Jednoduchý router podle cesty: /, /tv/:id, /ovladac/:id */
+/** Jednoduchý router podle cesty: /, /tv/:id, /ovladac/:id, /mapa/:id[/:mapaId], /knihovna/:id */
 export default function App() {
   const casti = location.pathname.split('/').filter(Boolean);
   if (casti[0] === 'tv' && casti[1]) return <Tv id={casti[1]} />;
   if (casti[0] === 'ovladac' && casti[1]) return <Ovladac id={casti[1]} />;
+  if (casti[0] === 'mapa' && casti[1]) return <MapovyEditor id={casti[1]} mapaId={casti[2] ? Number(casti[2]) : null} />;
+  if (casti[0] === 'knihovna' && casti[1]) return <Knihovna id={casti[1]} />;
   return <Domu />;
 }

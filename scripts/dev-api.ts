@@ -13,6 +13,8 @@ const moduly: Record<string, () => Promise<Record<string, (req: Request) => Prom
   stul: () => import('../api/stul.js'),
   poll: () => import('../api/poll.js'),
   upload: () => import('../api/upload.js'),
+  mapa: () => import('../api/mapa.js'),
+  knihovna: () => import('../api/knihovna.js'),
 };
 
 createServer(async (req, res) => {

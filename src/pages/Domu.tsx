@@ -114,6 +114,12 @@ export default function Domu() {
                 <a className="ov-tl" href={`/tv/${s.id}`} target="_blank" rel="noreferrer">
                   Televize
                 </a>
+                <a className="ov-tl" href={`/knihovna/${s.id}`}>
+                  Knihovna
+                </a>
+                <a className="ov-tl" href={`/mapa/${s.id}`} target="_blank" rel="noreferrer">
+                  Mapový editor
+                </a>
                 <button type="button" className="ov-tl maly nebezpecne" aria-label={`Smazat dobrodružství ${s.nazev}`} onClick={() => smazat(s)}>
                   🗑
                 </button>

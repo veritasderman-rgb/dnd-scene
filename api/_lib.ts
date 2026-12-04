@@ -1,7 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { AwsClient } from 'aws4fetch';
-import type { Scena, Stul, Zvuk } from '../src/types.js';
-import { sloucitStav } from '../src/types.js';
+import type { Mapa, MapaPrehled, Scena, Stul, Zeton, Zvuk } from '../src/types.js';
+import { sloucitStav, vychoziMrizka } from '../src/types.js';
 
 function env(nazev: string): string {
   const v = process.env[nazev];
@@ -83,19 +83,131 @@ export async function nacistStul(id: string): Promise<Stul | null> {
     stav: unknown;
   }[];
   if (!rows.length) return null;
-  const [sceny, zvuky] = await Promise.all([
-    db`SELECT id, url, nazev, poradi, sirka, vyska FROM sceny WHERE stul_id = ${id} ORDER BY poradi, id`,
-    db`SELECT id, url, nazev FROM zvuky WHERE stul_id = ${id} ORDER BY id`,
-  ]);
   const r = rows[0];
+  const stav = sloucitStav(r.stav as never);
+  const aktivniId = stav.rezim === 'mapa' && stav.mapa ? stav.mapa : null;
+  const [sceny, zvuky, mapy, zetony, aktivni] = await Promise.all([
+    db`SELECT id, typ, youtube_id AS "youtubeId", url, nazev, poradi, sirka, vyska FROM sceny WHERE stul_id = ${id} ORDER BY poradi, id`,
+    db`SELECT id, url, nazev FROM zvuky WHERE stul_id = ${id} ORDER BY id`,
+    db`SELECT id, nazev, podklad FROM mapy WHERE stul_id = ${id} ORDER BY id`,
+    db`SELECT id, nazev, url, kategorie FROM zetony WHERE stul_id = ${id} ORDER BY kategorie, nazev, id`,
+    aktivniId ? nacistMapu(aktivniId, id) : Promise.resolve(null),
+  ]);
   return {
     id: r.id,
     nazev: r.nazev,
     verze: r.verze,
-    stav: sloucitStav(r.stav as never),
+    stav,
     sceny: (sceny as Scena[]).map((s) => ({ ...s, id: Number(s.id) })),
     zvuky: (zvuky as Zvuk[]).map((z) => ({ ...z, id: Number(z.id) })),
+    mapy: (mapy as MapaPrehled[]).map((m) => ({ ...m, id: Number(m.id) })),
+    zetony: (zetony as Zeton[]).map((z) => ({ ...z, id: Number(z.id) })),
+    aktivniMapa: aktivni,
   };
+}
+
+export async function nacistMapu(mapaId: number, stulId?: string): Promise<(Mapa & { stulId: string }) | null> {
+  const rows = (await sql()`
+    SELECT id, stul_id AS "stulId", nazev, podklad, mrizka, mlha, tokeny, pohled, verze FROM mapy
+    WHERE id = ${mapaId}`) as (Mapa & { stulId: string })[];
+  const m = rows[0];
+  if (!m || (stulId && m.stulId !== stulId)) return null;
+  return {
+    ...m,
+    id: Number(m.id),
+    mrizka: { ...vychoziMrizka, ...(m.mrizka ?? {}) },
+    mlha: { zapnuta: Boolean(m.mlha?.zapnuta), tahy: Array.isArray(m.mlha?.tahy) ? m.mlha.tahy : [] },
+    tokeny: Array.isArray(m.tokeny) ? m.tokeny : [],
+    pohled: m.pohled ?? null,
+  };
+}
+
+/** Stáhne soubor z internetu (knihovna, import z URL) – max. 25 MB. */
+export async function stahnout(url: string): Promise<{ data: ArrayBuffer; typ: string }> {
+  if (!/^https:\/\//i.test(url)) throw new Error('Podporované jsou jen https odkazy');
+  const res = await fetch(url, { headers: { 'user-agent': 'dnd-scene/1.0 (soukromá aplikace pro hraní D&D)' }, redirect: 'follow' });
+  if (!res.ok) throw new Error(`Stažení selhalo (${res.status})`);
+  const typ = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  const delka = Number(res.headers.get('content-length') || 0);
+  if (delka > 25_000_000) throw new Error('Soubor je moc velký (max. 25 MB)');
+  const data = await res.arrayBuffer();
+  if (data.byteLength > 25_000_000) throw new Error('Soubor je moc velký (max. 25 MB)');
+  return { data, typ: typ || odhadnoutTyp(url) };
+}
+
+export function odhadnoutTyp(url: string): string {
+  const p = url.split('?')[0].toLowerCase();
+  if (p.endsWith('.png')) return 'image/png';
+  if (p.endsWith('.webp')) return 'image/webp';
+  if (p.endsWith('.svg')) return 'image/svg+xml';
+  if (p.endsWith('.gif')) return 'image/gif';
+  return 'image/jpeg';
+}
+
+export const PRIPONY_OBRAZKU: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/svg+xml': 'svg',
+  'image/gif': 'gif',
+};
+
+/** Rozměry obrázku z hlavičky souboru (PNG, JPEG, WebP, GIF, SVG s width/height nebo viewBox). */
+export function rozmeryObrazku(buf: ArrayBuffer): { sirka: number; vyska: number } | null {
+  const b = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  if (b[0] === 0x89 && b[1] === 0x50) return { sirka: dv.getUint32(16), vyska: dv.getUint32(20) };
+  if (b[0] === 0x47 && b[1] === 0x49) return { sirka: dv.getUint16(6, true), vyska: dv.getUint16(8, true) };
+  if (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57) {
+    const druh = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    if (druh === 'VP8X') return { sirka: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)), vyska: 1 + (b[27] | (b[28] << 8) | (b[29] << 16)) };
+    if (druh === 'VP8 ') return { sirka: dv.getUint16(26, true) & 0x3fff, vyska: dv.getUint16(28, true) & 0x3fff };
+    if (druh === 'VP8L') {
+      const v = dv.getUint32(21, true);
+      return { sirka: (v & 0x3fff) + 1, vyska: ((v >> 14) & 0x3fff) + 1 };
+    }
+  }
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+        return { vyska: dv.getUint16(i + 5), sirka: dv.getUint16(i + 7) };
+      }
+      i += 2 + dv.getUint16(i + 2);
+    }
+  }
+  const zacatek = new TextDecoder().decode(b.slice(0, 2000));
+  if (zacatek.includes('<svg')) {
+    const w = /width="([\d.]+)/.exec(zacatek);
+    const h = /height="([\d.]+)/.exec(zacatek);
+    if (w && h) return { sirka: Math.round(+w[1]), vyska: Math.round(+h[1]) };
+    const vb = /viewBox="[\d.\-]+ [\d.\-]+ ([\d.]+) ([\d.]+)/.exec(zacatek);
+    if (vb) return { sirka: Math.round(+vb[1]), vyska: Math.round(+vb[2]) };
+  }
+  return null;
+}
+
+/** Vytáhne id videa z odkazu na YouTube (watch?v=, youtu.be/, shorts/, embed/, live/) nebo holé id. */
+export function youtubeId(vstup: string): string | null {
+  const t = vstup.trim();
+  if (/^[\w-]{11}$/.test(t)) return t;
+  try {
+    const u = new URL(t);
+    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1, 12) || null;
+    const v = u.searchParams.get('v');
+    if (v) return v.slice(0, 11);
+    const m = /\/(shorts|embed|live)\/([\w-]{11})/.exec(u.pathname);
+    if (m) return m[2];
+  } catch {
+    /* není URL */
+  }
+  return null;
+}
+
+export function nahledYoutube(id: string) {
+  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 }
 
 export async function zvysitVerzi(id: string) {

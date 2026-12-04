@@ -23,13 +23,18 @@ interface YTPlayer {
   getPlayerState(): number;
   getPlaylist(): string[] | null;
   destroy(): void;
+  mute?(): void;
+  isMuted?(): boolean;
+  getIframe?(): HTMLIFrameElement;
 }
+export interface YTPlayerVerejny extends YTPlayer {}
 interface YTNamespace {
   Player: new (
     el: HTMLElement,
     o: {
       width?: number | string;
       height?: number | string;
+      videoId?: string;
       playerVars?: Record<string, string | number>;
       events?: {
         onReady?: () => void;
@@ -49,7 +54,8 @@ declare global {
 const STAV = { KONEC: 0, HRAJE: 1, PAUZA: 2, BUFFER: 3, ODLOZENO: 5 };
 
 let apiSlib: Promise<void> | null = null;
-function nactiApi(): Promise<void> {
+/** Načte YouTube IFrame API (jednou pro celou stránku; sdílí ho hudba i videa na pozadí). */
+export function nactiApi(): Promise<void> {
   if (window.YT?.Player) return Promise.resolve();
   if (!apiSlib) {
     apiSlib = new Promise<void>((resolve, reject) => {

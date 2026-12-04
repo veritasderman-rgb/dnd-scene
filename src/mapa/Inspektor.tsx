@@ -1,0 +1,469 @@
+import { useEffect, useState } from 'react';
+import type { KategorieZetonu, Mapa, Mrizka, Token, Zeton } from '../types';
+import { Ikona } from './Ikony';
+import type { Nastroj } from './PlatnoEditoru';
+import { BARVY_KATEGORII, KATEGORIE, NAZVY_KATEGORII_JEDN, barvaHp, inicialy } from './tokeny';
+
+export type Zalozka = 'zeton' | 'mrizka' | 'mlha';
+const cz = (v: number) => v.toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
+export const MAX_TAHU = 600;
+
+/* ------------------------------------------------------------------ drobné ovládací prvky */
+
+function CisloVstup({ hodnota, onZmena, min, max, krok = 1, sirka = 72, prazdne }: { hodnota: number | null; onZmena: (v: number | null) => void; min?: number; max?: number; krok?: number; sirka?: number; prazdne?: boolean }) {
+  const [text, setText] = useState(hodnota == null ? '' : String(hodnota));
+  const [upravuji, setUpravuji] = useState(false);
+  useEffect(() => {
+    if (!upravuji) setText(hodnota == null ? '' : String(hodnota));
+  }, [hodnota, upravuji]);
+  return (
+    <input
+      className="me-vstup cislo"
+      style={{ width: sirka }}
+      type="number"
+      inputMode="decimal"
+      step={krok}
+      min={min}
+      max={max}
+      value={text}
+      onFocus={() => setUpravuji(true)}
+      onBlur={() => {
+        setUpravuji(false);
+        setText(hodnota == null ? '' : String(hodnota));
+      }}
+      onChange={(e) => {
+        setText(e.target.value);
+        if (e.target.value.trim() === '' && prazdne) return onZmena(null);
+        const v = Number(e.target.value.replace(',', '.'));
+        if (!Number.isFinite(v)) return;
+        if (min != null && v < min) return;
+        if (max != null && v > max) return;
+        onZmena(v);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+      }}
+    />
+  );
+}
+
+function Posuvnik({ hodnota, min, max, krok, onZmena }: { hodnota: number; min: number; max: number; krok: number; onZmena: (v: number) => void }) {
+  return (
+    <input
+      className="me-posuvnik"
+      type="range"
+      min={min}
+      max={max}
+      step={krok}
+      value={hodnota}
+      onChange={(e) => onZmena(Number(e.target.value))}
+      style={{ ['--vypln' as string]: `${((Math.min(max, Math.max(min, hodnota)) - min) / (max - min)) * 100}%` }}
+    />
+  );
+}
+
+function Prepinac({ zapnuto, onZmena, popisek, napoveda }: { zapnuto: boolean; onZmena: (v: boolean) => void; popisek: string; napoveda?: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={zapnuto} className={`me-prepinac ${zapnuto ? 'zap' : ''}`} onClick={() => onZmena(!zapnuto)} title={napoveda}>
+      <span>{popisek}</span>
+      <i>
+        <b />
+      </i>
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ inspektor */
+
+interface Props {
+  zalozka: Zalozka;
+  onZalozka: (z: Zalozka) => void;
+  mapa: Mapa;
+  vybrane: Token[];
+  zetony: Zeton[];
+  nastroj: Nastroj;
+  onNastroj: (n: Nastroj) => void;
+  polomer: number;
+  onPolomer: (v: number) => void;
+  kalibracePolicek: number;
+  onKalibracePolicek: (v: number) => void;
+  /** úprava vybraných žetonů; plynule = psaní/tažení (bez historie, uložení s prodlevou) */
+  onUpravit: (fn: (t: Token) => Token, plynule?: boolean) => void;
+  onSmazatVybrane: () => void;
+  onDuplikovat: () => void;
+  onMrizka: (m: Mrizka, plynule?: boolean) => void;
+  onMlhaZapnuta: (v: boolean) => void;
+  onOdkrytVse: () => void;
+  onZakrytVse: () => void;
+  onZpet: () => void;
+  lzeZpet: boolean;
+}
+
+export default function Inspektor(p: Props) {
+  return (
+    <aside className="me-pravy">
+      <div className="me-zalozky" role="tablist">
+        {(
+          [
+            ['zeton', 'Žeton', 'zeton'],
+            ['mrizka', 'Mřížka', 'mrizka'],
+            ['mlha', 'Mlha', 'mlha'],
+          ] as const
+        ).map(([k, t, i]) => (
+          <button key={k} type="button" role="tab" aria-selected={p.zalozka === k} className={p.zalozka === k ? 'aktivni' : ''} onClick={() => p.onZalozka(k)}>
+            <Ikona jmeno={i} velikost={15} />
+            {t}
+            {k === 'zeton' && p.vybrane.length > 0 && <span className="me-odznak">{p.vybrane.length}</span>}
+            {k === 'mlha' && p.mapa.mlha.zapnuta && <span className="me-odznak tecka" />}
+          </button>
+        ))}
+      </div>
+      <div className="me-pravy-obsah">
+        {p.zalozka === 'zeton' && <PanelZetonu {...p} />}
+        {p.zalozka === 'mrizka' && <PanelMrizky {...p} />}
+        {p.zalozka === 'mlha' && <PanelMlhy {...p} />}
+      </div>
+    </aside>
+  );
+}
+
+function PanelZetonu(p: Props) {
+  const [zraneni, setZraneni] = useState('');
+  if (!p.vybrane.length) {
+    return (
+      <div className="me-panel">
+        <div className="me-prazdny-vyber">
+          <Ikona jmeno="vyber" velikost={28} />
+          <p>Klikni na žeton na mapě, nebo táhni rámeček přes víc žetonů.</p>
+          <p className="slabe">
+            Nové žetony přetáhni z palety vlevo. <kbd>Shift</kbd> přidává do výběru, <kbd>Alt</kbd> vypne přichytávání.
+          </p>
+          <p className="slabe">Na mapě je {p.mapa.tokeny.length} {p.mapa.tokeny.length === 1 ? 'žeton' : p.mapa.tokeny.length >= 2 && p.mapa.tokeny.length <= 4 ? 'žetony' : 'žetonů'}.</p>
+        </div>
+      </div>
+    );
+  }
+  if (p.vybrane.length > 1) {
+    const vsechnySkryte = p.vybrane.every((t) => t.skryty);
+    const vsechnyMrtve = p.vybrane.every((t) => t.mrtvy);
+    return (
+      <div className="me-panel">
+        <h3 className="me-panel-nadpis">Vybráno {p.vybrane.length} žetonů</h3>
+        <div className="me-vybrane-ikony">
+          {p.vybrane.slice(0, 24).map((t) => (
+            <span key={t.id} className="me-mini-zeton" style={{ borderColor: t.barva }} title={t.nazev}>
+              {t.obrazek ? <img src={t.obrazek} alt="" /> : inicialy(t.nazev)}
+            </span>
+          ))}
+        </div>
+        <div className="me-pole">
+          <span>Velikost</span>
+          <VelikostVolba hodnota={p.vybrane.every((t) => t.velikost === p.vybrane[0].velikost) ? p.vybrane[0].velikost : -1} onZmena={(v) => p.onUpravit((t) => ({ ...t, velikost: v }))} />
+        </div>
+        <div className="me-mrizka-tl">
+          <button type="button" className={`me-tl ${vsechnySkryte ? 'aktivni' : ''}`} onClick={() => p.onUpravit((t) => ({ ...t, skryty: !vsechnySkryte }))}>
+            <Ikona jmeno={vsechnySkryte ? 'okoPreskrtnute' : 'oko'} velikost={16} /> {vsechnySkryte ? 'Ukázat hráčům' : 'Skrýt hráčům'}
+          </button>
+          <button type="button" className={`me-tl ${vsechnyMrtve ? 'aktivni' : ''}`} onClick={() => p.onUpravit((t) => ({ ...t, mrtvy: !vsechnyMrtve }))}>
+            <Ikona jmeno="lebka" velikost={16} /> {vsechnyMrtve ? 'Oživit' : 'Mrtví'}
+          </button>
+          <button type="button" className="me-tl" onClick={p.onDuplikovat}>
+            <Ikona jmeno="kopie" velikost={16} /> Duplikovat
+          </button>
+          <button type="button" className="me-tl nebezpecne" onClick={p.onSmazatVybrane}>
+            <Ikona jmeno="kos" velikost={16} /> Smazat
+          </button>
+        </div>
+      </div>
+    );
+  }
+  const t = p.vybrane[0];
+  const u = (z: Partial<Token>, plynule?: boolean) => p.onUpravit((x) => ({ ...x, ...z }), plynule);
+  const hpPomer = t.hp != null && t.hpMax ? Math.max(0, Math.min(1, t.hp / t.hpMax)) : null;
+  const zmenitHp = (d: number) => {
+    const max = t.hpMax ?? Infinity;
+    const zaklad = t.hp ?? t.hpMax ?? 0;
+    u({ hp: Math.max(0, Math.min(max, zaklad + d)) });
+  };
+  const pouzitZraneni = (znamenko: 1 | -1) => {
+    const v = Math.abs(Number(zraneni.replace(',', '.')));
+    if (!Number.isFinite(v) || !v) return;
+    zmenitHp(znamenko * v);
+    setZraneni('');
+  };
+  return (
+    <div className="me-panel">
+      <div className="me-zeton-hlava">
+        <span className={`me-velky-zeton ${t.mrtvy ? 'mrtvy' : ''}`} style={{ borderColor: t.barva, background: t.obrazek ? '#1d1913' : t.barva }}>
+          {t.obrazek ? <img src={t.obrazek} alt="" /> : <b>{inicialy(t.nazev)}</b>}
+        </span>
+        <input className="me-vstup me-zeton-jmeno" value={t.nazev} onChange={(e) => u({ nazev: e.target.value }, true)} placeholder="Jméno žetonu" aria-label="Jméno žetonu" />
+      </div>
+
+      <div className="me-pole">
+        <span>Kategorie</span>
+        <div className="me-segment male ctyri">
+          {KATEGORIE.map((k) => (
+            <button key={k} type="button" className={t.kategorie === k ? 'aktivni' : ''} onClick={() => u({ kategorie: k as KategorieZetonu, barva: t.barva === BARVY_KATEGORII[t.kategorie] ? BARVY_KATEGORII[k] : t.barva })}>
+              <i style={{ background: BARVY_KATEGORII[k] }} />
+              {NAZVY_KATEGORII_JEDN[k]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="me-pole radek">
+        <span>Barva</span>
+        <div className="me-barvy male">
+          {Object.values(BARVY_KATEGORII)
+            .concat(['#22c55e', '#a855f7', '#f97316'])
+            .map((b) => (
+              <button key={b} type="button" className={t.barva.toLowerCase() === b ? 'aktivni' : ''} style={{ background: b }} onClick={() => u({ barva: b })} title={b} />
+            ))}
+          <input type="color" value={t.barva.length === 7 ? t.barva : '#888888'} onChange={(e) => u({ barva: e.target.value }, true)} title="Vlastní barva" />
+        </div>
+      </div>
+
+      <div className="me-pole">
+        <span>Velikost</span>
+        <VelikostVolba hodnota={t.velikost} onZmena={(v) => u({ velikost: v })} />
+      </div>
+
+      <div className="me-pole">
+        <span>Obrázek</span>
+        <select className="me-vstup" value={t.obrazek ?? ''} onChange={(e) => u({ obrazek: e.target.value || null })}>
+          <option value="">— bez obrázku (iniciály) —</option>
+          {t.obrazek && !p.zetony.some((z) => z.url === t.obrazek) && <option value={t.obrazek}>(vlastní obrázek)</option>}
+          {p.zetony.map((z) => (
+            <option key={z.id} value={z.url}>
+              {z.nazev}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="me-hp">
+        <div className="me-hp-hlava">
+          <span>
+            <Ikona jmeno="srdce" velikost={14} /> Životy
+          </span>
+          {hpPomer != null && (
+            <span className="me-hp-lista">
+              <i style={{ width: `${hpPomer * 100}%`, background: barvaHp(hpPomer) }} />
+            </span>
+          )}
+        </div>
+        <div className="me-hp-radek">
+          <button type="button" className="me-ikona-tl ramecek" onClick={() => zmenitHp(-1)} title="−1 HP">
+            <Ikona jmeno="minus" velikost={15} />
+          </button>
+          <CisloVstup hodnota={t.hp} prazdne min={-999} max={9999} sirka={64} onZmena={(v) => u({ hp: v })} />
+          <span className="me-lomitko">/</span>
+          <CisloVstup hodnota={t.hpMax} prazdne min={0} max={9999} sirka={64} onZmena={(v) => u({ hpMax: v, hp: t.hp == null && v != null ? v : t.hp })} />
+          <button type="button" className="me-ikona-tl ramecek" onClick={() => zmenitHp(1)} title="+1 HP">
+            <Ikona jmeno="plus" velikost={15} />
+          </button>
+        </div>
+        <div className="me-hp-radek">
+          <input
+            className="me-vstup cislo"
+            style={{ width: 70 }}
+            inputMode="numeric"
+            placeholder="např. 7"
+            value={zraneni}
+            onChange={(e) => setZraneni(e.target.value.replace(/[^\d.,]/g, ''))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') pouzitZraneni(e.shiftKey ? 1 : -1);
+            }}
+            aria-label="Zranění nebo léčení"
+          />
+          <button type="button" className="me-tl male zraneni" onClick={() => pouzitZraneni(-1)} title="Odečíst (Enter)">
+            Zranit
+          </button>
+          <button type="button" className="me-tl male leceni" onClick={() => pouzitZraneni(1)} title="Přičíst (Shift + Enter)">
+            Léčit
+          </button>
+        </div>
+        <Prepinac zapnuto={t.hpVerejne} onZmena={(v) => u({ hpVerejne: v })} popisek="HP vidí hráči" napoveda="Zobrazit lištu životů i na televizi" />
+      </div>
+
+      <div className="me-prepinace">
+        <Prepinac zapnuto={t.skryty} onZmena={(v) => u({ skryty: v })} popisek="Skrytý před hráči (H)" />
+        <Prepinac zapnuto={t.mrtvy} onZmena={(v) => u({ mrtvy: v })} popisek="Mrtvý (K)" />
+      </div>
+
+      <div className="me-mrizka-tl">
+        <button type="button" className="me-tl" onClick={p.onDuplikovat}>
+          <Ikona jmeno="kopie" velikost={16} /> Duplikovat
+        </button>
+        <button type="button" className="me-tl nebezpecne" onClick={p.onSmazatVybrane}>
+          <Ikona jmeno="kos" velikost={16} /> Smazat
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const VELIKOSTI: [number, string, string][] = [
+  [0.5, '½', 'Drobný (Tiny)'],
+  [1, '1', 'Střední (Medium / Small)'],
+  [2, '2', 'Velký (Large)'],
+  [3, '3', 'Obrovský (Huge)'],
+  [4, '4', 'Gigantický (Gargantuan)'],
+];
+
+function VelikostVolba({ hodnota, onZmena }: { hodnota: number; onZmena: (v: number) => void }) {
+  return (
+    <div className="me-segment male">
+      {VELIKOSTI.map(([v, t, n]) => (
+        <button key={v} type="button" className={hodnota === v ? 'aktivni' : ''} title={n} onClick={() => onZmena(v)}>
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PanelMrizky(p: Props) {
+  const m = p.mapa.mrizka;
+  const z = (zm: Partial<Mrizka>, plynule = true) => p.onMrizka({ ...m, ...zm }, plynule);
+  const kalibruji = p.nastroj === 'kalibrace';
+  return (
+    <div className="me-panel">
+      <Prepinac zapnuto={m.zapnuta} onZmena={(v) => z({ zapnuta: v }, false)} popisek="Mřížka zapnutá" />
+
+      <div className="me-kalibrace">
+        <button type="button" className={`me-tl siroke ${kalibruji ? 'aktivni' : 'zlate'}`} onClick={() => p.onNastroj(kalibruji ? 'vyber' : 'kalibrace')}>
+          <Ikona jmeno="kalibrace" velikost={16} /> {kalibruji ? 'Kalibruji… (Esc zruší)' : 'Kalibrovat podle mapy (G)'}
+        </button>
+        <p className="me-napoveda">
+          {kalibruji ? 'Přibliž si mapu a táhni rámeček přesně přes ' : 'Táhni rámeček přesně přes '}
+          {p.kalibracePolicek === 1 ? 'jedno políčko' : `${p.kalibracePolicek} × ${p.kalibracePolicek} políček`} na mapě – velikost i posun se nastaví samy.
+        </p>
+        <label className="me-pole radek">
+          <span>Políček v rámečku</span>
+          <CisloVstup hodnota={p.kalibracePolicek} min={1} max={50} sirka={60} onZmena={(v) => v && p.onKalibracePolicek(Math.round(v))} />
+        </label>
+      </div>
+
+      <div className="me-pole">
+        <span className="me-pole-hlava">
+          Velikost políčka
+          <span className="me-jemne">
+            <button type="button" onClick={() => z({ velikost: Math.max(10, +(m.velikost - 0.5).toFixed(2)) })} title="−0,5 px">
+              −½
+            </button>
+            <CisloVstup hodnota={m.velikost} min={2} max={400} krok={0.5} sirka={74} onZmena={(v) => v && z({ velikost: v })} />
+            <button type="button" onClick={() => z({ velikost: Math.min(400, +(m.velikost + 0.5).toFixed(2)) })} title="+0,5 px">
+              +½
+            </button>
+            px
+          </span>
+        </span>
+        <Posuvnik hodnota={m.velikost} min={10} max={400} krok={0.5} onZmena={(v) => z({ velikost: v })} />
+      </div>
+
+      {(['posunX', 'posunY'] as const).map((k) => (
+        <div className="me-pole" key={k}>
+          <span className="me-pole-hlava">
+            {k === 'posunX' ? 'Posun vodorovně' : 'Posun svisle'}
+            <span className="me-jemne">
+              <button type="button" onClick={() => z({ [k]: +(m[k] - 0.5).toFixed(2) })} title="−0,5 px">
+                −½
+              </button>
+              <CisloVstup hodnota={+m[k].toFixed(2)} min={-4000} max={4000} krok={0.5} sirka={74} onZmena={(v) => v != null && z({ [k]: v })} />
+              <button type="button" onClick={() => z({ [k]: +(m[k] + 0.5).toFixed(2) })} title="+0,5 px">
+                +½
+              </button>
+              px
+            </span>
+          </span>
+          <Posuvnik hodnota={((m[k] % m.velikost) + m.velikost) % m.velikost} min={0} max={m.velikost} krok={0.5} onZmena={(v) => z({ [k]: v })} />
+        </div>
+      ))}
+
+      <div className="me-pole radek">
+        <span>Barva čar</span>
+        <div className="me-barvy male">
+          {['#000000', '#ffffff', '#d4a54a', '#7fb8d8'].map((b) => (
+            <button key={b} type="button" className={m.barva.toLowerCase() === b ? 'aktivni' : ''} style={{ background: b }} onClick={() => z({ barva: b }, false)} title={b} />
+          ))}
+          <input type="color" value={m.barva.length === 7 ? m.barva : '#000000'} onChange={(e) => z({ barva: e.target.value })} />
+        </div>
+      </div>
+
+      <div className="me-pole">
+        <span className="me-pole-hlava">
+          Neprůhlednost <b>{Math.round(m.sila * 100)} %</b>
+        </span>
+        <Posuvnik hodnota={m.sila} min={0} max={1} krok={0.01} onZmena={(v) => z({ sila: v })} />
+      </div>
+
+      <label className="me-pole radek">
+        <span>Stop na políčko</span>
+        <CisloVstup hodnota={m.stopy} min={0.5} max={100} krok={0.5} sirka={64} onZmena={(v) => v && z({ stopy: v }, false)} />
+      </label>
+      <p className="me-napoveda">
+        Mapa {p.mapa.podklad.sirka} × {p.mapa.podklad.vyska} px ≈ {cz(p.mapa.podklad.sirka / m.velikost)} × {cz(p.mapa.podklad.vyska / m.velikost)} políček.
+      </p>
+    </div>
+  );
+}
+
+function PanelMlhy(p: Props) {
+  const mlha = p.mapa.mlha;
+  const n = p.nastroj;
+  const tl = (nastroj: Nastroj, ikona: string, text: string, klavesa: string) => (
+    <button type="button" className={`me-nastroj-tl ${n === nastroj ? 'aktivni' : ''}`} onClick={() => p.onNastroj(nastroj)} title={`${text} (${klavesa})`}>
+      <Ikona jmeno={ikona} velikost={18} />
+      <span>{text}</span>
+      <kbd>{klavesa}</kbd>
+    </button>
+  );
+  return (
+    <div className="me-panel">
+      <Prepinac zapnuto={mlha.zapnuta} onZmena={p.onMlhaZapnuta} popisek="Mlha zapnutá" napoveda="Když je mlha zapnutá, hráči na TV vidí jen odkryté části mapy." />
+      {!mlha.zapnuta && <p className="me-napoveda">Zapni mlhu a celá mapa se hráčům zakryje. Pak odkrývej, co postavy vidí.</p>}
+
+      <h4 className="me-podnadpis">Odkrýt</h4>
+      <div className="me-nastroje">
+        {tl('odkrytObdelnik', 'obdelnik', 'Obdélník', 'R')}
+        {tl('odkrytStetec', 'stetec', 'Štětec', 'B')}
+        {tl('odkrytMnohouhelnik', 'mnohouhelnik', 'Mnohoúhelník', 'P')}
+      </div>
+      <h4 className="me-podnadpis">Zakrýt</h4>
+      <div className="me-nastroje">
+        {tl('zakrytObdelnik', 'obdelnikPlny', 'Obdélník', '⇧R')}
+        {tl('zakrytStetec', 'stetec', 'Štětec', '⇧B')}
+        {tl('zakrytMnohouhelnik', 'mnohouhelnik', 'Mnohoúhelník', '⇧P')}
+      </div>
+
+      <div className="me-pole">
+        <span className="me-pole-hlava">
+          Velikost štětce <b>{p.polomer.toLocaleString('cs-CZ')} {p.polomer === 1 ? 'políčko' : Number.isInteger(p.polomer) && p.polomer >= 5 ? 'políček' : 'políčka'}</b>
+        </span>
+        <Posuvnik hodnota={p.polomer} min={0.25} max={6} krok={0.25} onZmena={p.onPolomer} />
+      </div>
+
+      {(n === 'odkrytMnohouhelnik' || n === 'zakrytMnohouhelnik') && (
+        <p className="me-napoveda">Klikej body obrysu. Dvojklik, Enter nebo klik na první bod tvar uzavře; Backspace smaže poslední bod, Esc zruší.</p>
+      )}
+
+      <div className="me-mrizka-tl">
+        <button type="button" className="me-tl" onClick={p.onOdkrytVse}>
+          <Ikona jmeno="oko" velikost={16} /> Odkrýt vše
+        </button>
+        <button type="button" className="me-tl" onClick={p.onZakrytVse}>
+          <Ikona jmeno="okoPreskrtnute" velikost={16} /> Zakrýt vše
+        </button>
+        <button type="button" className="me-tl siroke" onClick={p.onZpet} disabled={!p.lzeZpet}>
+          <Ikona jmeno="zpet" velikost={16} /> Zpět (Ctrl + Z)
+        </button>
+      </div>
+      <p className={`me-napoveda ${mlha.tahy.length > MAX_TAHU * 0.85 ? 'varovani' : ''}`}>
+        Tahů: {mlha.tahy.length} / {MAX_TAHU}
+        {mlha.tahy.length > MAX_TAHU * 0.85 && ' – blížíš se limitu, zvaž „Odkrýt vše“ / „Zakrýt vše“ a odkrytí větších ploch.'}
+      </p>
+    </div>
+  );
+}

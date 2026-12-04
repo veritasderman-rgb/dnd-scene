@@ -167,6 +167,97 @@
   display: block;
 }
 
+/* ---- animovaná scéna (ztlumené video z YouTube) ------------------------------ */
+.tv-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0; /* vlastní kontext vrstvení (viz .tv-scena) */
+  overflow: hidden;
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1.2s ease-in-out, visibility 0s linear 1.2s;
+  pointer-events: none;
+}
+.tv-video.viditelne {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1.2s ease-in-out, visibility 0s linear 0s;
+}
+.tv-video-host,
+.tv-video-plakat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* „cover“ pro 16:9 video na libovolné obrazovce; zvětšení 1,12 ořízne titulek a logo YouTube */
+  width: max(100vw, 177.78vh);
+  height: max(100vh, 56.25vw);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+.tv-video-host > div,
+.tv-video-host iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  pointer-events: none;
+}
+.tv-video-plakat {
+  object-fit: cover;
+  transition: opacity 1.2s ease;
+}
+.tv-video-plakat.skryty { opacity: 0; }
+
+/* ---- mapa (bojová mapa se žetony a mlhou) ------------------------------------ */
+.tv-mapa {
+  position: absolute;
+  inset: 0;
+  z-index: 0; /* vlastní kontext vrstvení – tma, nádech a částice zůstanou nad mapou */
+  overflow: hidden;
+  background: #050506;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1.2s ease-in-out, visibility 0s linear 1.2s;
+  pointer-events: none;
+}
+.tv-mapa.viditelna {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1.2s ease-in-out, visibility 0s linear 0s;
+}
+.tv-mapa-obsah {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.tv-mapa-video {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tv-mapa-video > div,
+.tv-mapa-video iframe {
+  /* zvětšeno o 12 % a oříznuto (PRIBLIZENI_YT) – schová titulek a logo YouTube */
+  position: absolute;
+  left: -6%;
+  top: -6%;
+  width: 112%;
+  height: 112%;
+  border: 0;
+  display: block;
+  pointer-events: none;
+}
+.tv-mapa-platno {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 /* ---- barevný nádech --------------------------------------------------------
    Dva samostatné prvky (každý s vlastním blend módem), protože průhlednost
    rodiče by izolovala míchání s pozadím. */

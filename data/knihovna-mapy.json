@@ -1,0 +1,742 @@
+[
+ {
+  "druh": "mapa",
+  "nazev": "Hollowshore Cairn",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/hollowshore-cairn.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/hollowshore-cairn-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/06/17/hollowshore-cairn/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 156.25,
+  "data": {
+   "sirka": 5000,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/06/revised-tomb-island-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Barrow of the Great Mothers",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/barrow-of-the-great-mothers.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/barrow-of-the-great-mothers-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/06/16/barrow-of-the-great-mothers/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 3333,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/06/grand-barrow-mound-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "the Mound on the Silent Road",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-mound-on-the-silent-road.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-mound-on-the-silent-road-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/06/09/the-mound-on-the-silent-road/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3333,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/06/cairn-tower-circle-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Tomb Beneath the Mound",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/tomb-beneath-the-mound.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/tomb-beneath-the-mound-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/06/10/tomb-beneath-the-mound/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3333,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/06/cairn-tower-circle-deeps-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Cut – Ground Level",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-cut-ground-level.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-cut-ground-level-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/05/12/the-cut-ground-level/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 92.59,
+  "data": {
+   "sirka": 3333,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/05/the-cut-ground-level-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "A Deep Cut (The Cut, Map 3)",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/a-deep-cut-the-cut-map-3.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/a-deep-cut-the-cut-map-3-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/05/15/a-deep-cut-the-cut-map-3/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 92.59,
+  "data": {
+   "sirka": 3333,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/05/the-cut-below-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Return to Metivier Manor",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/return-to-metivier-manor.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/return-to-metivier-manor-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/05/08/return-to-metivier-manor/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 100,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3400,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/05/return-to-metivier-manor-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Heart of Darkling – Lair of the Netherfolk",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/heart-of-darkling-lair-of-the-netherfolk.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/heart-of-darkling-lair-of-the-netherfolk-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/04/17/heart-of-darkling-lair-of-the-netherfolk/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 113.64,
+  "data": {
+   "sirka": 3864,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/04/heart-of-darkling-lair-of-the-netherfolk-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Caves of Still Grotto",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-caves-of-still-grotto.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-caves-of-still-grotto-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/04/10/the-caves-of-still-grotto/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 94.34,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3774,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/04/return-to-still-grotto-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Pilgrim’s Mug",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-pilgrim-s-mug.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-pilgrim-s-mug-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/04/08/the-pilgrims-mug/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 89.29,
+  "data": {
+   "sirka": 2143,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/04/the-pilgrims-mug-nogrid-1.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Ziggurat of Shadows – top view and upper levels",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-ziggurat-of-shadows-top-view-and-upper-levels.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-ziggurat-of-shadows-top-view-and-upper-levels-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/03/13/the-ziggurat-of-shadows-top-view-and-upper-levels/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 3333,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/03/ziggurat-of-shadows-1-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Sewer Connector (2026 B)",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/sewer-connector-2026-b.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/sewer-connector-2026-b-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/03/09/sewer-connector-2026-b/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 78.12,
+  "data": {
+   "sirka": 1875,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/03/sewer-connections-2026-b-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Sparrow’s Tower",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/sparrow-s-tower.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/sparrow-s-tower-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/02/11/sparrows-tower/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 3750,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/02/sparrows-tower-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Domur’s Refuge",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/domur-s-refuge.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/domur-s-refuge-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/02/09/domurs-refuge/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 156.25,
+  "data": {
+   "sirka": 5000,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/02/domurs-refuge-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Flying Swine – A Fine Drinking Establishment",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-flying-swine-a-fine-drinking-establishment.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-flying-swine-a-fine-drinking-establishment-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/02/06/the-flying-swine-a-fine-drinking-establishment/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 192.31,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3462,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/02/the-flying-swine-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Sewer Connectors (2026 A)",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/sewer-connectors-2026-a.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/sewer-connectors-2026-a-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/02/04/sewer-connectors-2026-a/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 156.25,
+  "data": {
+   "sirka": 3750,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/02/sewer-connections-2026-a-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Valgrena’s Vault",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/valgrena-s-vault.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/valgrena-s-vault-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2026/01/09/valgrenas-vault/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 156.25,
+  "data": {
+   "sirka": 5000,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2026/01/walgrenas-vault-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Fallen Temple of Sekhmet",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/fallen-temple-of-sekhmet.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/fallen-temple-of-sekhmet-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/12/12/fallen-temple-of-sekhmet/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 3333,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/12/fallen-temple-of-sekhmet-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Blackglass Vein – North",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/blackglass-vein-north.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/blackglass-vein-north-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/12/08/blackglass-vein-north/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 104.17,
+  "data": {
+   "sirka": 1667,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/12/blackglass-vein-north-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Blackglass Vein – South",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/blackglass-vein-south.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/blackglass-vein-south-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/12/10/blackglass-vein-south/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 104.17,
+  "data": {
+   "sirka": 1667,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/12/blackglass-vein-south-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Font of Violet Flames",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-font-of-violet-flames.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-font-of-violet-flames-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/11/14/the-font-of-violet-flames/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 113.64,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3864,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/11/font-of-violet-flames-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Spiral Sink – Map Set 1",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-spiral-sink-map-set-1.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-spiral-sink-map-set-1-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/11/11/the-spiral-sink-map-set-1/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 5000,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/11/spiral-sink-1-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Warped Crucible",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-warped-crucible.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-warped-crucible-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/10/15/the-warped-crucible/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 3333,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/10/warped-crucible-no-notes-no-grid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Hollow Spire",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-hollow-spire.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-hollow-spire-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/10/08/the-hollow-spire/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 5000,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/10/hollow-spire-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Tideworn Grotto",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/tideworn-grotto.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/tideworn-grotto-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/09/10/tideworn-grotto/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 156.25,
+  "data": {
+   "sirka": 5000,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/09/tideworn-grotto-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Index Card Dungeon II – Map 15 – Pool of Drifting Lights",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/index-card-dungeon-ii-map-15-pool-of-drifting-lights.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/index-card-dungeon-ii-map-15-pool-of-drifting-lights-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/09/08/index-card-dungeon-ii-map-15-pool-of-drifting-lights/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 166.67,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/09/index-card-dungeon-ii-map-15-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Index Card Dungeon II – Map 14 – Cave of the Candleman",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/index-card-dungeon-ii-map-14-cave-of-the-candleman.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/index-card-dungeon-ii-map-14-cave-of-the-candleman-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/09/05/index-card-dungeon-ii-map-14-cave-of-the-candleman/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 166.67,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/09/index-card-dungeon-ii-map-14-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The DreadWarren",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-dreadwarren.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-dreadwarren-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/08/13/the-dreadwarren/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 208.33,
+  "data": {
+   "sirka": 5000,
+   "vyska": 4167,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/08/the-dreadwarren-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Hexatomb",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/hexatomb.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/hexatomb-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/07/16/hexatomb/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 147.06,
+  "data": {
+   "sirka": 3235,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/07/hexatomb-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Shrine on the Mosswater",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/shrine-on-the-mosswater.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/shrine-on-the-mosswater-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2025/06/20/shrine-on-the-mosswater/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 156.25,
+  "data": {
+   "sirka": 5000,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2025/06/shrine-on-the-mosswater-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Sleeping Goat Inn",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-sleeping-goat-inn.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-sleeping-goat-inn-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2024/02/07/the-sleeping-goat-inn/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 113.64,
+  "data": {
+   "sirka": 3864,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2024/01/sleeping-goat-inn-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Lame Barghest Tavern",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-lame-barghest-tavern.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-lame-barghest-tavern-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2024/01/16/the-lame-barghest-tavern/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 125,
+  "data": {
+   "sirka": 3750,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2024/01/the-lame-barghest-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Random & Market Tavern",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/random-market-tavern.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/random-market-tavern-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2024/07/10/random-market-tavern/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 138.89,
+  "data": {
+   "sirka": 5000,
+   "vyska": 4306,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2024/07/building-7-random-market-tavern-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Frogsmead Inn & Tavern",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/frogsmead-inn-tavern.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/frogsmead-inn-tavern-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2022/04/14/frogsmead-inn-tavern/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 89.29,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3036,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2022/04/frogsmead-final-nogrid.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Raven’s Rum & Roosts – Tavern & Inn",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-raven-s-rum-roosts-tavern-inn.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-raven-s-rum-roosts-tavern-inn-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2020/08/10/the-ravens-rum-roosts-tavern-inn/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 161.29,
+  "data": {
+   "sirka": 3387,
+   "vyska": 5000,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2020/08/the-ravens-rum-and-roosts-gridless.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "The Village of Winten Ford",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-village-of-winten-ford.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/the-village-of-winten-ford-nahled.webp",
+  "zdroj": "https://dysonlogos.blog/2022/06/13/the-village-of-winten-ford/",
+  "autor": "Dyson Logos",
+  "licence": "Dyson Logos – volná licence pro osobní i komerční použití, uveď „Cartography by Dyson Logos“",
+  "stitky": [
+   "dungeon",
+   "černobílá",
+   "bez mřížky"
+  ],
+  "mrizka": 113.64,
+  "data": {
+   "sirka": 5000,
+   "vyska": 3864,
+   "puvodniUrl": "https://dysonlogos.blog/wp-content/uploads/2022/06/winten-ford-village.png"
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Cavern Battlemap",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/cavern-battlemap.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/cavern-battlemap-nahled.webp",
+  "zdroj": "https://opengameart.org/content/cavern-battlemap",
+  "autor": "Ferrin",
+  "licence": "CC0 (volné dílo)",
+  "stitky": [
+   "jeskyně",
+   "barevná",
+   "s mřížkou"
+  ],
+  "mrizka": null,
+  "data": {
+   "sirka": 2000,
+   "vyska": 2000,
+   "puvodniUrl": "https://opengameart.org/sites/default/files/cavern.png"
+  }
+ }
+]

@@ -1,9 +1,9 @@
-import { chyba, json, nacistStul, overitPin, parametr, smazatSoubor, sql, zvysitVerzi } from './_lib.js';
+import { chyba, json, nacistStul, nahledYoutube, overitPin, parametr, smazatSoubor, sql, youtubeId, zvysitVerzi } from './_lib.js';
 import type { Stav } from '../src/types.js';
 
 const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba']);
 const KLICE_STAVU = new Set<keyof Stav>([
-  'scena', 'prizpusobeni', 'kenBurns', 'prezentace', 'atmosfera', 'intenzita', 'tma', 'nadech', 'text', 'hudba',
+  'rezim', 'mapa', 'scena', 'prizpusobeni', 'kenBurns', 'prezentace', 'atmosfera', 'intenzita', 'tma', 'nadech', 'text', 'hudba',
   'hlasitostEfektu', 'info',
 ]);
 
@@ -60,6 +60,19 @@ export async function POST(req: Request) {
     return json({ id: Number(rows[0].id) });
   }
 
+  if (akce === 'video') {
+    const yt = youtubeId(String(telo.url || ''));
+    if (!yt) return chyba('Nerozpoznaný odkaz na YouTube');
+    const nazev = String(telo.nazev || '').trim().slice(0, 200) || 'Animovaná scéna';
+    const rows = (await db`
+      INSERT INTO sceny (stul_id, klic, url, nazev, poradi, typ, youtube_id, sirka, vyska)
+      VALUES (${id}, '', ${nahledYoutube(yt)}, ${nazev}, (SELECT coalesce(max(poradi), -1) + 1 FROM sceny WHERE stul_id = ${id}),
+        'youtube', ${yt}, 1920, 1080)
+      RETURNING id`) as { id: number }[];
+    await zvysitVerzi(id);
+    return json({ id: Number(rows[0].id) });
+  }
+
   if (akce === 'prejmenovat') {
     const nazev = String(telo.nazev || '').trim().slice(0, 120);
     if (!nazev) return chyba('Prázdný název');
@@ -87,19 +100,22 @@ export async function POST(req: Request) {
   return chyba('Neznámá akce');
 }
 
-/** Smazání scény (?scena=) nebo zvuku (?zvuk=). */
+/** Smazání scény (?scena=), zvuku (?zvuk=) nebo žetonu z palety (?zeton=). */
 export async function DELETE(req: Request) {
   const zamitnuto = overitPin(req);
   if (zamitnuto) return zamitnuto;
   const id = parametr(req, 'id');
   const scena = parametr(req, 'scena');
   const zvuk = parametr(req, 'zvuk');
-  if (!id || (!scena && !zvuk)) return chyba('Chybí parametry');
+  const zeton = parametr(req, 'zeton');
+  if (!id || (!scena && !zvuk && !zeton)) return chyba('Chybí parametry');
   const db = sql();
   const rows = (scena
     ? await db`DELETE FROM sceny WHERE id = ${Number(scena)} AND stul_id = ${id} RETURNING klic`
-    : await db`DELETE FROM zvuky WHERE id = ${Number(zvuk)} AND stul_id = ${id} RETURNING klic`) as { klic: string }[];
-  if (rows[0]) await smazatSoubor(rows[0].klic);
+    : zvuk
+      ? await db`DELETE FROM zvuky WHERE id = ${Number(zvuk)} AND stul_id = ${id} RETURNING klic`
+      : await db`DELETE FROM zetony WHERE id = ${Number(zeton)} AND stul_id = ${id} RETURNING klic`) as { klic: string | null }[];
+  if (rows[0]?.klic) await smazatSoubor(rows[0].klic);
   await zvysitVerzi(id);
   return json({ ok: true });
 }

@@ -11,6 +11,8 @@ import Scena from '../tv/Scena';
 import Idle from '../tv/Idle';
 import TextPrekryv from '../tv/Text';
 import Start from '../tv/Start';
+import MapaTv from '../tv/MapaTv';
+import VideoScena from '../tv/VideoScena';
 
 const rnd = Math.random;
 
@@ -118,10 +120,30 @@ export default function Tv({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stav.prezentace.zapnuto, stav.prezentace.interval, scenyKlic, stav.scena]);
 
-  const url = useMemo(() => {
-    if (lokalniScena == null) return null;
-    return sceny.find((s) => s.id === lokalniScena)?.url ?? null;
-  }, [lokalniScena, sceny]);
+  const aktualniScena = useMemo(
+    () => (lokalniScena == null ? null : sceny.find((s) => s.id === lokalniScena) ?? null),
+    [lokalniScena, sceny],
+  );
+  const jeVideo = aktualniScena?.typ === 'youtube' && Boolean(aktualniScena.youtubeId);
+  const url = aktualniScena && !jeVideo ? aktualniScena.url : null;
+  const videoId = jeVideo ? aktualniScena!.youtubeId : null;
+  const videoNahled = jeVideo ? aktualniScena!.url : null;
+
+  /* ------------------------------------------------------------ mapa */
+  const aktivniMapa = stav.rezim === 'mapa' && stul?.aktivniMapa ? stul.aktivniMapa : null;
+  const mapaViditelna = Boolean(aktivniMapa);
+  const [mapaPripojena, setMapaPripojena] = useState(false);
+  const posledniMapa = useRef(aktivniMapa);
+  if (aktivniMapa) posledniMapa.current = aktivniMapa;
+  useEffect(() => {
+    if (mapaViditelna) {
+      setMapaPripojena(true);
+      return;
+    }
+    // po prolnutí mapu odpoj (uvolní plátno i případné video)
+    const t = setTimeout(() => setMapaPripojena(false), 1400);
+    return () => clearTimeout(t);
+  }, [mapaViditelna]);
 
   /* ------------------------------------------------------------ efekty (částice) */
   useEffect(() => {
@@ -425,8 +447,12 @@ export default function Tv({ id }: { id: string }) {
   return (
     <div className="tv" ref={rootRef}>
       <div className="tv-svet" ref={svetRef}>
-        <Idle nazev={stul?.nazev ?? ''} skryty={maScenu} />
+        <Idle nazev={stul?.nazev ?? ''} skryty={maScenu || jeVideo || mapaViditelna} />
         <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns} onMa={setMaScenu} />
+        <VideoScena youtubeId={videoId} nahled={videoNahled} />
+        <div className={`tv-mapa ${mapaViditelna ? 'viditelna' : ''}`}>
+          {(mapaPripojena || mapaViditelna) && <MapaTv mapa={aktivniMapa ?? posledniMapa.current} />}
+        </div>
         <div className={`tv-nadech a ${barvaNadechu}`} style={{ opacity: nadechAktivni ? 1 : 0 }} />
         <div className={`tv-nadech b ${barvaNadechu}`} style={{ opacity: nadechAktivni ? 1 : 0 }} />
         <div className="tv-tma" style={{ opacity: tma }} />

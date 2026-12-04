@@ -1,4 +1,5 @@
-import { chyba, json, nahodneId, overitPin, parametr, sql, ulozitSoubor, verejnaUrl, zvysitVerzi } from './_lib.js';
+import { chyba, json, nacistMapu, nahodneId, overitPin, parametr, sql, ulozitSoubor, verejnaUrl, zvysitVerzi } from './_lib.js';
+import { vychoziMrizka } from '../src/types.js';
 
 const MAX = 4_300_000; // Vercel pustí tělo požadavku do 4,5 MB
 
@@ -6,6 +7,7 @@ const PRIPONY: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
+  'image/svg+xml': 'svg',
   'audio/mpeg': 'mp3',
   'audio/mp3': 'mp3',
   'audio/mp4': 'm4a',
@@ -16,17 +18,20 @@ const PRIPONY: Record<string, string> = {
   'audio/ogg': 'ogg',
 };
 
-/** POST /api/upload?id=STUL&druh=scena|zvuk&nazev=…&sirka=&vyska= ; tělo = surová data souboru. */
+/**
+ * POST /api/upload?id=STUL&druh=scena|zvuk|mapa|zeton&nazev=…&sirka=&vyska=[&kategorie=] ; tělo = surová data souboru.
+ * mapa: vytvoří novou mapu s tímto obrázkem jako podkladem; zeton: uloží žeton do palety dobrodružství.
+ */
 export async function POST(req: Request) {
   const zamitnuto = overitPin(req);
   if (zamitnuto) return zamitnuto;
   const id = parametr(req, 'id');
   const druh = parametr(req, 'druh');
-  if (!id || (druh !== 'scena' && druh !== 'zvuk')) return chyba('Chybí parametry');
+  if (!id || !druh || !['scena', 'zvuk', 'mapa', 'zeton'].includes(druh)) return chyba('Chybí parametry');
   const typ = (req.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   const pripona = PRIPONY[typ];
   if (!pripona) return chyba(`Nepodporovaný typ souboru: ${typ || 'neznámý'}`);
-  if (druh === 'scena' && !typ.startsWith('image/')) return chyba('Scéna musí být obrázek');
+  if (druh !== 'zvuk' && !typ.startsWith('image/')) return chyba('Musí to být obrázek');
   if (druh === 'zvuk' && !typ.startsWith('audio/')) return chyba('Zvuk musí být zvukový soubor');
 
   const data = await req.arrayBuffer();
@@ -43,7 +48,23 @@ export async function POST(req: Request) {
   const nazev = (parametr(req, 'nazev') || '').slice(0, 200);
 
   let radek: unknown;
-  if (druh === 'scena') {
+  if (druh === 'mapa') {
+    const sirka = Number(parametr(req, 'sirka')) || 2000;
+    const vyska = Number(parametr(req, 'vyska')) || 2000;
+    const podklad = { typ: 'obrazek', url, klic, sirka, vyska };
+    const rows = (await db`
+      INSERT INTO mapy (stul_id, nazev, podklad, mrizka)
+      VALUES (${id}, ${nazev || 'Mapa'}, ${JSON.stringify(podklad)}::jsonb, ${JSON.stringify(vychoziMrizka)}::jsonb)
+      RETURNING id`) as { id: number }[];
+    radek = await nacistMapu(Number(rows[0].id));
+  } else if (druh === 'zeton') {
+    const k = parametr(req, 'kategorie');
+    const kategorie = k && ['hrac', 'nepritel', 'npc', 'objekt'].includes(k) ? k : 'nepritel';
+    const rows = await db`
+      INSERT INTO zetony (stul_id, nazev, url, klic, kategorie) VALUES (${id}, ${nazev || 'Žeton'}, ${url}, ${klic}, ${kategorie})
+      RETURNING id, nazev, url, kategorie`;
+    radek = { ...rows[0], id: Number(rows[0].id) };
+  } else if (druh === 'scena') {
     const sirka = Number(parametr(req, 'sirka')) || null;
     const vyska = Number(parametr(req, 'vyska')) || null;
     const rows = await db`
