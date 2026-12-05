@@ -5,7 +5,7 @@ import { VideoPozadi } from '../mapa/videoPozadi';
  * Animovaná scéna: ztlumené video z YouTube přes celou obrazovku (cover) ve smyčce.
  * Dokud se video nerozjede, je vidět náhled. Přehrávač se po skrytí zruší, ať nežere výkon.
  */
-export default function VideoScena({ youtubeId, nahled }: { youtubeId: string | null; nahled: string | null }) {
+export default function VideoScena({ youtubeId, nahled, doba = 1200 }: { youtubeId: string | null; nahled: string | null; doba?: number }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const vpRef = useRef<VideoPozadi | null>(null);
   const [hraje, setHraje] = useState(false);
@@ -20,8 +20,9 @@ export default function VideoScena({ youtubeId, nahled }: { youtubeId: string | 
       return;
     }
     // po prolnutí zruš přehrávač
-    const t = setTimeout(() => setAktivni(false), 1400);
+    const t = setTimeout(() => setAktivni(false), doba + 250);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [youtubeId, nahled]);
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export default function VideoScena({ youtubeId, nahled }: { youtubeId: string | 
   }, [youtubeId, aktivni]);
 
   return (
-    <div className={`tv-video ${youtubeId ? 'viditelne' : ''}`} aria-hidden>
+    <div className={`tv-video ${youtubeId ? 'viditelne' : aktivni ? 'zhasina' : ''}`} aria-hidden>
       {aktivni && (
         <>
           <div className="tv-video-host" ref={hostRef} />

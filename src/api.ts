@@ -3,6 +3,7 @@ import type {
   StulPrehled, Udalost, Scena, Ucastnik, ZaznamDeniku, Zeton, Zvuk, Npc, Cutscena, Statistiky, Zahada, SadaNepratel, Nastenka,
   KouzloPrehled, Kouzlo, Zapisek, ZpravaHraci, HracVerejny,
 } from './types';
+import type { SpravaPrehled, SpravaDobrodruzstvi, ZpravaZpetneVazby, TypZpetneVazby, ZalohaDobrodruzstvi } from './types';
 import { dalsiSeq, noveKid, poslat, stulZAdresy } from './hdmi/kanal';
 import type { ZmenaMapyKanal } from './hdmi/kanal';
 
@@ -567,3 +568,64 @@ export function velikostText(b: number) {
   if (b < 1024 * 1024 * 1024) return `${(b / 1048576).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} MB`;
   return `${(b / 1073741824).toLocaleString('cs-CZ', { maximumFractionDigits: 2 })} GB`;
 }
+
+/* ---------------------------------------------------------------- správa aplikace (jen správce) */
+export const apiSprava = {
+  prehled: (o: { q?: string; filtr?: string; razeni?: string; strana?: number; naStranu?: number } = {}) => {
+    const p = new URLSearchParams({ akce: 'spravaPrehled' });
+    for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== '') p.set(k, String(v));
+    return volat<SpravaPrehled>(`/api/ucet?${p}`);
+  },
+  dobrodruzstvi: (ucet: string) => volat<SpravaDobrodruzstvi[]>(`/api/ucet?akce=spravaStul&ucet=${encodeURIComponent(ucet)}`),
+  upravitUcet: (ucet: string, zmena: { limitBajtu?: number; blokovan?: boolean; overeniZnovu?: boolean; smazat?: boolean; potvrzeni?: string }) =>
+    postUcet<{ ok: true; zprava?: string; smazanoDobrodruzstvi?: number }>('spravaUcet', { ucet, ...zmena }),
+  prepocitatVse: () => postUcet<{ ok: true; uctu: number }>('spravaPrepocitat'),
+  zpetnaVazba: (jenNevyrizene = false) => volat<ZpravaZpetneVazby[]>(`/api/ucet?akce=spravaZpetnaVazba${jenNevyrizene ? '&nevyrizene=1' : ''}`),
+  vyriditZpravu: (id: number, vyrizeno: boolean) => postUcet<{ ok: true }>('spravaZpetnaVazba', { id, vyrizeno }),
+  smazatZpravu: (id: number) => postUcet<{ ok: true }>('spravaZpetnaVazba', { id, smazat: true }),
+};
+
+/* ---------------------------------------------------------------- zpětná vazba (i bez přihlášení) */
+export function poslatZpetnouVazbu(z: { typ: TypZpetneVazby; text: string; kontakt?: string; web?: string; kontext: Record<string, string> }) {
+  return postUcet<{ ok: true; odeslano?: boolean }>('zpetnaVazba', z);
+}
+
+/* ---------------------------------------------------------------- zálohy dobrodružství v úložišti */
+export const apiZalohy = {
+  seznam: (stul: string) => volat<ZalohaDobrodruzstvi[]>(`/api/export?akce=zalohy&id=${encodeURIComponent(stul)}`),
+  zalohovat: (stul: string, popis?: string) =>
+    volat<{ ok: true; id: number; velikost: number; zalohy: ZalohaDobrodruzstvi[] }>(`/api/export?akce=zalohovat&id=${encodeURIComponent(stul)}`, { method: 'POST', body: JSON.stringify({ popis: popis ?? '' }) }),
+  /** Líná automatická záloha (např. při otevření ovladače) – zálohuje, jen když je poslední starší než 24 h a něco se změnilo. */
+  pojistka: (stul: string) => volat<{ ok: true; zalohovano: boolean }>(`/api/export?akce=pojistka&id=${encodeURIComponent(stul)}`, { method: 'POST', body: '{}' }),
+  obnovit: (stul: string, zaloha: number) =>
+    volat<{ id: string; kampan?: string | null; kampanNazev?: string | null }>(`/api/export?akce=obnovit&id=${encodeURIComponent(stul)}&zaloha=${zaloha}`, { method: 'POST', body: '{}' }),
+  smazat: (stul: string, zaloha: number) => volat<{ ok: true }>(`/api/export?id=${encodeURIComponent(stul)}&zaloha=${zaloha}`, { method: 'DELETE' }),
+  /** Stáhne uloženou zálohu jako soubor (přes fetch kvůli PINu u původních dobrodružství). */
+  async stahnout(stul: string, zaloha: number) {
+    const headers = new Headers();
+    const pin = nacistPin();
+    if (pin) headers.set('x-pin', pin);
+    const res = await fetch(`/api/export?akce=stahnout&id=${encodeURIComponent(stul)}&zaloha=${zaloha}`, { headers, cache: 'no-store', credentials: 'same-origin' });
+    if (!res.ok) throw chybaZOdpovedi(await res.json().catch(() => ({})), res.status);
+    const nazev = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'zaloha.json';
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nazev;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  },
+};
+
+/** Ukázkové dobrodružství (hotové z knihovny): POST /api/stoly?akce=ukazka. Když už existuje, vrací 409. */
+export const apiUkazka = {
+  vytvorit: () => volat<{ id: string; nazev: string }>('/api/stoly?akce=ukazka', { method: 'POST', body: JSON.stringify({}) }),
+};
+
+/** Zkoušení bez registrace: POST /api/stoly?akce=host (host s ukázkou a cookie relace); GET /api/stoly?host → { host, konec }. */
+export const apiHost = {
+  vstoupit: () => volat<{ id: string; nazev?: string; host?: boolean; existuje?: boolean }>('/api/stoly?akce=host', { method: 'POST', body: JSON.stringify({}) }),
+  stav: () => volat<{ host: boolean; konec: string | null }>('/api/stoly?host'),
+};

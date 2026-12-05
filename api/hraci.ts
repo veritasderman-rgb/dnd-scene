@@ -145,6 +145,9 @@ export async function POST(req: Request) {
   const db = sql();
 
   if (akce === 'pozvat') {
+    // účet hosta (zkoušení bez registrace) nesmí rozesílat e-maily
+    const vl = (await db`SELECT u.host FROM stoly s JOIN ucty u ON u.id = s.vlastnik WHERE s.id = ${stul}`) as { host: boolean }[];
+    if (vl[0]?.host) return chyba('Pozvánky e-mailem jsou dostupné po registraci. Odkaz hráči můžeš zkopírovat nebo ukázat jako QR kód.', 403);
     const klicApi = process.env.RESEND_API_KEY;
     if (!klicApi) return chyba('Odesílání e-mailů není nastavené (chybí RESEND_API_KEY ve Vercelu)', 503);
     const ids = Array.isArray(telo.ids) ? (telo.ids as unknown[]).map(Number) : null;

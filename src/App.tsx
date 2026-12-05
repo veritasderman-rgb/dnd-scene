@@ -15,12 +15,13 @@ const Kampan = lazy(() => import('./pages/Kampan'));
 const Boj = lazy(() => import('./pages/Boj'));
 const Ucet = lazy(() => import('./pages/Ucet'));
 const Zasady = lazy(() => import('./pages/Zasady'));
+const Sprava = lazy(() => import('./pages/Sprava'));
 
 function Nacitani() {
   return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--zlato)', fontSize: 28 }}>✦</div>;
 }
 
-/** Jednoduchý router podle cesty: /, /navod, /tv/:id, /ovladac/:id, /mapa/:id[/:mapaId], /knihovna/:id, /bestiar/:id, /hrac/:id?k=…, /generator/:id, /nastenka/:id, /kampan/:id, /boj/:id, /ucet, /zasady */
+/** Jednoduchý router podle cesty: /, /navod, /tv/:id, /ovladac/:id, /mapa/:id[/:mapaId], /knihovna/:id, /bestiar/:id, /hrac/:id?k=…, /generator/:id, /nastenka/:id, /kampan/:id, /boj/:id, /ucet, /zasady, /sprava */
 export default function App() {
   const casti = location.pathname.split('/').filter(Boolean);
   let stranka: React.ReactNode = null;
@@ -37,6 +38,7 @@ export default function App() {
   else if (casti[0] === 'boj' && casti[1]) stranka = <Boj id={casti[1]} />;
   else if (casti[0] === 'ucet') stranka = <Ucet />;
   else if (casti[0] === 'zasady') stranka = <Zasady />;
+  else if (casti[0] === 'sprava') stranka = <Sprava />;
   if (!stranka) return <Domu />;
   return <Suspense fallback={<Nacitani />}>{stranka}</Suspense>;
 }

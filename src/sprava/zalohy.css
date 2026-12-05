@@ -1,0 +1,38 @@
+/* ===== zálohy dobrodružství (samostatná komponenta: /ucet, ovladač) ===== */
+.zal { display: grid; gap: 12px; font-family: var(--font-ui); color: var(--text); }
+.zal-hlava { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; }
+.zal-hlava p { margin: 0; color: var(--text-tlumeny); font-size: 14px; line-height: 1.5; }
+.zal-hlava .zal-tl { flex: none; }
+.zal-seznam { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.zal-seznam li {
+  display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: 10px 12px; border: 1px solid var(--linka); border-radius: 10px; background: var(--panel-2);
+}
+.zal-popis { min-width: 0; display: grid; gap: 2px; }
+.zal-popis b { font-size: 14px; font-weight: 500; }
+.zal-popis small { color: var(--text-tlumeny); font-size: 13px; }
+.zal-druh { display: inline-block; margin-left: 8px; font-size: 11.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--linka); color: var(--text-tlumeny); vertical-align: 1px; }
+.zal-druh.rucni { border-color: rgba(212,165,74,.6); color: var(--zlato-svetle); }
+.zal-akce { display: flex; gap: 6px; flex-wrap: wrap; }
+.zal-tl {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px;
+  border-radius: 12px; border: 1px solid var(--linka); background: var(--panel-2); color: var(--text);
+  font: 500 15px var(--font-ui); cursor: pointer; white-space: nowrap;
+}
+.zal-tl:hover:not(:disabled) { border-color: var(--zlato); }
+.zal-tl:disabled { opacity: .55; cursor: default; }
+.zal-tl.zlate { background: linear-gradient(180deg, #e0b35a, #b88a31); color: #1a1209; border-color: #b88a31; font-weight: 600; }
+.zal-tl.maly { min-height: 36px; padding: 0 11px; font-size: 13.5px; background: var(--panel); }
+.zal-tl.nebezpecne { color: #f2a59e; border-color: rgba(184,50,42,.5); }
+.zal-prazdne { margin: 0; color: var(--text-tlumeny); font-size: 14px; }
+.zal-info, .zal-chyba { margin: 0; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
+.zal-info { background: rgba(212,165,74,.1); border: 1px solid rgba(212,165,74,.4); }
+.zal-info a { color: var(--zlato-svetle); }
+.zal-chyba { color: #f2a59e; background: rgba(184,50,42,.15); border: 1px solid rgba(184,50,42,.5); }
+@media (max-width: 560px) {
+  .zal-hlava { flex-direction: column; }
+  .zal-hlava .zal-tl { width: 100%; }
+  .zal-akce { width: 100%; }
+  .zal-akce .zal-tl { flex: 1; }
+}
+.zal-vse { justify-self: start; }

@@ -3,15 +3,16 @@ import { api } from '../api';
 import { haptika, Posuvnik, Prepinac, Sekce } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import Ambience from './Ambience';
+import { hudbaBezTv } from './ZvukCil';
 import KnihovnaVyber, { HUDBA_RYCHLE } from './KnihovnaVyber';
 
 const KLIC = 'dnd-scene-oblibene-playlisty';
-interface Oblibeny {
+export interface Oblibeny {
   nazev: string;
   url: string;
 }
 
-function nacist(): Oblibeny[] {
+export function nacistOblibenePlaylisty(): Oblibeny[] {
   try {
     const d = JSON.parse(localStorage.getItem(KLIC) || '[]');
     return Array.isArray(d) ? d.filter((x) => x && typeof x.url === 'string') : [];
@@ -24,7 +25,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
   const { id, stav } = c;
   const h = stav.hudba;
   const [url, setUrl] = useState(h.zdroj);
-  const [oblibene, setOblibene] = useState<Oblibeny[]>(nacist);
+  const [oblibene, setOblibene] = useState<Oblibeny[]>(nacistOblibenePlaylisty);
   const [nazevNovy, setNazevNovy] = useState('');
   const vstup = useRef<HTMLInputElement>(null);
   const [vyber, setVyber] = useState<null | { kat?: string }>(null);
@@ -43,6 +44,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
   };
 
   const nastavit = (zdroj: string, prehravat?: boolean) => {
+    if (prehravat) hudbaBezTv(c);
     c.zmenit({ hudba: { ...h, zdroj: zdroj.trim(), prehravat: prehravat ?? h.prehravat } });
   };
 
@@ -100,6 +102,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
           className={`hu-hrat ${h.prehravat ? 'hraje' : ''}`}
           onClick={() => {
             haptika(15);
+            if (!h.prehravat) hudbaBezTv(c);
             c.zmenit({ hudba: { ...h, prehravat: !h.prehravat } });
           }}
         >

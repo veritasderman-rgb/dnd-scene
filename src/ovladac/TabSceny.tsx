@@ -2,7 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { zmensitScenu } from '../obrazky';
 import type { Scena } from '../types';
-import { haptika, Prepinac, Sekce } from './Komponenty';
+import { haptika, Posuvnik, Prepinac, Sekce, Segment } from './Komponenty';
+import Tip from '../spolecne/Tip';
+import type { PrechodTyp } from '../types';
 import { bezDiakritiky } from './katalog';
 import type { Ctx } from './Komponenty';
 import UrlFormular from './UrlFormular';
@@ -10,7 +12,7 @@ import Presety from './Presety';
 import Handouty from './Handouty';
 import Cutsceny from './Cutsceny';
 
-function Dlazdice({
+export function Dlazdice({
   s,
   aktivni,
   onVyber,
@@ -23,7 +25,8 @@ function Dlazdice({
   s: Scena;
   aktivni: boolean;
   onVyber: () => void;
-  onMenu: () => void;
+  /** bez onMenu se tečky ⋯ a podržení nepoužijí (jednoduchý ovladač) */
+  onMenu?: () => void;
   /** režim řazení: místo výběru scény ukazuje šipky doleva/doprava */
   radit?: boolean;
   onPosun?: (smer: -1 | 1) => void;
@@ -38,7 +41,7 @@ function Dlazdice({
     casovac.current = setTimeout(() => {
       dlouhe.current = true;
       haptika(20);
-      onMenu();
+      onMenu?.();
     }, 550);
   };
   const zrusit = () => clearTimeout(casovac.current);
@@ -48,7 +51,7 @@ function Dlazdice({
         type="button"
         className="sc-dl-obr"
         disabled={radit}
-        onPointerDown={start}
+        onPointerDown={onMenu ? start : undefined}
         onPointerUp={zrusit}
         onPointerLeave={zrusit}
         onPointerCancel={zrusit}
@@ -75,14 +78,21 @@ function Dlazdice({
             ▶
           </button>
         </div>
-      ) : (
+      ) : onMenu ? (
         <button type="button" className="sc-dl-menu" aria-label={`Možnosti: ${s.nazev}`} onClick={onMenu}>
           ⋯
         </button>
-      )}
+      ) : null}
     </div>
   );
 }
+
+const PRECHODY: { klic: PrechodTyp; popisek: string }[] = [
+  { klic: 'prolnuti', popisek: 'Prolnutí' },
+  { klic: 'zatmivacka', popisek: 'Zatmívačka' },
+  { klic: 'stranka', popisek: 'Stránka' },
+  { klic: 'zadny', popisek: 'Žádný' },
+];
 
 export default function TabSceny({ c }: { c: Ctx }) {
   const { id, stul, stav } = c;
@@ -355,6 +365,26 @@ export default function TabSceny({ c }: { c: Ctx }) {
             </select>
           </label>
         </div>
+        <div className="ov-podnadpis ov-tipbox">
+          Přechod mezi scénami
+          <Tip nadpis="Přechod">
+            Jak se na TV změní obraz. Prolnutí obě scény plynule překryje, zatmívačka na chvíli zčerná a pak ukáže novou, stránka ji odkryje zleva jako otočený list, žádný přepne hned. Platí i při přepnutí mezi scénou a mapou. Hudba se při změně skladby prolíná sama.
+          </Tip>
+        </div>
+        <div className="pr-typy">
+          <Segment mrizka hodnoty={PRECHODY} vybrano={stav.prechod.typ} onVyber={(k) => c.zmenit({ prechod: { ...stav.prechod, typ: k } })} />
+        </div>
+        {stav.prechod.typ !== 'zadny' && (
+          <Posuvnik
+            popisek="Délka přechodu"
+            hodnota={stav.prechod.delka}
+            min={300}
+            max={3000}
+            krok={100}
+            format={(v) => `${(v / 1000).toFixed(1).replace('.', ',')} s`}
+            onZmena={(v) => c.zmenit({ prechod: { ...stav.prechod, delka: v } })}
+          />
+        )}
       </Sekce>
 
       <Handouty c={c} />

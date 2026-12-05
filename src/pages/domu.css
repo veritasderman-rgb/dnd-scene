@@ -195,3 +195,24 @@
 @media (max-width: 560px) {
   .dm-horni-vpravo:has(.dm-ucet-cip) > .dm-navod { display: none; }
 }
+
+/* ===== ukázkové dobrodružství ===== */
+.dm-start { display: grid; gap: 12px; margin: 0 0 12px; }
+.dm-start-karta { position: relative; display: grid; gap: 10px; align-content: start; padding: 16px; background: var(--panel-2); border: 1px solid var(--linka); border-radius: 14px; }
+.dm-start-karta h3 { margin: 0; font-family: var(--font-kniha); font-size: 24px; font-weight: 500; line-height: 1.15; color: var(--zlato-svetle); }
+.dm-start-karta p { margin: 0; color: var(--text-tlumeny); font-size: 15.5px; line-height: 1.5; }
+.dm-start-ukazka { border-color: var(--zlato); background: radial-gradient(520px 200px at 0 0, rgba(212,165,74,.16), transparent 70%), linear-gradient(180deg, #211a12, #17120d); box-shadow: 0 0 0 1px rgba(212,165,74,.2), 0 10px 30px rgba(0,0,0,.35); padding-top: 20px; }
+.dm-start-ukazka .dm-tl { min-height: 52px; font-size: 17px; }
+.dm-start-stitek { justify-self: start; padding: 3px 10px; border-radius: 999px; border: 1px solid #7a6034; background: rgba(212,165,74,.14); color: var(--zlato-svetle); font: 600 11px/1.4 var(--font-nadpis); letter-spacing: .14em; text-transform: uppercase; }
+.dm-start-karta .dm-novy { flex-direction: column; }
+@media (min-width: 640px) {
+  .dm-start { grid-template-columns: 1.2fr 1fr; }
+}
+.dm-ukazka-tl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #7a6034; border-radius: 12px; background: rgba(212,165,74,.1); color: var(--zlato-svetle); font: inherit; font-size: 15px; cursor: pointer; }
+.dm-ukazka-tl:hover { border-color: var(--zlato); background: rgba(212,165,74,.18); }
+.dm-ukazka-tl:disabled { opacity: .55; cursor: default; }
+.dm-cipy .dm-cip-ukazka { background: rgba(127,184,216,.12); border-color: rgba(127,184,216,.5); color: var(--led); font-weight: 600; letter-spacing: .04em; }
+.dm-ukazka-uvod .dm-kroky .dm-tl { margin-top: 10px; width: 100%; }
+.dm-ukazka-uvod .dm-kroky li > div { flex: 1; min-width: 0; }
+.dm-ukazka-uvod .dm-kroky li > div > span { display: block; }
+.dm-paticka { display: flex; justify-content: center; margin: 24px 0 0; }

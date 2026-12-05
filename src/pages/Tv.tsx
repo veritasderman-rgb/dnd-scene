@@ -330,15 +330,39 @@ export default function Tv({ id }: { id: string }) {
   const [mapaPripojena, setMapaPripojena] = useState(false);
   const posledniMapa = useRef(aktivniMapa);
   if (aktivniMapa) posledniMapa.current = aktivniMapa;
+
+  /* přechody: délka (300–3000 ms) a druh; „žádný“ = 0 */
+  const prechodTyp = stav.prechod.typ;
+  const prechodDoba = prechodTyp === 'zadny' ? 0 : Math.min(3000, Math.max(300, Number(stav.prechod.delka) || 800));
+  const prechodDobaRef = useRef(prechodDoba);
+  prechodDobaRef.current = prechodDoba;
+
   useEffect(() => {
     if (mapaViditelna) {
       setMapaPripojena(true);
       return;
     }
-    // po prolnutí mapu odpoj (uvolní plátno i případné video)
-    const t = setTimeout(() => setMapaPripojena(false), 1400);
+    // po skončení přechodu mapu odpoj (uvolní plátno i případné video)
+    const t = setTimeout(() => setMapaPripojena(false), prechodDobaRef.current + 250);
     return () => clearTimeout(t);
   }, [mapaViditelna]);
+
+  /* druh obsahu na obrazovce a jeho změna (pro snap scény po mapě/videu a černou clonu zatmívačky) */
+  const druh: 'mapa' | 'video' | 'scena' | 'nic' = mapaViditelna ? 'mapa' : jeVideo ? 'video' : aktualniScena ? 'scena' : 'nic';
+  const obsahKlic = mapaViditelna ? `m${aktivniMapa!.id}` : jeVideo ? `v${aktualniScena!.id}` : aktualniScena ? `s${aktualniScena.id}` : 'n';
+  const druhRef = useRef({ cur: druh, prev: druh, t: 0 });
+  if (druhRef.current.cur !== druh) druhRef.current = { cur: druh, prev: druhRef.current.cur, t: Date.now() };
+  const snapScena =
+    druh === 'scena' && (druhRef.current.prev === 'mapa' || druhRef.current.prev === 'video') && Date.now() - druhRef.current.t < prechodDoba + 500;
+  const [clona, setClona] = useState(0);
+  const posledniObsah = useRef(obsahKlic);
+  useEffect(() => {
+    const pred = posledniObsah.current;
+    posledniObsah.current = obsahKlic;
+    if (pred === obsahKlic || pred === 'n' || obsahKlic === 'n') return;
+    if (prechodTyp === 'zatmivacka') setClona((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [obsahKlic]);
 
   /* ------------------------------------------------------------ efekty (částice) */
   useEffect(() => {
@@ -741,7 +765,7 @@ export default function Tv({ id }: { id: string }) {
   // tep TV, ať ovladač ví, že obrazovka běží
   useEffect(() => {
     if (!spusteno) return;
-    const t = setInterval(() => nahlasitInfo({ tvAktivni: new Date().toISOString() }), 45000);
+    const t = setInterval(() => nahlasitInfo({ tvAktivni: new Date().toISOString() }), 8000);
     return () => clearInterval(t);
   }, [spusteno, nahlasitInfo]);
 
@@ -809,12 +833,17 @@ export default function Tv({ id }: { id: string }) {
   const handoutObj = stav.handout.id != null ? stul?.handouty?.find((x) => x.id === stav.handout.id) ?? null : null;
 
   return (
-    <div className={`tv ${cutAktivni ? 'cutscena' : ''} ${npcObj && stav.npc.viditelny && recViditelna ? 'npc-rec' : ''} ${npcObj && stav.npc.viditelny ? 'npc-viditelne' : ''}`} ref={rootRef}>
+    <div
+      className={`tv ${cutAktivni ? 'cutscena' : ''} ${npcObj && stav.npc.viditelny && recViditelna ? 'npc-rec' : ''} ${npcObj && stav.npc.viditelny ? 'npc-viditelne' : ''}`}
+      ref={rootRef}
+      data-prechod={prechodTyp}
+      style={{ ['--pr-d' as string]: `${prechodDoba}ms`, ['--pr-pol' as string]: `${Math.round(prechodDoba / 2)}ms` }}
+    >
       <div className="tv-svet" ref={svetRef}>
-        <Idle nazev={stul?.nazev ?? ''} skryty={maScenu || jeVideo || mapaViditelna} />
-        <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns} onMa={setMaScenu} />
-        <VideoScena youtubeId={videoId} nahled={videoNahled} />
-        <div className={`tv-mapa ${mapaViditelna ? 'viditelna' : ''}`}>
+        <Idle nazev={stul?.nazev ?? ''} skryty={maScenu || url != null || jeVideo || mapaViditelna} />
+        <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns} onMa={setMaScenu} typ={prechodTyp} doba={prechodDoba} snap={snapScena} drzet={jeVideo} />
+        <VideoScena youtubeId={videoId} nahled={videoNahled} doba={prechodDoba} />
+        <div className={`tv-mapa ${mapaViditelna ? 'viditelna' : mapaPripojena ? 'pripojena' : ''}`}>
           {(mapaPripojena || mapaViditelna) && (
             <MapaTv
               mapa={aktivniMapa ?? posledniMapa.current}
@@ -827,6 +856,7 @@ export default function Tv({ id }: { id: string }) {
             />
           )}
         </div>
+        {clona > 0 && <div className="tv-prechod-cerna" key={clona} />}
         <div className={`tv-nadech a ${barvaNadechuEf}`} style={{ opacity: nadechAktivni ? silaNadechu : 0 }} />
         <div className={`tv-nadech b ${barvaNadechuEf}`} style={{ opacity: nadechAktivni ? silaNadechu : 0 }} />
         <div className="tv-tma" style={{ opacity: tma }} />

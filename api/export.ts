@@ -1,4 +1,8 @@
-import { chyba, json, nacistMapu, nacistStul, nahodneId, overitPristup, overitPristupKampan, overitPuvod, parametr, sql, ucetZPozadavku } from './_lib.js';
+import { randomBytes } from 'node:crypto';
+import {
+  chyba, json, nacistMapu, nacistSoubor, nacistStul, nahodneId, overitPristupKampan, overitPuvod, parametr, pristupKeStulu, smazatSoubor, sql,
+  stejne, ucetZPozadavku, ulozitSoukromySoubor,
+} from './_lib.js';
 import type { Mapa, Stul } from '../src/types.js';
 
 interface Zaloha {
@@ -17,21 +21,17 @@ interface Zaloha {
   zapisky?: { autor: string; ucastnikId: number | null; text: string; vytvoreno: string }[];
 }
 
-/** GET /api/export?id=STUL — záloha celého dobrodružství jako JSON (soubory zůstávají v úložišti, záloha drží jejich URL). */
-export async function GET(req: Request) {
-  const id = parametr(req, 'id');
-  if (!id) return chyba('Chybí id');
-  const zamitnuto = await overitPristup(req, id);
-  if (zamitnuto) return zamitnuto;
+/** Sestaví zálohu celého dobrodružství (soubory zůstávají v úložišti, záloha drží jejich URL). */
+async function sestavitZalohu(id: string): Promise<{ zaloha: Zaloha; nazev: string; verze: number } | null> {
   const stul = await nacistStul(id);
-  if (!stul) return chyba('Dobrodružství neexistuje', 404);
+  if (!stul) return null;
   const mapy = await Promise.all(stul.mapy.map((m) => nacistMapu(m.id)));
-  const denik = await sql()`SELECT cas, typ, text, data FROM denik WHERE stul_id = ${id} ORDER BY cas`;
   const db = sql();
+  const denik = await db`SELECT cas, typ, text, data FROM denik WHERE stul_id = ${id} ORDER BY cas`;
   const ucastnici = (await db`SELECT id, jmeno, postava, email, barva, portret, zeton, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${id} ORDER BY id`) as NonNullable<Zaloha['ucastnici']>;
   const nastenkaR = (await db`SELECT data FROM nastenky WHERE stul_id = ${id}`) as { data: { karty: unknown[]; nite: unknown[] } }[];
   const zapisky = (await db`SELECT autor, ucastnik_id AS "ucastnikId", text, vytvoreno FROM zapisky WHERE stul_id = ${id} ORDER BY vytvoreno`) as NonNullable<Zaloha['zapisky']>;
-  const { aktivniMapa: _a, mapy: _m, verze: _v, hraci: _h, kampan, ...zbytek } = stul;
+  const { aktivniMapa: _a, mapy: _m, verze, hraci: _h, kampan, ...zbytek } = stul;
   const zaloha: Zaloha = {
     format: 'dnd-scene-zaloha',
     verze: 2,
@@ -46,27 +46,251 @@ export async function GET(req: Request) {
     stul: { ...zbytek, mapy: mapy.filter(Boolean).map((m) => { const { stulId: _s, ...r } = m!; return r; }) },
     denik: denik as Zaloha['denik'],
   };
-  const nazevSouboru = `${stul.nazev.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'dobrodruzstvi'}.json`;
-  return new Response(JSON.stringify(zaloha, null, 1), {
+  return { zaloha, nazev: stul.nazev, verze };
+}
+
+function nazevSouboru(nazev: string, pripona = '') {
+  return `${nazev.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'dobrodruzstvi'}${pripona}.json`;
+}
+
+function souborJson(text: string | ArrayBuffer, nazev: string) {
+  return new Response(text, {
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'content-disposition': `attachment; filename="${nazevSouboru}"`,
+      'content-disposition': `attachment; filename="${nazev}"`,
       'cache-control': 'no-store',
     },
   });
 }
 
+/* ================================================================== zálohy v úložišti */
+
+const MAX_RUCNICH = 20;
+const DENNICH = 7;
+const TYDENNICH = 4;
+const DEN_MS = 24 * 3600 * 1000;
+
+interface RadekZalohy { id: number; vytvoreno: string; druh: 'auto' | 'rucni'; velikost: number; klic: string; verze_stolu: number; popis: string }
+
+/** Uloží zálohu dobrodružství do úložiště (klíč s 32 náhodnými bajty – bucket je veřejně čitelný, klíč se nikdy neposílá ven). */
+async function vytvoritZalohu(stulId: string, druh: 'auto' | 'rucni', popis = ''): Promise<{ id: number; velikost: number } | null> {
+  const z = await sestavitZalohu(stulId);
+  if (!z) return null;
+  const text = JSON.stringify(z.zaloha);
+  const cas = new Date().toISOString().replace(/[:.]/g, '-');
+  const klic = `zalohy/${stulId}/${cas}-${randomBytes(32).toString('hex')}.json`;
+  await ulozitSoukromySoubor(klic, text, 'application/json; charset=utf-8');
+  const velikost = Buffer.byteLength(text);
+  const r = (await sql()`INSERT INTO zalohy (stul_id, druh, velikost, klic, verze_stolu, popis)
+    VALUES (${stulId}, ${druh}, ${velikost}, ${klic}, ${z.verze}, ${popis.slice(0, 200)}) RETURNING id`) as { id: number }[];
+  await procistit(stulId);
+  return { id: Number(r[0].id), velikost };
+}
+
+/** ISO týden (rok-týden) pro retenci týdenních záloh. */
+function tyden(d: Date) {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const den = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - den);
+  const zacatek = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return `${t.getUTCFullYear()}-${Math.ceil(((t.getTime() - zacatek.getTime()) / DEN_MS + 1) / 7)}`;
+}
+
 /**
- * POST /api/export — obnoví zálohu jako NOVÉ dobrodružství (odkazy na soubory se převezmou, nic se nekopíruje).
- * Id scén a map se přečíslují; stav se přemapuje na nová id.
+ * Retence: ruční – posledních 20; automatické – nejnovější záloha z každého z posledních 7 dní (se zálohou)
+ * a k tomu nejnovější záloha z každého ze 4 předchozích týdnů. Ostatní se smažou i se souborem.
+ */
+async function procistit(stulId: string) {
+  const db = sql();
+  const vse = (await db`SELECT id, vytvoreno, druh, klic FROM zalohy WHERE stul_id = ${stulId} ORDER BY vytvoreno DESC, id DESC`) as Pick<RadekZalohy, 'id' | 'vytvoreno' | 'druh' | 'klic'>[];
+  const smazat: typeof vse = [];
+  vse.filter((z) => z.druh === 'rucni').slice(MAX_RUCNICH).forEach((z) => smazat.push(z));
+  const dny = new Set<string>();
+  const tydnyDennich = new Set<string>();
+  const tydny = new Set<string>();
+  for (const z of vse.filter((x) => x.druh === 'auto')) {
+    const d = new Date(z.vytvoreno);
+    const den = d.toISOString().slice(0, 10);
+    const t = tyden(d);
+    if (dny.has(den)) { smazat.push(z); continue; }
+    if (dny.size < DENNICH) { dny.add(den); tydnyDennich.add(t); continue; }
+    if (tydnyDennich.has(t) || tydny.has(t)) { smazat.push(z); continue; }
+    if (tydny.size < TYDENNICH) { tydny.add(t); continue; }
+    smazat.push(z);
+  }
+  if (!smazat.length) return 0;
+  const ids = smazat.map((z) => Number(z.id));
+  await db`DELETE FROM zalohy WHERE id = ANY(${ids}::bigint[])`;
+  await Promise.all(smazat.map((z) => smazatSoubor(z.klic)));
+  return smazat.length;
+}
+/* ================================================================== GET */
+
+/**
+ * GET /api/export?id=STUL — stažení zálohy (JSON).
+ * GET /api/export?akce=zalohy&id=STUL — seznam uložených záloh (+ líná automatická záloha, když je poslední starší než 24 h).
+ * GET /api/export?akce=stahnout&id=STUL&zaloha=ID — stažení uložené zálohy.
+ * GET /api/export?akce=cron — denní automatické zálohy (Vercel Cron, hlavička Authorization: Bearer CRON_SECRET).
+ */
+export async function GET(req: Request) {
+  const akce = parametr(req, 'akce');
+  if (akce === 'cron') return cron(req);
+  const id = parametr(req, 'id');
+  if (!id) return chyba('Chybí id');
+  const p = await pristupKeStulu(req, id);
+  if (!p.ok) return p.odpoved;
+  if (akce === 'zalohy') {
+    await pojistka(id).catch(() => null);
+    return json(await seznamZaloh(id));
+  }
+  if (akce === 'stahnout') {
+    const r = await najitZalohu(id, parametr(req, 'zaloha'));
+    if (!r) return chyba('Záloha neexistuje', 404);
+    const nazev = (await sql()`SELECT nazev FROM stoly WHERE id = ${id}`) as { nazev: string }[];
+    const data = await nacistSoubor(r.klic);
+    return souborJson(data, nazevSouboru(nazev[0]?.nazev ?? '', `-${new Date(r.vytvoreno).toISOString().slice(0, 10)}`));
+  }
+  if (akce) return chyba('Neznámá akce');
+  const z = await sestavitZalohu(id);
+  if (!z) return chyba('Dobrodružství neexistuje', 404);
+  return souborJson(JSON.stringify(z.zaloha, null, 1), nazevSouboru(z.nazev));
+}
+
+async function seznamZaloh(stulId: string) {
+  const rows = (await sql()`SELECT id, vytvoreno, druh, velikost, verze_stolu, popis FROM zalohy WHERE stul_id = ${stulId} ORDER BY vytvoreno DESC, id DESC`) as Omit<RadekZalohy, 'klic'>[];
+  // klíč v úložišti se ven nikdy neposílá
+  return rows.map((r) => ({ id: Number(r.id), vytvoreno: r.vytvoreno, druh: r.druh, velikost: Number(r.velikost), verzeStolu: Number(r.verze_stolu), popis: r.popis }));
+}
+
+async function najitZalohu(stulId: string, zaloha: string | null) {
+  if (!zaloha || !/^\d{1,18}$/.test(zaloha)) return null;
+  const r = (await sql()`SELECT id, vytvoreno, druh, klic FROM zalohy WHERE id = ${zaloha} AND stul_id = ${stulId}`) as Pick<RadekZalohy, 'id' | 'vytvoreno' | 'druh' | 'klic'>[];
+  return r[0] ?? null;
+}
+
+/** Změnilo se dobrodružství od poslední automatické zálohy (a je starší než `stari` ms)? */
+async function potrebujeZalohu(stulId: string, stariMs: number) {
+  const r = (await sql()`
+    SELECT s.verze, s.upraveno, z.vytvoreno AS posledni, z.verze_stolu AS "verzeZalohy", coalesce(u.host, false) AS host
+    FROM stoly s LEFT JOIN ucty u ON u.id = s.vlastnik LEFT JOIN LATERAL (SELECT vytvoreno, verze_stolu FROM zalohy WHERE stul_id = s.id AND druh = 'auto' ORDER BY vytvoreno DESC LIMIT 1) z ON true
+    WHERE s.id = ${stulId}`) as { verze: number; upraveno: string | null; posledni: string | null; verzeZalohy: number | null; host: boolean }[];
+  const x = r[0];
+  if (!x || x.host) return false;
+  if (!x.posledni) return true;
+  if (Date.now() - new Date(x.posledni).getTime() < stariMs) return false;
+  return Number(x.verze) !== Number(x.verzeZalohy) || (x.upraveno != null && new Date(x.upraveno) > new Date(x.posledni));
+}
+
+/** Líná automatická záloha: poslední je starší než 24 h a dobrodružství se od ní změnilo (funguje i bez cronu). */
+async function pojistka(stulId: string) {
+  if (await potrebujeZalohu(stulId, DEN_MS)) return vytvoritZalohu(stulId, 'auto', 'Automatická záloha');
+  return null;
+}
+
+/**
+ * Vercel Cron: zálohuje dobrodružství změněná od jejich poslední automatické zálohy (nejdéle nezálohovaná první),
+ * po ~8 s skončí (zbytek dožene další běh). Bez CRON_SECRET odmítá.
+ * Volitelně ?jen=STUL (jen jedno dobrodružství) a ?max=N.
+ */
+async function cron(req: Request) {
+  const tajemstvi = process.env.CRON_SECRET;
+  const h = req.headers.get('authorization') || '';
+  if (!tajemstvi || !stejne(h, `Bearer ${tajemstvi}`)) return chyba('Neoprávněno', 401);
+  const zacatek = Date.now();
+  const jen = parametr(req, 'jen');
+  const max = Math.min(500, Math.max(1, Number(parametr(req, 'max')) || 200));
+  const kandidati = (await sql()`
+    SELECT s.id FROM stoly s
+    LEFT JOIN LATERAL (SELECT vytvoreno, verze_stolu FROM zalohy WHERE stul_id = s.id AND druh = 'auto' ORDER BY vytvoreno DESC LIMIT 1) z ON true
+    WHERE (${jen}::text IS NULL OR s.id = ${jen})
+      AND NOT EXISTS (SELECT 1 FROM ucty u WHERE u.id = s.vlastnik AND u.host)
+      AND (z.vytvoreno IS NULL OR s.verze <> z.verze_stolu OR s.upraveno > z.vytvoreno)
+    ORDER BY z.vytvoreno ASC NULLS FIRST, s.upraveno ASC
+    LIMIT ${max}`) as { id: string }[];
+  const hotovo: string[] = [];
+  const chyby: string[] = [];
+  for (const k of kandidati) {
+    if (Date.now() - zacatek > 8000) break;
+    try {
+      await vytvoritZalohu(k.id, 'auto', 'Automatická záloha');
+      hotovo.push(k.id);
+    } catch (e) {
+      chyby.push(`${k.id}: ${String(e).slice(0, 120)}`);
+    }
+  }
+  // úklid prošlých hostů (vyzkoušení bez registrace), pokud modul ukázky existuje
+  let hosteSmazano: unknown = null;
+  if (!jen) {
+    try {
+      const m = (await import('./_ukazka.js')) as { smazatProsleHosty?: (max: number) => Promise<unknown> };
+      if (typeof m.smazatProsleHosty === 'function') hosteSmazano = await m.smazatProsleHosty(50);
+    } catch (e) {
+      chyby.push(`hosté: ${String(e).slice(0, 120)}`);
+    }
+  }
+  return json({ ok: true, kandidatu: kandidati.length, zalohovano: hotovo.length, zbyva: kandidati.length - hotovo.length - chyby.length, chyby, hosteSmazano });
+}
+
+/* ================================================================== POST */
+
+/**
+ * POST /api/export — obnoví nahranou zálohu jako NOVÉ dobrodružství přihlášeného účtu.
+ * POST /api/export?akce=zalohovat&id=STUL — ruční záloha do úložiště (max. 20, nejstarší se mažou).
+ * POST /api/export?akce=pojistka&id=STUL — líná automatická záloha (při otevření ovladače).
+ * POST /api/export?akce=obnovit&id=STUL&zaloha=ID — obnoví uloženou zálohu jako nové dobrodružství (stejný účet a kampaň).
  */
 export async function POST(req: Request) {
+  const akce = parametr(req, 'akce');
+  if (akce) {
+    const id = parametr(req, 'id');
+    const p = await pristupKeStulu(req, id);
+    if (!p.ok) return p.odpoved;
+    const stulId = id!;
+    if (akce === 'zalohovat') {
+      const telo = (await req.json().catch(() => ({}))) as { popis?: unknown };
+      const r = await vytvoritZalohu(stulId, 'rucni', String(telo?.popis ?? '').trim() || 'Ruční záloha');
+      if (!r) return chyba('Dobrodružství neexistuje', 404);
+      return json({ ok: true, ...r, zalohy: await seznamZaloh(stulId) });
+    }
+    if (akce === 'pojistka') {
+      const r = await pojistka(stulId);
+      return json({ ok: true, zalohovano: Boolean(r) });
+    }
+    if (akce === 'obnovit') {
+      const r = await najitZalohu(stulId, parametr(req, 'zaloha'));
+      if (!r) return chyba('Záloha neexistuje', 404);
+      const z = JSON.parse(new TextDecoder().decode(await nacistSoubor(r.klic))) as Zaloha;
+      const puvodni = (await sql()`SELECT vlastnik, kampan_id AS "kampanId" FROM stoly WHERE id = ${stulId}`) as { vlastnik: string | null; kampanId: string | null }[];
+      // nové dobrodružství patří stejnému účtu jako původní (u původních bez vlastníka přihlášenému účtu, jinak zůstane bez vlastníka)
+      const vlastnik = puvodni[0]?.vlastnik ?? p.ucet?.id ?? null;
+      const kampanOk = async (kampanId: string) => kampanId === puvodni[0]?.kampanId || !(await overitPristupKampan(req, kampanId));
+      return obnovit(z, vlastnik, kampanOk, ' (obnoveno ze zálohy)');
+    }
+    return chyba('Neznámá akce');
+  }
   const puvod = overitPuvod(req);
   if (puvod) return puvod;
   // obnovené dobrodružství je nové → patří přihlášenému účtu
   const ucet = await ucetZPozadavku(req);
   if (!ucet) return json({ chyba: 'Pro obnovení zálohy se přihlaste', prihlaseni: true }, 401);
   const z = (await req.json().catch(() => null)) as Zaloha | null;
+  return obnovit(z, ucet.id, async (kampanId) => !(await overitPristupKampan(req, kampanId)));
+}
+
+/** DELETE /api/export?id=STUL&zaloha=ID — smaže uloženou zálohu i se souborem. */
+export async function DELETE(req: Request) {
+  const id = parametr(req, 'id');
+  const p = await pristupKeStulu(req, id);
+  if (!p.ok) return p.odpoved;
+  const r = await najitZalohu(id!, parametr(req, 'zaloha'));
+  if (!r) return chyba('Záloha neexistuje', 404);
+  await sql()`DELETE FROM zalohy WHERE id = ${r.id}`;
+  await smazatSoubor(r.klic);
+  return json({ ok: true });
+}
+
+/** Obnoví zálohu jako NOVÉ dobrodružství (odkazy na soubory se převezmou, nic se nekopíruje); id se přečíslují. */
+async function obnovit(z: Zaloha | null, vlastnik: string | null, kampanOk: (kampanId: string) => Promise<boolean>, pripona = ' (obnoveno)') {
   if (!z || z.format !== 'dnd-scene-zaloha' || !z.stul) return chyba('Neplatná záloha');
   const db = sql();
   const s = z.stul;
@@ -76,7 +300,7 @@ export async function POST(req: Request) {
   const nepritelMapa = new Map<number, number>();
   // kampaň: pokud existuje, obnovené dobrodružství se do ní vrátí (družinu nezakládáme znovu)
   // do kampaně jen tehdy, když k ní má účet přístup
-  const kampanR = z.kampan?.id && !(await overitPristupKampan(req, z.kampan.id)) ? ((await db`SELECT id, nazev FROM kampane WHERE id = ${z.kampan.id}`) as { id: string; nazev: string }[]) : [];
+  const kampanR = z.kampan?.id && (await kampanOk(z.kampan.id)) ? ((await db`SELECT id, nazev FROM kampane WHERE id = ${z.kampan.id}`) as { id: string; nazev: string }[]) : [];
   const kampan = kampanR[0] ?? null;
   const druzinaDb = kampan ? ((await db`SELECT id, jmeno, postava FROM ucastnici WHERE kampan_id = ${kampan.id} ORDER BY id`) as { id: number; jmeno: string; postava: string }[]) : [];
   const maDruzinu = druzinaDb.length > 0;
@@ -91,7 +315,7 @@ export async function POST(req: Request) {
       existujici.set(Number(u.id), shoda ? Number(shoda.id) : -1);
     }
   }
-  await db`INSERT INTO stoly (id, nazev, stav, kampan_id, vlastnik) VALUES (${id}, ${`${s.nazev} (obnoveno)`}, '{}'::jsonb, ${kampan ? kampan.id : null}, ${ucet.id})`;
+  await db`INSERT INTO stoly (id, nazev, stav, kampan_id, vlastnik) VALUES (${id}, ${`${s.nazev}${pripona}`.slice(0, 200)}, '{}'::jsonb, ${kampan ? kampan.id : null}, ${vlastnik})`;
   for (const sc of s.sceny ?? []) {
     const r = (await db`INSERT INTO sceny (stul_id, klic, url, nazev, poradi, typ, youtube_id, sirka, vyska)
       VALUES (${id}, '', ${sc.url}, ${sc.nazev}, ${sc.poradi}, ${sc.typ ?? 'obrazek'}, ${sc.youtubeId ?? null}, ${sc.sirka}, ${sc.vyska}) RETURNING id`) as { id: number }[];

@@ -3,6 +3,7 @@ import {
 } from './_lib.js';
 import { emailHtml, postaNastavena, poslatEmail, zakladUrl } from './_posta.js';
 import { vychoziStav } from '../src/types.js';
+import { hostNesmi, hostVstup, jeHost, konecHosta, MAX_STOLU_HOSTA, vytvoritUkazku } from './_ukazka.js';
 
 /**
  * GET /api/stoly — dobrodružství přihlášeného účtu (vlastní + kde je spoluvypravěčem). Bez přihlášení [] a hlavička x-ucet: 0.
@@ -22,11 +23,12 @@ export async function GET(req: Request) {
     return json({ vlastnik: vlastnik[0] ?? null, spravci, pozvanky, role: p.role, ja: p.ucet?.id ?? null });
   }
   const ucet = await ucetZPozadavku(req);
+  if (ucet && parametr(req, 'host') !== null) return json({ host: await jeHost(ucet.id), konec: await konecHosta(ucet.id) });
   if (!ucet) {
     return new Response('[]', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-ucet': '0' } });
   }
   const rows = await sql()`
-    SELECT s.id, s.nazev, s.vytvoreno, s.upraveno, s.kampan_id AS "kampanId",
+    SELECT s.id, s.nazev, s.vytvoreno, s.upraveno, s.kampan_id AS "kampanId", s.ukazka,
       CASE WHEN s.vlastnik = ${ucet.id} THEN 'vlastnik' ELSE 'spoluvypravec' END AS role,
       (SELECT count(*)::int FROM sceny c WHERE c.stul_id = s.id) AS "pocetScen",
       (SELECT count(*)::int FROM ucastnici u WHERE u.stul_id = s.id) AS "pocetHracu",
@@ -40,6 +42,9 @@ export async function GET(req: Request) {
 /**
  * POST /api/stoly { nazev, kampanId? } — nové dobrodružství přihlášeného účtu (volitelně rovnou v kampani).
  * POST /api/stoly?akce=spoluvypravec { stul, email } — vlastník pozve spoluvypravěče (účet → hned přístup; jinak pozvánka e-mailem).
+ * POST /api/stoly?akce=host — zkoušení bez registrace (host s ukázkou a cookie relace; viz _ukazka.ts).
+ * GET /api/stoly?host — { host, konec } pro přihlášený účet.
+ * POST /api/stoly?akce=ukazka — ukázkové dobrodružství (hotové z knihovny, viz _ukazka.ts); každý účet nejvýš jedno, další pokus vrátí 409 s id stávající ukázky.
  */
 export async function POST(req: Request) {
   const puvod = overitPuvod(req);
@@ -49,6 +54,8 @@ export async function POST(req: Request) {
   const db = sql();
 
   if (akce === 'spoluvypravec') {
+    const hostZ = await hostNesmi((await ucetZPozadavku(req))?.id);
+    if (hostZ) return hostZ;
     const stul = String(telo.stul || '');
     const p = await pristupKeStulu(req, stul, { jenVlastnik: true });
     if (!p.ok) return p.odpoved;
@@ -94,8 +101,29 @@ export async function POST(req: Request) {
     return json({ ok: true, stav: 'pozvan', odeslano });
   }
 
+  if (akce === 'host') {
+    try {
+      return await hostVstup(req, await ucetZPozadavku(req));
+    } catch (e) {
+      console.error(e);
+      return chyba('Zkoušení bez registrace se nepodařilo spustit. Zkus to za chvíli znovu.', 500);
+    }
+  }
   const ucet = await ucetZPozadavku(req);
   if (!ucet) return json({ chyba: 'Pro založení dobrodružství se přihlaste', prihlaseni: true }, 401);
+  if ((await jeHost(ucet.id)) && (await db`SELECT count(*)::int AS n FROM stoly WHERE vlastnik = ${ucet.id}`)[0].n >= MAX_STOLU_HOSTA) {
+    return json({ chyba: `Bez registrace můžeš mít nejvýš ${MAX_STOLU_HOSTA} dobrodružství. Vytvoř si účet, nebo některé smaž.`, host: true }, 403);
+  }
+  if (akce === 'ukazka') {
+    const existuje = (await db`SELECT id FROM stoly WHERE vlastnik = ${ucet.id} AND ukazka LIMIT 1`) as { id: string }[];
+    if (existuje.length) return json({ chyba: 'Ukázku už máš. Nejdřív ji smaž, pak si můžeš vytvořit novou.', id: existuje[0].id, existuje: true }, 409);
+    try {
+      return json(await vytvoritUkazku(ucet.id));
+    } catch (e) {
+      console.error(e);
+      return chyba('Ukázku se nepodařilo vytvořit. Zkus to za chvíli znovu.', 500);
+    }
+  }
   const nazev = (telo.nazev || '').trim().slice(0, 120) || 'Nové dobrodružství';
   const id = nahodneId();
   let kampanId: string | null = null;

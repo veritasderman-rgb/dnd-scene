@@ -88,3 +88,9 @@
   .uc-cip-jmeno { display: none; }
   .uc-cip.prihlasen { padding: 0 5px; }
 }
+.uc-vyber {
+  min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--linka);
+  background: var(--pozadi); color: var(--text); font: 400 16px var(--font-ui); width: 100%;
+}
+.uc-vyber:focus { border-color: var(--zlato); outline: none; }
+.uc-zpetna { margin: 4px 0 0; text-align: center; color: var(--text-tlumeny); font-size: 14px; display: flex; gap: 4px; align-items: center; justify-content: center; flex-wrap: wrap; }

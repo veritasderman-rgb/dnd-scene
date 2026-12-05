@@ -138,6 +138,12 @@ export class HudbaPrehravac {
   private rampa: ReturnType<typeof setInterval> | null = null;
   private rampaCas = 0;
   private zruseno = false;
+  /** prolnutí při změně zdroje: násobitel hlasitosti 0–1 */
+  private fade = 1;
+  private fadeCasovac: ReturnType<typeof setInterval> | null = null;
+  private fadeCeka = false;
+  private vstupCeka = false;
+  private vstupZaloha: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private host: HTMLElement,
@@ -182,26 +188,30 @@ export class HudbaPrehravac {
     try {
       const z = parseZdroj(s.zdroj);
       const klic = z ? (z.list ? 'l:' + z.list : 'v:' + z.video) : '';
-      if (klic !== this.klic) {
-        this.klic = klic;
-        this.posledniVideoId = '';
-        this.chyby = 0;
-        this.posledniPrehravat = s.prehravat;
-        if (!z) {
-          p.stopVideo();
-          this.jePlaylist = false;
-        } else if (z.list) {
-          this.jePlaylist = true;
-          this.shuffleCeka = true;
-          const o = { list: z.list, listType: 'playlist' };
-          if (s.prehravat) p.loadPlaylist(o);
-          else p.cuePlaylist(o);
-        } else if (z.video) {
-          this.jePlaylist = false;
-          this.shuffleCeka = false;
-          if (s.prehravat) p.loadVideoById(z.video);
-          else p.cueVideoById(z.video);
+      if (this.fadeCeka) {
+        // stará skladba právě doznívá; DM mezitím zdroj změnil znovu, nebo hudbu zastavil (to je bez doznění)
+        if (z && s.prehravat) {
+          this.klic = klic;
+          this.aplikujHlasitost();
+          return;
         }
+        this.zrusitFade();
+        this.klic = '\u0000';
+      }
+      if (klic !== this.klic) {
+        const hrala = this.klic !== '' && this.klic !== '\u0000' && this.jeAudioAktivni();
+        if (z && s.prehravat && hrala) {
+          // plynulý přechod: doznění staré skladby (~1,2 s), pak načtení nové a její nástup (~1,5 s)
+          this.klic = klic;
+          this.fadeCeka = true;
+          this.rampaFade(0, 1200, () => {
+            this.fadeCeka = false;
+            this.nacistPoDoznemi();
+          });
+          return;
+        }
+        this.zrusitFade();
+        this.nacistZdroj(klic, z, s);
       } else if (z && s.prehravat !== this.posledniPrehravat) {
         this.posledniPrehravat = s.prehravat;
         if (s.prehravat) p.playVideo();
@@ -215,6 +225,97 @@ export class HudbaPrehravac {
     } catch (e) {
       console.warn('Hudba: chyba při nastavení', e);
     }
+  }
+
+  /** Načte (nebo zastaví) zdroj podle aktuálního stavu. */
+  private nacistZdroj(klic: string, z: ZdrojYT | null, s: HudbaStav) {
+    const p = this.player;
+    if (!p) return;
+    this.klic = klic;
+    this.posledniVideoId = '';
+    this.chyby = 0;
+    this.posledniPrehravat = s.prehravat;
+    if (!z) {
+      p.stopVideo();
+      this.jePlaylist = false;
+    } else if (z.list) {
+      this.jePlaylist = true;
+      this.shuffleCeka = true;
+      const o = { list: z.list, listType: 'playlist' };
+      if (s.prehravat) p.loadPlaylist(o);
+      else p.cuePlaylist(o);
+    } else if (z.video) {
+      this.jePlaylist = false;
+      this.shuffleCeka = false;
+      if (s.prehravat) p.loadVideoById(z.video);
+      else p.cueVideoById(z.video);
+    }
+  }
+
+  private jeAudioAktivni(): boolean {
+    try {
+      const st = this.player?.getPlayerState();
+      return st === STAV.HRAJE || st === STAV.BUFFER;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Konec doznění staré skladby: načti nový zdroj (podle nejnovějšího stavu) a nech ho nastoupit zeslabením od nuly. */
+  private nacistPoDoznemi() {
+    const s = this.stav;
+    if (!s || !this.player) return;
+    const z = parseZdroj(s.zdroj);
+    const klic = z ? (z.list ? 'l:' + z.list : 'v:' + z.video) : '';
+    try {
+      this.nacistZdroj(klic, z, s);
+    } catch (e) {
+      console.warn('Hudba: načtení po doznění selhalo', e);
+    }
+    if (z && s.prehravat) {
+      this.fade = 0;
+      this.vstupCeka = true;
+      // záloha: kdyby se začátek přehrávání nepodařilo zachytit, nástup spustí časovač
+      this.vstupZaloha = setTimeout(() => this.zacitNastup(), 5000);
+    } else {
+      this.fade = 1;
+    }
+    this.aplikujHlasitost();
+  }
+
+  private zacitNastup() {
+    if (!this.vstupCeka) return;
+    this.vstupCeka = false;
+    if (this.vstupZaloha) clearTimeout(this.vstupZaloha);
+    this.vstupZaloha = null;
+    this.rampaFade(1, 1500);
+  }
+
+  /** Lineární změna násobitele hlasitosti (nezávislá na ztlumení při zvucích). */
+  private rampaFade(cil: number, ms: number, hotovo?: () => void) {
+    if (this.fadeCasovac) clearInterval(this.fadeCasovac);
+    const od = this.fade;
+    const t0 = performance.now();
+    this.fadeCasovac = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      this.fade = od + (cil - od) * k;
+      this.aplikujHlasitost();
+      if (k >= 1) {
+        if (this.fadeCasovac) clearInterval(this.fadeCasovac);
+        this.fadeCasovac = null;
+        hotovo?.();
+      }
+    }, 40);
+  }
+
+  private zrusitFade() {
+    if (this.fadeCasovac) clearInterval(this.fadeCasovac);
+    this.fadeCasovac = null;
+    if (this.vstupZaloha) clearTimeout(this.vstupZaloha);
+    this.vstupZaloha = null;
+    this.fadeCeka = false;
+    this.vstupCeka = false;
+    this.fade = 1;
   }
 
   private priZmeneStavu(stav: number) {
@@ -233,6 +334,7 @@ export class HudbaPrehravac {
       }
       if (stav === STAV.HRAJE) {
         this.chyby = 0;
+        if (this.vstupCeka) this.zacitNastup();
         const d = p.getVideoData();
         if (d && d.video_id && d.video_id !== this.posledniVideoId) {
           this.posledniVideoId = d.video_id;
@@ -320,7 +422,7 @@ export class HudbaPrehravac {
     if (!p || !this.pripraven || !this.stav) return;
     try {
       const h = Math.max(0, Math.min(100, this.stav.hlasitost));
-      p.setVolume(Math.round(h * this.duck));
+      p.setVolume(Math.round(h * this.duck * this.fade));
     } catch {
       /* nic */
     }
@@ -328,6 +430,7 @@ export class HudbaPrehravac {
 
   zrusit() {
     this.zruseno = true;
+    this.zrusitFade();
     if (this.rampa) clearInterval(this.rampa);
     this.rampa = null;
     try {

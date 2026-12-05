@@ -1,0 +1,15 @@
+.hb-pruh { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 12px; border: 1px solid #7a6034; border-radius: 12px; background: rgba(212,165,74,.1); color: var(--text); font: 14px/1.4 var(--font-ui); }
+.hb-pruh span { flex: 1 1 260px; }
+.hb-tl { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--linka); background: var(--panel-2); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+.hb-tl.zlate { background: linear-gradient(180deg, #e0b35a, #b88a31); color: #1a1209; border-color: #e8c06a; font-weight: 600; }
+.hb-tl:disabled { opacity: .5; }
+.hb-zavesa { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.7); display: grid; place-items: center; padding: 16px; }
+.hb-dialog { width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--zlato); border-radius: 16px; padding: 20px; font-family: var(--font-ui); }
+.hb-dialog h3 { margin: 0 0 10px; font-family: var(--font-nadpis); color: var(--zlato-svetle); font-size: 18px; letter-spacing: .04em; }
+.hb-dialog p { margin: 0 0 14px; line-height: 1.5; font-size: 15px; }
+.hb-pole { display: grid; gap: 6px; margin: 0 0 12px; font-size: 14px; color: var(--text-tlumeny); }
+.hb-pole input { min-height: 48px; padding: 0 14px; background: #0f0c09; border: 1px solid var(--linka); border-radius: 12px; color: var(--text); font-size: 16px; box-sizing: border-box; width: 100%; }
+.hb-pole input:focus { outline: none; border-color: var(--zlato); }
+.hb-chyba { color: #f2a59e; }
+.hb-tlacitka { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.hb-tlacitka .hb-tl { flex: 1 1 130px; }

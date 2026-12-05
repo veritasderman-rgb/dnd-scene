@@ -5,7 +5,7 @@ import {
   prepocitatVyuziti, sha256, smazatDobrodruzstvi, sql, ucetZPozadavku,
 } from './_lib.js';
 import type { Ucet } from './_lib.js';
-import { emailHtml, postaNastavena, poslatEmail, zakladUrl } from './_posta.js';
+import { emailHtml, postaNastavena, poslatEmail, prostyEmailHtml, zakladUrl } from './_posta.js';
 
 const scrypt = promisify(scryptCb) as (heslo: string, sul: Buffer, delka: number, volby: { N: number; r: number; p: number; maxmem: number }) => Promise<Buffer>;
 const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
@@ -70,6 +70,8 @@ async function prevestPozvanky(ucetId: string, email: string) {
 /** Nová relace: náhodný 32bajtový token v HttpOnly cookie, v databázi jen jeho SHA-256. */
 async function prihlasit(req: Request, ucetId: string, data: Record<string, unknown> = {}) {
   const db = sql();
+  const b = (await db`SELECT blokovan FROM ucty WHERE id = ${ucetId}`) as { blokovan: boolean }[];
+  if (b[0]?.blokovan) return chyba('Tento účet je zablokovaný. Pokud jde o omyl, napište správci aplikace.', 403);
   const token = randomBytes(32).toString('base64url');
   const zarizeni = (req.headers.get('user-agent') || '').slice(0, 200);
   await db`INSERT INTO relace (token_hash, ucet_id, vyprsi, zarizeni)
@@ -108,6 +110,37 @@ async function poslatOvereni(req: Request, ucetId: string, email: string, jmeno:
     }),
     text: `Dobrý den${jmeno ? `, ${jmeno}` : ''},\n\npotvrďte prosím svůj e-mail pro DnD scénu (odkaz platí 24 hodin):\n${url}\n\nPokud jste se neregistrovali, zprávu smažte.`,
   });
+}
+
+/** Smaže účet i se všemi vlastními dobrodružstvími (a soubory) a vlastními kampaněmi. Vrací počet smazaných dobrodružství. */
+async function smazatUcetUplne(ucetId: string) {
+  const db = sql();
+  const stoly = (await db`SELECT id FROM stoly WHERE vlastnik = ${ucetId}`) as { id: string }[];
+  for (const s of stoly) await smazatDobrodruzstvi(s.id);
+  const kampane = (await db`SELECT id FROM kampane WHERE vlastnik = ${ucetId}`) as { id: string }[];
+  for (const k of kampane) {
+    await db`UPDATE ucastnici SET kampan_id = NULL WHERE kampan_id = ${k.id}`;
+    await db`UPDATE stoly SET kampan_id = NULL, verze = verze + 1 WHERE kampan_id = ${k.id}`;
+    await db`DELETE FROM kampane WHERE id = ${k.id}`;
+  }
+  await db`DELETE FROM ucty WHERE id = ${ucetId}`;
+  return stoly.length;
+}
+
+const jeSpravce = (u: Ucet) => u.spravce || maBytSpravce(u);
+const TYPY_ZV: Record<string, string> = { chyba: 'Chyba', napad: 'Nápad', dotaz: 'Dotaz' };
+
+/** Cesta stránky bez tajných parametrů (klíče hráčů k=, tokeny z e-mailů). */
+function bezpecnaCesta(v: unknown) {
+  const t = String(v ?? '').slice(0, 500);
+  try {
+    const u = new URL(t, 'https://x.invalid');
+    for (const k of ['k', 'overit', 'heslo', 'token', 'pin']) u.searchParams.delete(k);
+    const q = u.searchParams.toString();
+    return (u.pathname + (q ? `?${q}` : '')).slice(0, 300);
+  } catch {
+    return '';
+  }
 }
 
 function verejnyUcet(u: Omit<Ucet, 'relace'> & { maHeslo?: boolean }) {
@@ -152,6 +185,90 @@ export async function GET(req: Request) {
     ]);
     return json({ stoly, kampane });
   }
+
+  /* ---------- správa aplikace (jen správce) ---------- */
+  if (akce.startsWith('sprava')) {
+    if (!jeSpravce(ucet)) return chyba('Tohle smí jen správce aplikace', 403);
+    const db = sql();
+    if (akce === 'spravaPrehled') {
+      const q = (parametr(req, 'q') || '').trim().toLowerCase().slice(0, 100).replace(/[\\%_]/g, (c) => `\\${c}`);
+      const filtr = parametr(req, 'filtr') || '';
+      const razeni = parametr(req, 'razeni') || 'vytvoreno';
+      const strana = Math.max(0, Number(parametr(req, 'strana')) || 0);
+      const naStranu = Math.min(100, Math.max(5, Number(parametr(req, 'naStranu')) || 25));
+      const vzor = `%${q}%`;
+      const [souhrn, ucty] = await Promise.all([
+        db`SELECT
+            (SELECT count(*) FROM ucty WHERE NOT host)::int AS ucty,
+            (SELECT count(*) FROM ucty WHERE host)::int AS hoste,
+            (SELECT count(*) FROM ucty WHERE overen AND NOT host)::int AS overeno,
+            (SELECT count(*) FROM ucty WHERE blokovan)::int AS blokovano,
+            (SELECT count(*) FROM stoly)::int AS dobrodruzstvi,
+            (SELECT count(*) FROM stoly WHERE vlastnik IS NULL)::int AS "bezVlastnika",
+            (SELECT count(*) FROM kampane)::int AS kampane,
+            (SELECT coalesce(sum(ulozeno_bajtu), 0) FROM ucty)::bigint AS ulozeno,
+            (SELECT count(*) FROM ucty WHERE NOT host AND vytvoreno > now() - interval '7 days')::int AS "registrace7",
+            (SELECT count(*) FROM ucty WHERE NOT host AND vytvoreno > now() - interval '30 days')::int AS "registrace30",
+            (SELECT count(*) FROM ucty WHERE host AND vytvoreno > now() - interval '7 days')::int AS "hoste7",
+            (SELECT count(*) FROM relace WHERE vytvoreno > now() - interval '7 days')::int AS "prihlaseni7",
+            (SELECT count(*) FROM ucty WHERE NOT host AND posledni_prihlaseni > now() - interval '7 days')::int AS "aktivni7",
+            (SELECT count(*) FROM zalohy)::int AS zalohy,
+            (SELECT coalesce(sum(velikost), 0) FROM zalohy)::bigint AS "zalohyBajtu",
+            (SELECT count(*) FROM zpetna_vazba WHERE NOT vyrizeno)::int AS "zpetnaVazba"`,
+        db`SELECT u.id, u.email, u.jmeno, u.vytvoreno, u.posledni_prihlaseni AS "posledniPrihlaseni", u.overen, u.blokovan, u.spravce, u.host,
+            u.ulozeno_bajtu AS "ulozenoBajtu", u.limit_bajtu AS "limitBajtu",
+            (SELECT count(*) FROM stoly s WHERE s.vlastnik = u.id)::int AS dobrodruzstvi,
+            count(*) OVER ()::int AS celkem
+          FROM ucty u
+          WHERE (${q} = '' OR u.email LIKE ${vzor} OR lower(u.jmeno) LIKE ${vzor})
+            AND (CASE WHEN ${filtr} = 'hoste' THEN u.host ELSE NOT u.host END)
+            AND (${filtr} <> 'neovereni' OR NOT u.overen)
+            AND (${filtr} <> 'blokovani' OR u.blokovan)
+            AND (${filtr} <> 'nad80' OR u.ulozeno_bajtu >= u.limit_bajtu * 0.8)
+          ORDER BY
+            CASE WHEN ${razeni} = 'ulozeno' THEN u.ulozeno_bajtu END DESC NULLS LAST,
+            CASE WHEN ${razeni} = 'prihlaseni' THEN u.posledni_prihlaseni END DESC NULLS LAST,
+            u.vytvoreno DESC
+          LIMIT ${naStranu} OFFSET ${strana * naStranu}`,
+      ]);
+      const radky = ucty as ({ celkem: number; ulozenoBajtu: number; limitBajtu: number } & Record<string, unknown>)[];
+      const sh = (souhrn as Record<string, number | string>[])[0];
+      return json({
+        souhrn: { ...sh, ulozeno: Number(sh.ulozeno), zalohyBajtu: Number(sh.zalohyBajtu) },
+        celkem: radky[0]?.celkem ?? 0,
+        strana,
+        naStranu,
+        ucty: radky.map(({ celkem: _c, ...r }) => ({ ...r, ulozenoBajtu: Number(r.ulozenoBajtu), limitBajtu: Number(r.limitBajtu), ja: r.id === ucet.id })),
+      });
+    }
+    if (akce === 'spravaStul') {
+      const id = parametr(req, 'ucet') || '';
+      const rows = await db`
+        SELECT s.id, s.nazev, s.vytvoreno, s.upraveno, k.nazev AS kampan,
+          (coalesce((SELECT sum(velikost) FROM sceny WHERE stul_id = s.id), 0)
+            + coalesce((SELECT sum(velikost) FROM zvuky WHERE stul_id = s.id), 0)
+            + coalesce((SELECT sum(velikost) FROM zetony WHERE stul_id = s.id), 0)
+            + coalesce((SELECT sum(velikost) FROM handouty WHERE stul_id = s.id), 0)
+            + coalesce((SELECT sum(coalesce((podklad->>'velikost')::bigint, 0)) FROM mapy WHERE stul_id = s.id), 0))::bigint AS bajtu,
+          (SELECT count(*) FROM sceny WHERE stul_id = s.id)::int AS scen,
+          (SELECT count(*) FROM mapy WHERE stul_id = s.id)::int AS map,
+          (SELECT count(*) FROM ucastnici WHERE stul_id = s.id)::int AS hracu,
+          (SELECT count(*) FROM zalohy WHERE stul_id = s.id)::int AS zaloh,
+          (SELECT max(vytvoreno) FROM zalohy WHERE stul_id = s.id) AS "posledniZaloha"
+        FROM stoly s LEFT JOIN kampane k ON k.id = s.kampan_id
+        WHERE s.vlastnik = ${id} ORDER BY s.upraveno DESC NULLS LAST`;
+      return json((rows as { bajtu: number }[]).map((r) => ({ ...r, bajtu: Number(r.bajtu) })));
+    }
+    if (akce === 'spravaZpetnaVazba') {
+      const jenNevyrizene = parametr(req, 'nevyrizene') === '1';
+      const rows = await db`
+        SELECT z.id, z.typ, z.text, z.kontext, z.kontakt, z.vytvoreno, z.vyrizeno, z.ucet_id AS "ucetId", u.email AS "ucetEmail", u.jmeno AS "ucetJmeno"
+        FROM zpetna_vazba z LEFT JOIN ucty u ON u.id = z.ucet_id
+        WHERE (${jenNevyrizene} = false OR NOT z.vyrizeno)
+        ORDER BY z.vyrizeno, z.vytvoreno DESC LIMIT 300`;
+      return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id) })));
+    }
+  }
   return chyba('Neznámá akce');
 }
 
@@ -177,6 +294,21 @@ export async function POST(req: Request) {
     if (await prekrocenLimit(`registrace:${ip}`, 5, HODINA)) return chyba('Příliš mnoho registrací z této sítě. Zkuste to za hodinu.', 429);
     const uz = (await db`SELECT 1 FROM ucty WHERE email = ${email}`) as unknown[];
     if (uz.length) return chyba('Účet s tímto e-mailem už existuje. Přihlaste se, nebo si nechte poslat nové heslo.', 409);
+    // host (zkouší bez registrace) → účet se převede na místě, dobrodružství zůstanou
+    const hostRelace = await ucetZPozadavku(req);
+    if (hostRelace) {
+      const h = (await db`SELECT host FROM ucty WHERE id = ${hostRelace.id}`) as { host: boolean }[];
+      if (h[0]?.host) {
+        const hashH = await hashHesla(heslo);
+        const up = (await db`UPDATE ucty SET email = ${email}, jmeno = ${jmeno}, heslo_hash = ${hashH}, host = false, limit_bajtu = DEFAULT
+          WHERE id = ${hostRelace.id} AND host RETURNING id`) as { id: string }[];
+        if (up.length) {
+          let odeslano = false;
+          if (postaNastavena() && !(await prekrocenLimit(`posta:${email}`, 5, HODINA))) odeslano = (await poslatOvereni(req, hostRelace.id, email, jmeno)).ok;
+          return json({ ok: true, overeniOdeslano: odeslano, prevedenoZHosta: true });
+        }
+      }
+    }
     const id = nahodneId(12);
     const hash = await hashHesla(heslo);
     const r = (await db`INSERT INTO ucty (id, email, jmeno, heslo_hash) VALUES (${id}, ${email}, ${jmeno}, ${hash}) ON CONFLICT (email) DO NOTHING RETURNING id`) as { id: string }[];
@@ -295,6 +427,56 @@ export async function POST(req: Request) {
     return prihlasit(req, r[0].ucetId);
   }
 
+  if (akce === 'zpetnaVazba') {
+    // hlášení chyby / nápad / dotaz – i bez přihlášení (hráči)
+    const ja = await ucetZPozadavku(req);
+    if (String(telo.web ?? '').trim()) return json({ ok: true }); // past na roboty: skryté pole vyplní jen robot
+    const typ = String(telo.typ ?? '');
+    if (!TYPY_ZV[typ]) return chyba('Vyberte, jestli jde o chybu, nápad, nebo dotaz');
+    const text = String(telo.text ?? '').trim();
+    if (!text) return chyba('Napište prosím, co se stalo nebo co navrhujete');
+    if (text.length > 2000) return chyba('Text je moc dlouhý (nejvýše 2000 znaků)');
+    const zadanyKontakt = String(telo.kontakt ?? '').trim();
+    // host (vyzkoušení bez registrace) má jen zástupný e-mail @host.invalid – ten se nikdy nepoužije
+    const jaEmail = ja && !ja.email.endsWith('@host.invalid') ? ja.email : null;
+    const kontakt = jaEmail ?? (normEmail(zadanyKontakt) || null);
+    if (kontakt?.endsWith('@host.invalid')) return chyba('Kontaktní e-mail nevypadá platně (nebo ho nechte prázdný)');
+    if (!jaEmail && zadanyKontakt && !kontakt) return chyba('Kontaktní e-mail nevypadá platně (nebo ho nechte prázdný)');
+    const k = (telo.kontext ?? {}) as Record<string, unknown>;
+    const kontext = {
+      cesta: bezpecnaCesta(k.cesta),
+      prohlizec: String(k.prohlizec ?? req.headers.get('user-agent') ?? '').slice(0, 300),
+      sestaveni: String(k.sestaveni ?? '').slice(0, 40),
+      obrazovka: String(k.obrazovka ?? '').slice(0, 20),
+    };
+    if (await prekrocenLimit(`zpetna:${ja ? ja.id : `ip:${ip}`}`, 5, HODINA)) return chyba('Za poslední hodinu jste poslali už pět zpráv. Zkuste to prosím později.', 429);
+    const r = (await db`INSERT INTO zpetna_vazba (ucet_id, typ, text, kontext, kontakt)
+      VALUES (${ja?.id ?? null}, ${typ}, ${text}, ${JSON.stringify(kontext)}::jsonb, ${kontakt}) RETURNING id`) as { id: number }[];
+    let odeslano = false;
+    const spravce = (process.env.SPRAVCE_EMAIL || '').trim().toLowerCase();
+    if (postaNastavena() && spravce) {
+      const od = ja && jaEmail ? `${ja.jmeno} <${ja.email}> (přihlášený Pán jeskyně)` : ja ? `${ja.jmeno || 'host'} (host bez registrace)${kontakt ? `, kontakt ${kontakt}` : ''}` : kontakt ? `${kontakt} (nepřihlášený)` : 'anonym (nepřihlášený, bez kontaktu)';
+      const radky: [string, string][] = [
+        ['Typ', TYPY_ZV[typ]],
+        ['Od', od],
+        ['Stránka', kontext.cesta || '–'],
+        ['Prohlížeč', kontext.prohlizec || '–'],
+        ['Obrazovka', kontext.obrazovka || '–'],
+        ['Sestavení', kontext.sestaveni || '–'],
+        ['Číslo zprávy', String(r[0].id)],
+      ];
+      const v = await poslatEmail({
+        komu: spravce,
+        predmet: `DnD scéna – zpětná vazba: ${TYPY_ZV[typ]}`,
+        html: prostyEmailHtml(`${TYPY_ZV[typ]} od uživatele DnD scény`, radky, text),
+        text: `${text}\n\n${radky.map(([a, b]) => `${a}: ${b}`).join('\n')}\n\nVšechny zprávy: ${zakladUrl(req)}/sprava`,
+        odpovedet: kontakt ?? undefined,
+      });
+      odeslano = v.ok;
+    }
+    return json({ ok: true, odeslano });
+  }
+
   /* ---------- dál jen přihlášený účet ---------- */
   const ucet = await ucetZPozadavku(req);
   if (!ucet) return json({ chyba: 'Nejste přihlášeni', prihlaseni: true }, 401);
@@ -347,16 +529,58 @@ export async function POST(req: Request) {
   if (akce === 'smazat') {
     // potvrzení opsáním e-mailu; smaže i všechna vlastní dobrodružství (a soubory) a vlastní kampaně
     if (normEmail(telo.email) !== ucet.email) return chyba('Pro potvrzení opište přesně e-mail svého účtu');
-    const stoly = (await db`SELECT id FROM stoly WHERE vlastnik = ${ucet.id}`) as { id: string }[];
-    for (const s of stoly) await smazatDobrodruzstvi(s.id);
-    const kampane = (await db`SELECT id FROM kampane WHERE vlastnik = ${ucet.id}`) as { id: string }[];
-    for (const k of kampane) {
-      await db`UPDATE ucastnici SET kampan_id = NULL WHERE kampan_id = ${k.id}`;
-      await db`UPDATE stoly SET kampan_id = NULL, verze = verze + 1 WHERE kampan_id = ${k.id}`;
-      await db`DELETE FROM kampane WHERE id = ${k.id}`;
+    const pocet = await smazatUcetUplne(ucet.id);
+    return sCookie({ ok: true, smazanoDobrodruzstvi: pocet }, cookieRelace(req, null));
+  }
+
+  /* ---------- správa aplikace (jen správce) ---------- */
+  if (akce?.startsWith('sprava')) {
+    if (!jeSpravce(ucet)) return chyba('Tohle smí jen správce aplikace', 403);
+    if (akce === 'spravaUcet') {
+      const cil = (await db`SELECT id, email, jmeno, overen FROM ucty WHERE id = ${String(telo.ucet ?? '')}`) as { id: string; email: string; jmeno: string; overen: boolean }[];
+      if (!cil.length) return chyba('Účet neexistuje', 404);
+      const u = cil[0];
+      if (telo.limitBajtu !== undefined) {
+        const limit = Math.round(Number(telo.limitBajtu));
+        if (!Number.isFinite(limit) || limit < 0 || limit > 1024 ** 4) return chyba('Neplatný limit');
+        await db`UPDATE ucty SET limit_bajtu = ${limit} WHERE id = ${u.id}`;
+      }
+      if (telo.blokovan !== undefined) {
+        const blok = Boolean(telo.blokovan);
+        if (blok && u.id === ucet.id) return chyba('Sami sebe zablokovat nemůžete');
+        await db`UPDATE ucty SET blokovan = ${blok} WHERE id = ${u.id}`;
+        if (blok) await db`DELETE FROM relace WHERE ucet_id = ${u.id}`;
+      }
+      if (telo.overeniZnovu) {
+        if (u.overen) return json({ ok: true, zprava: 'E-mail už je ověřený.' });
+        if (u.email.endsWith('@host.invalid')) return chyba('Host (vyzkoušení bez registrace) nemá skutečný e-mail');
+        if (!postaNastavena()) return chyba('Odesílání e-mailů není nastavené', 503);
+        if (await prekrocenLimit(`posta:${u.email}`, 5, HODINA)) return chyba('Na tuto adresu odešlo za hodinu už pět e-mailů. Zkuste to později.', 429);
+        const r = await poslatOvereni(req, u.id, u.email, u.jmeno);
+        if (!r.ok) return chyba('E-mail se nepodařilo odeslat', 502);
+        return json({ ok: true, zprava: `Ověřovací e-mail odešel na ${u.email}.` });
+      }
+      if (telo.smazat) {
+        if (u.id === ucet.id) return chyba('Vlastní účet smažte na stránce Účet');
+        if (normEmail(telo.potvrzeni) !== u.email) return chyba('Pro potvrzení opište přesně e-mail mazaného účtu');
+        const pocet = await smazatUcetUplne(u.id);
+        return json({ ok: true, smazanoDobrodruzstvi: pocet });
+      }
+      return json({ ok: true });
     }
-    await db`DELETE FROM ucty WHERE id = ${ucet.id}`;
-    return sCookie({ ok: true, smazanoDobrodruzstvi: stoly.length }, cookieRelace(req, null));
+    if (akce === 'spravaPrepocitat') {
+      const ucty = (await db`SELECT id FROM ucty`) as { id: string }[];
+      for (const u of ucty) await prepocitatVyuziti(u.id);
+      return json({ ok: true, uctu: ucty.length });
+    }
+    if (akce === 'spravaZpetnaVazba') {
+      const id = String(telo.id ?? '');
+      if (!/^\d{1,18}$/.test(id)) return chyba('Neplatná zpráva');
+      if (telo.smazat) await db`DELETE FROM zpetna_vazba WHERE id = ${id}`;
+      else await db`UPDATE zpetna_vazba SET vyrizeno = ${Boolean(telo.vyrizeno)} WHERE id = ${id}`;
+      return json({ ok: true });
+    }
+    return chyba('Neznámá akce');
   }
 
   if (akce === 'prevzit') {

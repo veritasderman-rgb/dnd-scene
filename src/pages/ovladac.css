@@ -1057,3 +1057,66 @@ img.hr-zeton-obr { background: transparent; border-radius: 0; box-shadow: none; 
 
 .ov-ukoncit-boj { margin-top: 10px; border-color: #b8322a; color: #f3b3aa; font-weight: 600; }
 .ov-ukoncit-boj:hover { background: rgba(184,50,42,.15); }
+
+/* ===== jednoduchý ovladač, oblíbená tlačítka, přechody ===== */
+.ov-rezim { display: inline-flex; flex: none; padding: 2px; gap: 2px; background: var(--pozadi); border: 1px solid var(--linka); border-radius: 999px; }
+.ov-rezim button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--text-tlumeny); font-size: 13px; font-weight: 600; }
+.ov-rezim button.aktivni { background: linear-gradient(180deg, #e0b35a, #b88a31); color: #1a1209; }
+.ov-rezim.plny { display: flex; }
+.ov-rezim.plny button { flex: 1; min-height: 44px; font-size: 15px; }
+.ov-menu-rezim { display: grid; gap: 6px; margin-bottom: 10px; }
+.ov-menu-rezim small { color: var(--text-tlumeny); font-size: 13px; padding-left: 4px; }
+.ov-hlava-rada { display: contents; }
+@media (max-width: 599px) {
+  .ov-hlava-rada { order: 3; flex: 1 0 100%; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ov-hlava-rada .ov-pilulka { order: 0; flex: 1 1 0; min-width: 0; max-width: none; }
+}
+.ov-nav.jednoduchy { grid-template-columns: repeat(6, 1fr); }
+@media (min-width: 900px) { .ov-nav.jednoduchy { display: grid; } }
+.ov-obsah.jednoduchy > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+.ov-rezim-napoveda { padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--zlato); border-radius: var(--radius); background: rgba(212,165,74,.1); }
+.ov-rezim-napoveda p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.ov-zpet-jednoduchy { margin-bottom: 12px; }
+.ov-dalsi { margin: 4px 0 16px; }
+
+.ob-sekce .ov-sekce-hlava { margin-bottom: 10px; }
+.ob-mrizka { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ob-pol { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.ob-tl { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 72px; padding: 6px 2px; width: 100%;
+  background: var(--panel-2); border: 1px solid var(--linka); border-radius: 12px; color: var(--text); transition: transform .08s, border-color .15s, box-shadow .15s; }
+.ob-tl:active, .ob-tl.stisk { transform: scale(.94); background: #2c2319; }
+.ob-tl:disabled { opacity: 1; }
+.ob-tl.aktivni { border-color: var(--zlato); color: var(--zlato-svetle); box-shadow: 0 0 0 1px var(--zlato) inset, 0 0 12px rgba(212,165,74,.25); }
+.ob-ikona { font-size: 24px; line-height: 1; }
+.ob-nazev { font-size: 11.5px; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; padding: 0 2px; }
+.ob-pridat { border-style: dashed; color: var(--zlato); }
+.ob-chybi { color: var(--text-tlumeny); font-size: 12px; border-style: dashed; }
+.ob-upravy { display: flex; gap: 4px; justify-content: center; }
+.ob-upravy .ov-tl { min-width: 0; flex: 1; padding: 0; min-height: 40px; }
+.ob-mini-volba { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--text-tlumeny); }
+.ob-mini-volba input { width: 22px; height: 22px; accent-color: var(--zlato); }
+.ob-vyber-mrizka { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ob-vyber { justify-content: flex-start; text-align: left; font-size: 14px; padding: 0 10px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (min-width: 700px) { .ob-vyber-mrizka { grid-template-columns: repeat(3, 1fr); } .ob-tl { min-height: 84px; } .ob-nazev { font-size: 13px; } }
+
+.ob-mini { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 6px calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px);
+  background: var(--panel); border-bottom: 1px solid var(--linka); scrollbar-width: none; }
+.ob-mini::-webkit-scrollbar { display: none; }
+.ob-mini-tl { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--linka); color: var(--text); font-size: 14px; white-space: nowrap; }
+.ob-mini-tl:active { transform: scale(.95); background: #2c2319; }
+.ob-mini-tl.aktivni { border-color: var(--zlato); color: var(--zlato-svetle); }
+.ob-mini-tl > span:first-child { font-size: 18px; line-height: 1; }
+@media (max-width: 420px) { .ob-mini-nazev { max-width: 96px; overflow: hidden; text-overflow: ellipsis; } }
+
+.pr-typy .ov-segment.mrizka { grid-template-columns: repeat(2, 1fr); }
+.pr-typy + .ov-posuvnik { margin-top: 14px; }
+
+/* ===== kde hraje zvuk ===== */
+.zc-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; max-width: 100%; padding: 0 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--linka); color: var(--text); font-size: 13px; text-align: left; }
+.zc-chip:active { background: #2c2319; }
+.ob-hlava-akce { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.ob-sekce .ov-sekce-hlava { flex-wrap: wrap; gap: 8px; }
+.zc-volby { display: grid; gap: 8px; }
+.zc-volba { flex-direction: column; align-items: flex-start; padding: 10px 14px; gap: 2px; text-align: left; }
+.zc-volba small { color: var(--text-tlumeny); font-weight: 400; font-size: 13px; }
+.zc-nikdo { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #2b1d12; border: 1px solid var(--zlato); box-shadow: 0 6px 24px rgba(0,0,0,.5); font-size: 14px; }

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { apiUcet, ChybaApi, velikostText, zapomenoutPrihlaseni } from '../api';
+import { api, apiUcet, ChybaApi, velikostText, zapomenoutPrihlaseni } from '../api';
+import type { StulPrehled } from '../types';
+import { ZalohyDobrodruzstvi } from '../sprava/Zalohy';
+import { ZpetnaVazbaTlacitko } from '../spolecne/ZpetnaVazba';
 import type { Ja, RelaceUctu } from '../api';
 import { nacistJa } from '../spolecne/Prihlaseni';
 import '../spolecne/ucet.css';
@@ -71,6 +74,7 @@ export default function Ucet() {
           <span aria-hidden>✦</span> DnD scéna
         </a>
         <nav aria-label="Odkazy">
+          {ja?.ucet?.spravce && <a href="/sprava">Správa</a>}
           <a href="/navod#ucty">Návod</a>
           <a href="/zasady">Zásady údajů</a>
         </nav>
@@ -86,6 +90,9 @@ export default function Ucet() {
         ) : (
           <Prihlaseni ja={ja} />
         )}
+        <p className="uc-zpetna">
+          Něco nefunguje, nebo máte nápad? <ZpetnaVazbaTlacitko />
+        </p>
       </main>
     </div>
   );
@@ -320,7 +327,7 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
           <div>
             <b>{u.jmeno}</b>
             <span>
-              {u.email}
+              {u.email.endsWith('@host.invalid') ? 'Host bez registrace – účet si vytvoříš na úvodní stránce' : u.email}
               {u.overen ? <span className="uc-stitek ok">ověřený</span> : <span className="uc-stitek pozor">neověřený</span>}
               {u.spravce && <span className="uc-stitek">správce</span>}
             </span>
@@ -390,6 +397,8 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
           Přepočítat
         </button>
       </section>
+
+      <ZalohySekce />
 
       <form
         className="uc-panel"
@@ -468,7 +477,7 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
       >
         <h2>Smazat účet</h2>
         <p>
-          Smaže se účet <b>i všechna vaše dobrodružství</b> se scénami, mapami, hráči a nahranými soubory a také vaše kampaně. Nejde to vrátit – zálohy si můžete předem stáhnout na úvodní stránce. Dobrodružství, kde jste jen spoluvypravěč, zůstanou jejich vlastníkům.
+          Smaže se účet <b>i všechna vaše dobrodružství</b> se scénami, mapami, hráči a nahranými soubory a také vaše kampaně. Nejde to vrátit – zálohy si můžete předem stáhnout výše v části Zálohy dobrodružství (nebo na úvodní stránce). Dobrodružství, kde jste jen spoluvypravěč, zůstanou jejich vlastníkům.
         </p>
         <label className="uc-pole">
           <span>Pro potvrzení opište svůj e-mail</span>
@@ -479,5 +488,47 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
         </button>
       </form>
     </>
+  );
+}
+
+/* ------------------------------------------------------------------ zálohy dobrodružství */
+
+function ZalohySekce() {
+  const [stoly, setStoly] = useState<StulPrehled[] | null>(null);
+  const [vybrane, setVybrane] = useState('');
+  useEffect(() => {
+    api
+      .seznamStolu()
+      .then((s) => {
+        setStoly(s);
+        const z = new URLSearchParams(location.search).get('zalohy');
+        setVybrane(z && s.some((x) => x.id === z) ? z : s[0]?.id ?? '');
+      })
+      .catch(() => setStoly([]));
+  }, []);
+  return (
+    <section className="uc-panel" id="zalohy">
+      <h2>Zálohy dobrodružství</h2>
+      {stoly === null ? (
+        <p>Načítám dobrodružství…</p>
+      ) : stoly.length === 0 ? (
+        <p>Zatím nemáte žádné dobrodružství, není co zálohovat.</p>
+      ) : (
+        <>
+          <label className="uc-pole">
+            <span>Dobrodružství</span>
+            <select className="uc-vyber" value={vybrane} onChange={(e) => setVybrane(e.target.value)}>
+              {stoly.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nazev}
+                  {s.role === 'spoluvypravec' ? ' (spoluvypravěč)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          {vybrane && <ZalohyDobrodruzstvi id={vybrane} />}
+        </>
+      )}
+    </section>
   );
 }

@@ -43,6 +43,15 @@ export interface Stav {
   kameraSleduje: boolean;
   /** Bojový režim: pravidla a stav aktuálního tahu (pohyb, akce, cíl). */
   boj: StavBoje;
+  /** Přechod mezi scénami (a mezi scénou a mapou) na TV. */
+  prechod: Prechod;
+}
+
+export type PrechodTyp = 'prolnuti' | 'zatmivacka' | 'stranka' | 'zadny';
+export interface Prechod {
+  typ: PrechodTyp;
+  /** délka v ms (300–3000) */
+  delka: number;
 }
 
 export type SpoustecReakce = 'nat20' | 'nat1' | 'smrtNepritele' | 'smrtHrace' | 'noveKolo' | 'zacatekBoje';
@@ -174,6 +183,7 @@ export const vychoziStav: Stav = {
     pravidla: { diagonaly: '5', hlidatPohyb: 'varovat', hraciJenNaTahu: false, ukazatDosahNaTv: true },
     tah: null,
   },
+  prechod: { typ: 'prolnuti', delka: 800 },
 };
 
 export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
@@ -198,6 +208,7 @@ export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
     boj: { pravidla: { ...vychoziStav.boj.pravidla, ...(z.boj?.pravidla ?? {}) }, tah: z.boj?.tah ?? null, pohyb: z.boj?.pohyb ?? null },
     nastenka: { ...vychoziStav.nastenka, ...(z.nastenka ?? {}) },
     kameraSleduje: Boolean(z.kameraSleduje),
+    prechod: { ...vychoziStav.prechod, ...(z.prechod ?? {}) },
   };
 }
 
@@ -1003,4 +1014,94 @@ export interface StavBoje {
   tah: TahBoje | null;
   /** poslední přesun žetonu (ukáže se na TV a telefonech) */
   pohyb?: PosledniPohyb | null;
+}
+
+/* ---------------------------------------------------------------- správa aplikace, zpětná vazba, zálohy */
+
+export interface SpravaSouhrn {
+  /** registrované účty (bez hostů) */
+  ucty: number;
+  /** hosté – vyzkoušení bez registrace */
+  hoste: number;
+  hoste7: number;
+  overeno: number;
+  blokovano: number;
+  dobrodruzstvi: number;
+  bezVlastnika: number;
+  kampane: number;
+  ulozeno: number;
+  registrace7: number;
+  registrace30: number;
+  /** nových relací (přihlášení) za 7 dní */
+  prihlaseni7: number;
+  /** účtů přihlášených za 7 dní */
+  aktivni7: number;
+  zalohy: number;
+  zalohyBajtu: number;
+  /** nevyřízené zprávy zpětné vazby */
+  zpetnaVazba: number;
+}
+
+export interface SpravaUcet {
+  id: string;
+  email: string;
+  jmeno: string;
+  vytvoreno: string;
+  posledniPrihlaseni: string | null;
+  overen: boolean;
+  blokovan: boolean;
+  spravce: boolean;
+  /** host bez registrace */
+  host?: boolean;
+  ulozenoBajtu: number;
+  limitBajtu: number;
+  dobrodruzstvi: number;
+  /** účet přihlášeného správce */
+  ja: boolean;
+}
+
+export interface SpravaPrehled {
+  souhrn: SpravaSouhrn;
+  celkem: number;
+  strana: number;
+  naStranu: number;
+  ucty: SpravaUcet[];
+}
+
+export interface SpravaDobrodruzstvi {
+  id: string;
+  nazev: string;
+  vytvoreno: string;
+  upraveno: string | null;
+  kampan: string | null;
+  bajtu: number;
+  scen: number;
+  map: number;
+  hracu: number;
+  zaloh: number;
+  posledniZaloha: string | null;
+}
+
+export type TypZpetneVazby = 'chyba' | 'napad' | 'dotaz';
+
+export interface ZpravaZpetneVazby {
+  id: number;
+  typ: TypZpetneVazby;
+  text: string;
+  kontext: { cesta?: string; prohlizec?: string; sestaveni?: string; obrazovka?: string };
+  kontakt: string | null;
+  vytvoreno: string;
+  vyrizeno: boolean;
+  ucetId: string | null;
+  ucetEmail: string | null;
+  ucetJmeno: string | null;
+}
+
+export interface ZalohaDobrodruzstvi {
+  id: number;
+  vytvoreno: string;
+  druh: 'auto' | 'rucni';
+  velikost: number;
+  verzeStolu: number;
+  popis: string;
 }

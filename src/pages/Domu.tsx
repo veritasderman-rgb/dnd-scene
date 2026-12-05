@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, apiKampane, apiUcet, ChybaApi, nacistPin } from '../api';
+import { api, apiHost, apiKampane, apiUcet, apiUkazka, ChybaApi, nacistPin } from '../api';
 import type { Ja, Spoluvypravci } from '../api';
 import { nacistJa, odhlasit } from '../spolecne/Prihlaseni';
+import { ZpetnaVazbaTlacitko } from '../spolecne/ZpetnaVazba';
+import HostBanner from '../ukazka/HostBanner';
 import Pruvodce from '../navod/Pruvodce';
 import { PinVyzva } from '../ovladac/Komponenty';
 import type { KampanPrehled, StulPrehled } from '../types';
@@ -10,7 +12,8 @@ import { AvataryDruziny } from '../kampan/spolecne';
 import './ovladac.css';
 import './domu.css';
 
-type Karta = StulPrehled & { upraveno?: string };
+/** `ukazka`: ukázkové dobrodružství vytvořené z knihovny (nejvýš jedno na účet) */
+type Karta = StulPrehled & { upraveno?: string; ukazka?: boolean };
 
 function sceny(n: number) {
   if (n === 1) return '1 scéna';
@@ -40,6 +43,11 @@ function primoPriprava(): string | null {
   return new URLSearchParams(location.search).get('priprava');
 }
 
+/** `/?ukazka=ID` – úvodní list po vytvoření ukázky */
+function primoUkazka(): string | null {
+  return new URLSearchParams(location.search).get('ukazka');
+}
+
 export default function Domu() {
   const [ja, setJa] = useState<Ja | null>(null);
   useEffect(() => {
@@ -52,9 +60,22 @@ export default function Domu() {
 
 /** Úvod pro nepřihlášené: co aplikace umí a přihlášení / registrace. */
 function Uvod() {
+  const [vstupuje, setVstupuje] = useState(false);
+  const [chyba, setChyba] = useState<string | null>(null);
   useEffect(() => {
     document.title = 'DnD scéna';
   }, []);
+  const vyzkouset = async () => {
+    setVstupuje(true);
+    setChyba(null);
+    try {
+      const r = await apiHost.vstoupit();
+      location.href = `/?ukazka=${encodeURIComponent(r.id)}`;
+    } catch (e) {
+      setVstupuje(false);
+      setChyba(e instanceof Error ? e.message : 'Zkoušení se nepodařilo spustit');
+    }
+  };
   return (
     <div className="dm">
       <nav className="dm-horni" aria-label="Hlavní navigace">
@@ -95,9 +116,12 @@ function Uvod() {
           </li>
         </ul>
         <div className="dm-uvod-tl">
-          <a className="dm-tl zlate" href="/ucet">Přihlásit se</a>
+          <button type="button" className="dm-tl zlate" disabled={vstupuje} onClick={vyzkouset}>{vstupuje ? 'Připravuji ukázku…' : 'Vyzkoušet bez registrace'}</button>
           <a className="dm-tl" href="/ucet?registrace">Vytvořit účet</a>
+          <a className="dm-tl" href="/ucet">Přihlásit se</a>
         </div>
+        {chyba && <p className="dm-chyba-text dm-stred" role="alert">{chyba}</p>}
+        <p className="dm-tlumene dm-pozn">Bez registrace dostaneš hotovou ukázku. Je uložená na serveru a vázaná na cookie v tomto prohlížeči, po 7 dnech bez aktivity zmizí.</p>
         <p className="dm-tlumene dm-pozn">
           Registrace je zdarma. Nejdřív si můžeš přečíst <a href="/navod">návod</a>. Jak nakládáme s údaji, píšeme v <a href="/zasady">zásadách</a>.
         </p>
@@ -118,6 +142,8 @@ function Seznam({ ja }: { ja: Ja }) {
   const [zaloha, setZaloha] = useState<string | null>(null);
   const [obnovuje, setObnovuje] = useState(false);
   const [priprava, setPriprava] = useState<string | null>(primoPriprava);
+  const [uvodUkazky, setUvodUkazky] = useState<string | null>(primoUkazka);
+  const [tvoriUkazku, setTvoriUkazku] = useState(false);
   const [prejmenovat, setPrejmenovat] = useState<{ id: string; text: string } | null>(null);
   const [mazat, setMazat] = useState<Karta | null>(null);
   const [maze, setMaze] = useState(false);
@@ -184,6 +210,23 @@ function Seznam({ ja }: { ja: Ja }) {
   const chybaApi = (err: unknown, text: string) => {
     if (err instanceof ChybaApi && err.status === 401) setPin(true);
     else setChyba(`${text}${err instanceof Error ? `: ${err.message}` : ''}`);
+  };
+
+  const vytvoritUkazku = async () => {
+    setTvoriUkazku(true);
+    try {
+      const r = await apiUkazka.vytvorit();
+      location.href = `/?ukazka=${encodeURIComponent(r.id)}`;
+    } catch (err) {
+      setTvoriUkazku(false);
+      if (err instanceof ChybaApi && err.status === 409) await nacist();
+      chybaApi(err, 'Nepodařilo se vytvořit ukázku');
+    }
+  };
+
+  const skrytUvodUkazky = () => {
+    history.replaceState(null, '', '/');
+    setUvodUkazky(null);
   };
 
   const zalozit = async (e: FormEvent) => {
@@ -377,6 +420,7 @@ function Seznam({ ja }: { ja: Ja }) {
           )}
         </div>
         <div className="dm-cipy">
+          {s.ukazka && <span className="dm-cip-ukazka" title="Ukázkové dobrodružství vytvořené z knihovny">Ukázka</span>}
           {tady && <span className="dm-cip-druzina">Družina je tady</span>}
           {s.role === 'spoluvypravec' && <span className="dm-cip-spol">Spoluvypravěč</span>}
           {s.role === 'vlastnik' && (s.pocetSpoluvypravecu ?? 0) > 0 && <span>{s.pocetSpoluvypravecu === 1 ? '1 spoluvypravěč' : `${s.pocetSpoluvypravecu} spoluvypravěči`}</span>}
@@ -433,7 +477,7 @@ function Seznam({ ja }: { ja: Ja }) {
             </button>
             {s.role !== 'spoluvypravec' && (
               <button type="button" className="dm-tl maly nebezpecne" onClick={() => { setVic(null); setMazat(s); }}>
-                Smazat
+                {s.ukazka ? 'Smazat ukázku' : 'Smazat'}
               </button>
             )}
           </div>
@@ -459,6 +503,11 @@ function Seznam({ ja }: { ja: Ja }) {
           <span aria-hidden>✦</span> DnD scéna
         </a>
         <span className="dm-horni-vpravo">
+          {stoly !== null && stoly.length > 0 && !stoly.some((x) => x.ukazka && x.role === 'vlastnik') && (
+            <button type="button" className="dm-ukazka-tl" disabled={tvoriUkazku} onClick={vytvoritUkazku} title="Hotové mini-dobrodružství z knihovny: scény, bojová mapa, hádanka a scénář sezení">
+              {tvoriUkazku ? 'Vytvářím ukázku…' : 'Vytvořit ukázku'}
+            </button>
+          )}
           <a href="/navod" className="dm-navod">
             Návod
           </a>
@@ -470,6 +519,8 @@ function Seznam({ ja }: { ja: Ja }) {
           </span>
         </span>
       </nav>
+
+      {!priprava && <HostBanner />}
 
       {chyba && (
         <button className="dm-toast" onClick={() => setChyba(null)}>
@@ -518,34 +569,29 @@ function Seznam({ ja }: { ja: Ja }) {
             </section>
           )}
 
+          {uvodUkazky && stoly?.some((x) => x.id === uvodUkazky && x.ukazka) && <UkazkaUvod id={uvodUkazky} zavrit={skrytUvodUkazky} />}
+
           {prazdno && (
             <section className="dm-panel dm-uvitani">
               <h2>Vítej, vypravěči</h2>
-              <p className="dm-kniha">Stůl je prázdný. Pojďme připravit první dobrodružství.</p>
-              <ol className="dm-kroky">
-                <li>
-                  <span className="dm-cislo">1</span>
-                  <div>
-                    <b>Založ dobrodružství</b>
-                    <span>Pojmenuj kampaň nebo jednu hru. Otevře se ovladač.</span>
-                  </div>
-                </li>
-                <li>
-                  <span className="dm-cislo">2</span>
-                  <div>
-                    <b>Nahraj scény, mapy a hudbu</b>
-                    <span>Nebo si vyber z knihovny. Průvodce přípravou ukáže, co ještě chybí.</span>
-                  </div>
-                </li>
-                <li>
-                  <span className="dm-cislo">3</span>
-                  <div>
-                    <b>Pošli obraz na televizi</b>
-                    <span>V Chromu otevři televizi a pošli ji na Chromecast. Hraješ z telefonu.</span>
-                  </div>
-                </li>
-              </ol>
-              {formularNovy}
+              <p className="dm-kniha">Stůl je prázdný. Jak začneme?</p>
+              <div className="dm-start">
+                <div className="dm-start-karta dm-start-ukazka">
+                  <span className="dm-start-stitek">Doporučujeme</span>
+                  <h3>Vyzkoušej ukázkové dobrodružství</h3>
+                  <p>
+                    Hotové mini-dobrodružství „Ztracený důl u Mlžného brodu“: pět scén, bojová mapa s nepřáteli, hádanka, dvě postavy, hudba a scénář sezení. Za minutu si na televizi vyzkoušíš, co všechno aplikace umí. Kdykoli ho smažeš.
+                  </p>
+                  <button type="button" className="dm-tl zlate" disabled={tvoriUkazku} onClick={vytvoritUkazku}>
+                    {tvoriUkazku ? 'Vytvářím ukázku…' : 'Vyzkoušet ukázku'}
+                  </button>
+                </div>
+                <div className="dm-start-karta">
+                  <h3>Začít s prázdným</h3>
+                  <p>Pojmenuj vlastní kampaň nebo jednu hru. Otevře se ovladač, kam nahraješ scény, mapy a hudbu nebo si vybereš z knihovny.</p>
+                  {formularNovy}
+                </div>
+              </div>
               <p className="dm-tlumene dm-pozn">
                 Nejdřív si můžeš přečíst <a href="/navod">návod</a>. Rychlý start zabere pět minut.
               </p>
@@ -641,6 +687,12 @@ function Seznam({ ja }: { ja: Ja }) {
             </section>
           )}
         </>
+      )}
+
+      {!priprava && stoly !== null && (
+        <footer className="dm-paticka">
+          <ZpetnaVazbaTlacitko />
+        </footer>
       )}
 
       {novaKampan && (
@@ -760,9 +812,13 @@ function Seznam({ ja }: { ja: Ja }) {
       {mazat && (
         <div className="dm-zavesa" role="presentation" onClick={() => !maze && setMazat(null)}>
           <div className="dm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dm-mazat-nadpis" onClick={(e) => e.stopPropagation()}>
-            <h3 id="dm-mazat-nadpis">Smazat dobrodružství?</h3>
+            <h3 id="dm-mazat-nadpis">{mazat.ukazka ? 'Smazat ukázku?' : 'Smazat dobrodružství?'}</h3>
             <p>
-              Dobrodružství <b>„{mazat.nazev}“</b> zmizí i se všemi scénami, mapami, hráči a nahranými soubory. Nejde to vrátit. Můžeš si předtím stáhnout zálohu.
+              {mazat.ukazka ? (
+                <>Ukázka <b>„{mazat.nazev}“</b> zmizí i se svým scénářem a změnami, které jsi v ní udělal(a). Obrázky a hudba zůstávají v knihovně, takže si ukázku můžeš kdykoli vytvořit znovu.</>
+              ) : (
+                <>Dobrodružství <b>„{mazat.nazev}“</b> zmizí i se všemi scénami, mapami, hráči a nahranými soubory. Nejde to vrátit. Můžeš si předtím stáhnout zálohu.</>
+              )}
               {mazat.kampanId && kampane.some((k) => k.aktivniStul === mazat.id) && ' Družina kampaně se před smazáním přesune do jiného dobrodružství kampaně (pokud nějaké má).'}
             </p>
             <div className="dm-dialog-tl">
@@ -770,13 +826,54 @@ function Seznam({ ja }: { ja: Ja }) {
                 Ponechat
               </button>
               <button type="button" className="dm-tl nebezpecne" disabled={maze} onClick={smazat}>
-                {maze ? 'Mažu…' : 'Smazat navždy'}
+                {maze ? 'Mažu…' : mazat.ukazka ? 'Smazat ukázku' : 'Smazat navždy'}
               </button>
             </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+/** Úvodní list po vytvoření ukázky: tři kroky s tlačítky přímo do televize, ovladače a bojového režimu. */
+function UkazkaUvod({ id, zavrit }: { id: string; zavrit: () => void }) {
+  const e = encodeURIComponent(id);
+  return (
+    <section className="dm-panel dm-uvitani dm-ukazka-uvod" aria-labelledby="dm-ukazka-nadpis">
+      <h2 id="dm-ukazka-nadpis">Ukázka je připravená</h2>
+      <p className="dm-kniha">„Ztracený důl u Mlžného brodu“ už leží na tvém stole. Tři kroky a hraješ.</p>
+      <ol className="dm-kroky">
+        <li>
+          <span className="dm-cislo">1</span>
+          <div>
+            <b>Otevři TV (Chromecast nebo HDMI)</b>
+            <span>Na počítači u televize otevři obrazovku TV a pošli ji na Chromecast nebo kabelem HDMI. Zatím ukazuje hospodu.</span>
+            <a className="dm-tl maly zlate" href={`/tv/${e}`} target="_blank" rel="noreferrer">Otevřít TV</a>
+          </div>
+        </li>
+        <li>
+          <span className="dm-cislo">2</span>
+          <div>
+            <b>Otevři Ovladač, Scénář, Hrát</b>
+            <span>V ovladači je scénář „Ukázkové sezení“ s pěti kroky. Ťukni na Hrát (tím scénář spustíš) a pak na Začít a Další, televize se mění podle kroků. U každého kroku najdeš tahák s tipem, co vyzkoušet.</span>
+            <a className="dm-tl maly zlate" href={`/ovladac/${e}#scenar`}>Otevřít ovladač se scénářem</a>
+          </div>
+        </li>
+        <li>
+          <span className="dm-cislo">3</span>
+          <div>
+            <b>Zkus bojový režim na mapě</b>
+            <span>Čtvrtý krok přepne televizi na bojovou mapu s koboldy, skřety a ogrem. V bojovém režimu spusť iniciativu a zkus tahy a zásahy.</span>
+            <a className="dm-tl maly zlate" href={`/boj/${e}`}>Otevřít bojový režim</a>
+          </div>
+        </li>
+      </ol>
+      <div className="dm-uvod-tl">
+        <button type="button" className="dm-tl" onClick={zavrit}>Skrýt návod</button>
+      </div>
+      <p className="dm-tlumene dm-pozn">Ukázku najdeš níž v seznamu a kdykoli ji smažeš. Pak si založ vlastní dobrodružství.</p>
+    </section>
   );
 }
 

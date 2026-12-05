@@ -50,6 +50,23 @@ export async function smazatSoubor(klic: string) {
   }
 }
 
+/** Neveřejný soubor (zálohy): klíč s náhodnou příponou, bez veřejné cache; čte se jen přes API s přihlašovacími údaji. */
+export async function ulozitSoukromySoubor(klic: string, data: ArrayBuffer | string, typ: string) {
+  const res = await s3().fetch(verejnaUrl(klic), {
+    method: 'PUT',
+    body: data,
+    headers: { 'content-type': typ, 'cache-control': 'private, no-store' },
+  });
+  if (!res.ok) throw new Error(`Uložení souboru selhalo (${res.status}): ${await res.text()}`);
+}
+
+/** Přečte soubor z úložiště podepsaným požadavkem (pro neveřejné soubory, např. zálohy). */
+export async function nacistSoubor(klic: string): Promise<ArrayBuffer> {
+  const res = await s3().fetch(verejnaUrl(klic), { method: 'GET' });
+  if (!res.ok) throw new Error(`Načtení souboru selhalo (${res.status})`);
+  return res.arrayBuffer();
+}
+
 export function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -343,7 +360,7 @@ export async function ucetZPozadavku(req: Request): Promise<Ucet | null> {
   const rows = (await sql()`
     SELECT u.id, u.email, u.jmeno, u.overen, u.spravce, u.ulozeno_bajtu AS "ulozenoBajtu", u.limit_bajtu AS "limitBajtu"
     FROM relace r JOIN ucty u ON u.id = r.ucet_id
-    WHERE r.token_hash = ${hash} AND r.vyprsi > now()`) as Omit<Ucet, 'relace'>[];
+    WHERE r.token_hash = ${hash} AND r.vyprsi > now() AND NOT u.blokovan`) as Omit<Ucet, 'relace'>[];
   if (!rows.length) return null;
   const u = rows[0];
   return { ...u, ulozenoBajtu: Number(u.ulozenoBajtu), limitBajtu: Number(u.limitBajtu), relace: hash };
@@ -377,8 +394,10 @@ export async function pristupKeStulu(req: Request, stulId: string | null | undef
   const puvod = overitPuvod(req);
   if (puvod) return { ok: false, odpoved: puvod };
   if (!stulId) return { ok: false, odpoved: chyba('Chybí dobrodružství') };
-  const rows = (await sql()`SELECT vlastnik FROM stoly WHERE id = ${stulId}`) as { vlastnik: string | null }[];
+  const rows = (await sql()`SELECT s.vlastnik, coalesce(u.blokovan, false) AS blokovan FROM stoly s LEFT JOIN ucty u ON u.id = s.vlastnik WHERE s.id = ${stulId}`) as { vlastnik: string | null; blokovan: boolean }[];
   if (!rows.length) return { ok: false, odpoved: chyba('Dobrodružství neexistuje', 404) };
+  // zablokovaný účet vlastníka: dobrodružství nejde spravovat ani spoluvypravěčům (TV a hráči fungují dál)
+  if (rows[0].blokovan) return { ok: false, odpoved: chyba('Účet vlastníka tohoto dobrodružství je zablokovaný', 403) };
   const vlastnik = rows[0].vlastnik;
   if (!vlastnik) {
     const pin = overitPin(req);
@@ -543,6 +562,8 @@ export async function smazatDobrodruzstvi(id: string) {
     UNION ALL SELECT podklad->>'klic' FROM mapy WHERE stul_id = ${id} AND podklad ? 'klic'`) as { klic: string }[];
   const zetony = (await db`SELECT klic, url FROM zetony WHERE stul_id = ${id} AND klic IS NOT NULL`) as { klic: string; url: string }[];
   const vlastnik = (await db`SELECT vlastnik FROM stoly WHERE id = ${id}`) as { vlastnik: string | null }[];
+  // soubory záloh (řádky v tabulce zalohy smaže ON DELETE CASCADE)
+  const zalohy = (await db`SELECT klic FROM zalohy WHERE stul_id = ${id}`.catch(() => [])) as { klic: string }[];
   await db`DELETE FROM stoly WHERE id = ${id}`;
   // Obrázky žetonů, portrétů a NPC můžou díky kampani používat i jiná dobrodružství (družina, převzaté NPC/nepřátelé) – ty se nemažou.
   const urls = zetony.map((z) => z.url);
@@ -555,7 +576,7 @@ export async function smazatDobrodruzstvi(id: string) {
              OR EXISTS (SELECT 1 FROM nepratele WHERE obrazek = u)`) as { u: string }[]).map((r) => r.u)
       : [],
   );
-  const smazat = [...klice.map((x) => x.klic), ...zetony.filter((z) => !pouzite.has(z.url)).map((z) => z.klic)];
+  const smazat = [...klice.map((x) => x.klic), ...zetony.filter((z) => !pouzite.has(z.url)).map((z) => z.klic), ...zalohy.map((x) => x.klic)];
   await Promise.all(smazat.map((x) => smazatSoubor(x)));
   await prepocitatVyuziti(vlastnik[0]?.vlastnik);
 }

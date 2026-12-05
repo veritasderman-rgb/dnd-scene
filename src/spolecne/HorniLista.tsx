@@ -1,6 +1,8 @@
 import './spolecne.css';
+import { useEffect, useRef, useState } from 'react';
 import { useTvHdmi } from '../hdmi/HdmiDialog';
-import { UcetCip } from './Prihlaseni';
+import { UcetCip, useJa } from './Prihlaseni';
+import { ZpetnaVazbaTlacitko } from './ZpetnaVazba';
 
 export type Sekce = 'ovladac' | 'boj' | 'mapy' | 'knihovna' | 'bestiar' | 'generator' | 'nastenka' | 'tv' | 'navod';
 
@@ -51,8 +53,43 @@ export default function HorniLista({ id, nazev, aktivni, vpravo }: { id: string;
       {vpravo && <div className="hl-vpravo">{vpravo}</div>}
       <div className="hl-ucet">
         <UcetCip kompaktni />
+        <MenuUctu />
       </div>
       {hdmi.dialog}
     </header>
+  );
+}
+
+/** Malé menu vedle čipu účtu: účet, správa (jen správce), nahlášení chyby. */
+function MenuUctu() {
+  const ja = useJa();
+  const [otevreno, setOtevreno] = useState(false);
+  const obal = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!otevreno) return;
+    const venku = (e: MouseEvent) => {
+      if (obal.current && !obal.current.contains(e.target as Node)) setOtevreno(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOtevreno(false);
+    document.addEventListener('mousedown', venku);
+    window.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', venku);
+      window.removeEventListener('keydown', esc);
+    };
+  }, [otevreno]);
+  const spravce = Boolean(ja?.ucet?.spravce);
+  return (
+    <div ref={obal} style={{ position: 'relative' }}>
+      <button type="button" className="hl-ucet-menu-tl" aria-haspopup="menu" aria-expanded={otevreno} aria-label="Menu účtu" title="Účet, nahlášení chyby" onClick={() => setOtevreno((o) => !o)}>
+        ▾
+      </button>
+      {/* menu zůstává v DOM (jen skryté), aby formulář zpětné vazby otevřený z něj nezmizel se zavřením menu */}
+      <div className="hl-ucet-menu" role="menu" hidden={!otevreno} onClick={(e) => (e.target as HTMLElement).closest('a,button') && setOtevreno(false)}>
+        <a role="menuitem" href="/ucet"><span aria-hidden>👤</span> {ja?.prihlasen ? 'Můj účet a zálohy' : 'Přihlásit se'}</a>
+        {spravce && <a role="menuitem" href="/sprava"><span aria-hidden>⚙</span> Správa</a>}
+        <ZpetnaVazbaTlacitko />
+      </div>
+    </div>
   );
 }

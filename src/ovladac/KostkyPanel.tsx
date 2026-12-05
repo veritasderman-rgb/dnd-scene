@@ -1,3 +1,4 @@
+import { posliUdalost } from './ZvukCil';
 import { useState } from 'react';
 import { api } from '../api';
 import { haptika, Sheet, Stepper } from './Komponenty';
@@ -27,7 +28,7 @@ export function KostkyPanel({ c }: { c: Ctx }) {
     setPosledni(h);
     if (verejny) {
       try {
-        await api.udalost(c.id, {
+        await posliUdalost(c, {
           typ: 'hod',
           vzorec: h.vzorec,
           vysledky: h.vysledky,

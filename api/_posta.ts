@@ -17,7 +17,7 @@ function falesnaAdresa(email: string) {
   return /(^|\.)(invalid|test|example)$/.test(domena) || /^example\.(com|org|net)$/.test(domena);
 }
 
-export async function poslatEmail(m: { komu: string; predmet: string; html: string; text: string }): Promise<{ ok: boolean; chyba?: string }> {
+export async function poslatEmail(m: { komu: string; predmet: string; html: string; text: string; odpovedet?: string }): Promise<{ ok: boolean; chyba?: string }> {
   const klic = process.env.RESEND_API_KEY;
   if (!klic) return { ok: false, chyba: 'Odesílání e-mailů není nastavené' };
   if (falesnaAdresa(m.komu)) return { ok: true };
@@ -31,6 +31,7 @@ export async function poslatEmail(m: { komu: string; predmet: string; html: stri
         subject: m.predmet,
         html: m.html,
         text: m.text,
+        ...(m.odpovedet ? { reply_to: m.odpovedet } : {}),
       }),
     });
     if (!res.ok) return { ok: false, chyba: `Resend ${res.status}` };
@@ -41,7 +42,17 @@ export async function poslatEmail(m: { komu: string; predmet: string; html: stri
 }
 
 export function esc(s: string) {
-  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
+/** Prosté čitelné HTML zprávy pro správce (zpětná vazba): všechny texty se escapují, odstavce zachovají zalomení. */
+export function prostyEmailHtml(titul: string, radky: [string, string][], text: string) {
+  const tab = radky.map(([k, v]) => `<tr><td style="padding:3px 12px 3px 0;color:#666;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:3px 0;word-break:break-word">${esc(v)}</td></tr>`).join('');
+  return `<!doctype html><html lang="cs"><body style="font-family:Arial,sans-serif;font-size:15px;color:#222;line-height:1.5;max-width:640px;margin:0 auto;padding:16px">
+<h2 style="margin:0 0 12px;font-size:18px">${esc(titul)}</h2>
+<div style="white-space:pre-wrap;background:#f6f3ec;border:1px solid #e2dccd;border-radius:8px;padding:12px 14px">${esc(text)}</div>
+<table style="margin-top:14px;font-size:13px;border-collapse:collapse">${tab}</table>
+</body></html>`;
 }
 
 /** HTML ve stejném stylu jako pozvánka hráčů (tmavý pergamen, zlaté tlačítko). */

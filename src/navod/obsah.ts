@@ -168,6 +168,8 @@ export const KAPITOLY: Kapitola[] = [
     bloky: [
       { t: 'h', x: 'Hraní podle scénáře' },
       { t: 'p', x: 'V záložce **Scénář** spusť herní režim. Na mobilu vidíš velký tahák aktuálního kroku, tlačítkem **Další** přejdeš na další krok a televize se sama přepne. Dole vidíš, co přijde dál, a seznamem můžeš skočit na libovolný krok. Přepínač **jen poznámky** posouvá tahák bez změny televize, hodí se, když družina odbočí.' },
+      { t: 'h', x: 'Jednoduchý ovladač a oblíbená tlačítka' },
+      { t: 'p', x: '**Jednoduchý režim** ovladače zobrazí jen Scény, Hudbu, Mapu, Boj a Scénář; vše ostatní najdeš pod **Další** a režim přepneš přepínačem nahoře. **Oblíbená tlačítka** (až 8 efektů, zvuků a předvoleb) si upravíš v editaci a ukládají se u dobrodružství na tomto zařízení. **Přechod mezi scénami** (prolnutí, zatmívačka, stránka, žádný) a jeho rychlost nastavíš ve Scénách; hudba se při změně skladby plynule ztlumí a znovu zesílí. U Zvuků zvolíš, **kde hrají**: automaticky (na TV, a když není připojená, v tomto zařízení), na TV, tady, nebo obojí. Hudba a ambience z YouTube hrají vždy jen na TV.' },
       { t: 'h', x: 'Scény a hudba' },
       { t: 'p', x: 'Záložka **Scény**: klepni na obrázek a televize se plynule přepne. **Pomalý pohyb obrazu** (Ken Burns) obrázek jemně přibližuje. Přepínač zobrazení volí, jestli se obrázek vejde celý, nebo vyplní obrazovku. Záložka **Hudba** spustí nebo zastaví playlist, přeskočí skladbu a nastaví hlasitost.' },
       { t: 'h', x: 'Efekty a zvuky' },
@@ -410,6 +412,15 @@ export const KAPITOLY: Kapitola[] = [
       { t: 'h', x: 'Záloha a obnova' },
       { t: 'p', x: 'Na úvodní stránce má každé dobrodružství tlačítko **Záloha**: stáhne soubor JSON se vším, co v dobrodružství je. Tlačítko **Obnovit ze zálohy** ho nahraje jako nové dobrodružství. Zálohu si udělej před větší úpravou i před smazáním.' },
       { t: 'pozor', x: 'Smazání dobrodružství je nevratné. Smaže i všechny nahrané obrázky a zvuky. Aplikace se předtím zeptá.' },
+      { t: 'h', x: 'Zálohy' },
+      { t: 'ul', x: [
+        'Aplikace zálohuje každé dobrodružství **automaticky jednou denně**, pokud se od poslední zálohy změnilo. Drží 7 denních a 4 týdenní zálohy.',
+        'Na stránce [Účet](/ucet#zalohy) v části **Zálohy dobrodružství** vybereš dobrodružství, uděláš **Zálohovat teď** (až 20 ručních záloh) a zálohu stáhneš nebo smažeš.',
+        '**Obnovit jako nové** vytvoří ze zálohy nové dobrodružství ve stejném účtu (a kampani). To současné zůstane beze změny.',
+        'Zálohy se nepočítají do úložiště účtu. Se smazáním dobrodružství se smažou i jeho zálohy – před smazáním si zálohu stáhni.',
+      ] },
+      { t: 'h', x: 'Nahlášení chyby' },
+      { t: 'p', x: 'Něco nefunguje nebo máš nápad? V horní liště klepni na **▾** vedle účtu → **Nahlásit chybu / napsat autorovi** (najdeš to i na stránce [Účet](/ucet)). Vyber Chyba, Nápad nebo Dotaz a napiš, co se stalo. Přidá se adresa stránky (bez tajných klíčů z odkazů hráčů) a typ prohlížeče. Hráči bez účtu můžou připsat e-mail, pokud chtějí odpověď.' },
     ],
   },
   {

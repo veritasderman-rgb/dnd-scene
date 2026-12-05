@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ChybaApi, odkazTv } from '../api';
+import { api, apiZalohy, ChybaApi, odkazTv } from '../api';
+import { ZpetnaVazbaTlacitko } from '../spolecne/ZpetnaVazba';
+import { ZalohyDobrodruzstvi } from '../sprava/Zalohy';
 import HorniLista from '../spolecne/HorniLista';
 import Hledani from '../ovladac/Hledani';
 import { Listek, PinVyzva, Sheet } from '../ovladac/Komponenty';
@@ -20,6 +22,11 @@ import TabSceny from '../ovladac/TabSceny';
 import TabScenar from '../ovladac/Scenar';
 import TabText from '../ovladac/TabText';
 import { useStul } from '../ovladac/useStul';
+import { ZvukNikdoVyzva } from '../ovladac/ZvukCil';
+import { useRezim } from '../ovladac/rezim';
+import type { Rezim } from '../ovladac/rezim';
+import { JednoducheHudba, JednoducheMapa, JednoducheScena } from '../ovladac/JednoducheTaby';
+import { OblibenaMini } from '../ovladac/OblibenaTlacitka';
 import { useTvHdmi } from '../hdmi/HdmiDialog';
 import { ZahadySheet } from '../ovladac/Zahady';
 import Zapisnik from '../ovladac/Zapisnik';
@@ -39,6 +46,34 @@ function useSirokeOkno(dotaz = '(min-width: 900px)') {
 function jeTextovePole(el: EventTarget | null) {
   if (!(el instanceof HTMLElement)) return false;
   return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
+}
+
+/** Záložky jednoduchého ovladače (zbytek je přes tlačítko Další). */
+const JEDNODUCHE_TABY: { klic: Tab; popisek: string; ikona: string }[] = [
+  { klic: 'sceny', popisek: 'Scény', ikona: '🖼' },
+  { klic: 'hudba', popisek: 'Hudba', ikona: '♪' },
+  { klic: 'mapy', popisek: 'Mapa', ikona: '🗺' },
+  { klic: 'boj', popisek: 'Boj', ikona: '⚔' },
+  { klic: 'scenar', popisek: 'Scénář', ikona: '📜' },
+];
+/** Záložky, které mají v jednoduchém režimu odlehčenou podobu (Boj a Scénář jsou stejné jako v plném). */
+const ZJEDNODUSENE: Tab[] = ['sceny', 'hudba', 'mapy'];
+
+function PrepinacRezimu({ rezim, onZmena, plny }: { rezim: Rezim; onZmena: (r: Rezim) => void; plny?: boolean }) {
+  return (
+    <div className={`ov-rezim ${plny ? 'plny' : ''}`} role="radiogroup" aria-label="Režim ovladače">
+      {(
+        [
+          { k: 'jednoduchy', p: 'Jednoduchý' },
+          { k: 'vse', p: 'Vše' },
+        ] as const
+      ).map((x) => (
+        <button key={x.k} type="button" role="radio" aria-checked={rezim === x.k} className={rezim === x.k ? 'aktivni' : ''} onClick={() => onZmena(x.k)}>
+          {x.p}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function hashZAdresy(): string {
@@ -99,8 +134,16 @@ export default function Ovladac({ id }: { id: string }) {
   const [pinPotreba, setPinPotreba] = useState(false);
   const [menu, setMenu] = useState(false);
   const [hledani, setHledani] = useState(false);
+  const [zalohy, setZalohy] = useState(false);
+  const zalohaPojistka = useRef(false);
   const [list, setListStav] = useState<List | null>(null);
   const [predvolba, setPredvolba] = useState<{ jmeno: string; n: number } | null>(null);
+  const { rezim, setRezim, napoveda, zavritNapovedu } = useRezim();
+  /** v jednoduchém režimu: záložka otevřená v plné podobě (přes hledání, menu nebo odkaz s #sekcí) */
+  const [rozsireny, setRozsireny] = useState<Tab | null>(() => {
+    const h = HASHE[hashZAdresy()];
+    return h && h.druh === 'tab' && h.sekce ? h.tab : null;
+  });
   const cislo = useRef(0);
   const siroke = useSirokeOkno();
   const hdmi = useTvHdmi(id);
@@ -108,6 +151,13 @@ export default function Ovladac({ id }: { id: string }) {
   const naTabu = useRef<Tab>(tab);
   naTabu.current = tab;
   const nacteno = stul != null;
+
+  /* líná denní záloha: nejvýš jednou za načtení stránky, chyby se ignorují */
+  useEffect(() => {
+    if (!nacteno || zalohaPojistka.current) return;
+    zalohaPojistka.current = true;
+    apiZalohy.pojistka(id).catch(() => undefined);
+  }, [nacteno, id]);
 
   const zapsatHash = useCallback((h: string) => {
     try {
@@ -314,6 +364,7 @@ export default function Ovladac({ id }: { id: string }) {
     setHledani(false);
     if (cil.druh === 'tab') {
       setListStav(null);
+      setRozsireny(ZJEDNODUSENE.includes(cil.tab) && cil.sekce ? cil.tab : null);
       const hashKlic = cil.sekce && HASHE[cil.sekce] ? cil.sekce : cil.tab;
       setTab(cil.tab, hashKlic);
       if (cil.tab !== 'text') setPredvolba(null);
@@ -338,6 +389,14 @@ export default function Ovladac({ id }: { id: string }) {
   idiRef.current = idi;
 
   const vyberPolozku = (p: Polozka) => idi(p.cil);
+
+  const jednoduchy = rezim === 'jednoduchy';
+  const sirokeRozlozeni = siroke && !jednoduchy;
+  /** jednoduchá podoba záložky (jinak se ukáže plná) */
+  const lehka = jednoduchy && ZJEDNODUSENE.includes(tab) && rozsireny !== tab;
+  const naVicNaviguji = jednoduchy && !JEDNODUCHE_TABY.some((t) => t.klic === tab);
+  const zpetNaJednoduche = jednoduchy && (rozsireny === tab || naVicNaviguji);
+  const otevritMenu = () => setMenu(true);
 
   return (
     <div className="ov">
@@ -372,9 +431,12 @@ export default function Ovladac({ id }: { id: string }) {
             </span>
           </div>
         </div>
-        <span className={`ov-pilulka ${stul.stav.rezim === 'mapa' ? 'mapa' : ''}`} title="Co právě ukazuje televize">
-          {naTv}
-        </span>
+        <div className="ov-hlava-rada">
+          <span className={`ov-pilulka ${stul.stav.rezim === 'mapa' ? 'mapa' : ''}`} title="Co právě ukazuje televize">
+            {naTv}
+          </span>
+          <PrepinacRezimu rezim={rezim} onZmena={setRezim} />
+        </div>
         <button type="button" className="ov-tl maly ov-jen-siroke" onClick={odkazTvKlik} title="Zkopírovat odkaz na televizi (Chromecast, prohlížeč v televizi)">
           Odkaz na TV
         </button>
@@ -396,7 +458,9 @@ export default function Ovladac({ id }: { id: string }) {
 
       <Listek sprava={toasty} zavrit={(tid) => setToasty((t) => t.filter((x) => x.id !== tid))} />
 
-      {siroke ? (
+      {!(lehka && tab === 'sceny') && <OblibenaMini c={c} rezimJednoduchy={jednoduchy} />}
+
+      {sirokeRozlozeni ? (
         <main className="ov-obsah siroky">
           <div className="ov-sloupec">
             <div data-ov-tab="sceny">
@@ -426,25 +490,54 @@ export default function Ovladac({ id }: { id: string }) {
         </main>
       ) : (
         <>
-          <main className="ov-obsah">
+          <main className={`ov-obsah ${jednoduchy ? 'jednoduchy' : ''}`}>
+            {jednoduchy && napoveda && (
+              <div className="ov-rezim-napoveda" role="note">
+                <p>
+                  <b>Jednoduchý ovladač.</b> Vidíš jen to nejdůležitější. Všechno ostatní najdeš pod tlačítkem <b>Další</b>, nebo přepni nahoře na <b>Vše</b>.
+                </p>
+                <div className="ov-dva">
+                  <button type="button" className="ov-tl zlate" onClick={zavritNapovedu}>
+                    Rozumím
+                  </button>
+                  <button type="button" className="ov-tl" onClick={() => setRezim('vse')}>
+                    Přepnout na Vše
+                  </button>
+                </div>
+              </div>
+            )}
+            {zpetNaJednoduche && (
+              <button
+                type="button"
+                className="ov-tl maly ov-zpet-jednoduchy"
+                onClick={() => {
+                  setRozsireny(null);
+                  setListStav(null);
+                  setTab(naVicNaviguji ? 'sceny' : tab);
+                }}
+              >
+                ← Zpět na jednoduchý ovladač
+              </button>
+            )}
             <div data-ov-tab={tab}>
-              {tab === 'sceny' && <TabSceny c={c} />}
-              {tab === 'mapy' && <TabMapy c={c} />}
+              {tab === 'sceny' && (lehka ? <JednoducheScena c={c} onDalsi={otevritMenu} /> : <TabSceny c={c} />)}
+              {tab === 'mapy' && (lehka ? <JednoducheMapa c={c} onDalsi={otevritMenu} /> : <TabMapy c={c} />)}
               {tab === 'boj' && <TabBoj c={c} />}
               {tab === 'efekty' && <TabEfekty c={c} />}
-              {tab === 'hudba' && <TabHudba c={c} />}
+              {tab === 'hudba' && (lehka ? <JednoducheHudba c={c} onDalsi={otevritMenu} /> : <TabHudba c={c} />)}
               {tab === 'text' && <TabText c={c} />}
               {tab === 'scenar' && <TabScenar c={c} />}
             </div>
           </main>
-          <nav className="ov-nav" aria-label="Sekce">
-            {TABY.map((t) => (
+          <nav className={`ov-nav ${jednoduchy ? 'jednoduchy' : ''}`} aria-label="Sekce">
+            {(jednoduchy ? JEDNODUCHE_TABY : TABY).map((t) => (
               <button
                 key={t.klic}
                 type="button"
-                className={tab === t.klic ? 'aktivni' : ''}
-                aria-current={tab === t.klic ? 'page' : undefined}
+                className={tab === t.klic && !naVicNaviguji ? 'aktivni' : ''}
+                aria-current={tab === t.klic && !naVicNaviguji ? 'page' : undefined}
                 onClick={() => {
+                  setRozsireny(null);
                   setTab(t.klic);
                   document.querySelector('.ov-obsah')?.scrollTo({ top: 0 });
                   if (t.klic !== 'text') setPredvolba(null);
@@ -454,14 +547,25 @@ export default function Ovladac({ id }: { id: string }) {
                 {t.popisek}
               </button>
             ))}
+            {jednoduchy && (
+              <button type="button" className={naVicNaviguji ? 'aktivni' : ''} onClick={otevritMenu} aria-label="Další: celé menu a hledání">
+                <span className="ov-nav-ikona">⋯</span>
+                Další
+              </button>
+            )}
           </nav>
         </>
       )}
 
+      <ZvukNikdoVyzva />
       <KostkyPlovouci c={c} />
 
       {menu && (
         <Sheet nadpis="Menu" onZavrit={() => setMenu(false)} plny siroky>
+          <div className="ov-menu-rezim">
+            <PrepinacRezimu rezim={rezim} onZmena={setRezim} plny />
+            <small>{jednoduchy ? 'Jednoduchý: 5 záložek a jen to podstatné.' : 'Vše: všechny záložky a nastavení.'}</small>
+          </div>
           <button type="button" className="ov-tl siroke ov-menu-hledat" style={{ marginTop: 0 }} onClick={() => { setMenu(false); setHledani(true); }}>
             🔍 Hledat sekci nebo akci…
           </button>
@@ -496,10 +600,31 @@ export default function Ovladac({ id }: { id: string }) {
                       </li>
                     );
                   })}
+                  {sk === 'Nastavení' && (
+                    <>
+                      <li>
+                        <button type="button" className="ov-menu-pol" onClick={() => { setMenu(false); setZalohy(true); }}>
+                          <span className="ov-menu-ikona" aria-hidden="true">💾</span>
+                          <span className="ov-menu-text">
+                            <b>Zálohy</b>
+                            <small>Uložit, stáhnout nebo obnovit dobrodružství</small>
+                          </span>
+                        </button>
+                      </li>
+                      <li>
+                        <ZpetnaVazbaTlacitko className="ov-menu-pol" text="Nahlásit chybu" />
+                      </li>
+                    </>
+                  )}
                 </ul>
               </section>
             );
           })}
+        </Sheet>
+      )}
+      {zalohy && (
+        <Sheet nadpis="Zálohy" onZavrit={() => setZalohy(false)} siroky>
+          <ZalohyDobrodruzstvi id={id} />
         </Sheet>
       )}
       {hdmi.dialog}

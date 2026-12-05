@@ -8,6 +8,7 @@ import CasPocasi from './CasPocasi';
 import KnihovnaVyber, { usePrehravac, ZVUKY_RYCHLE } from './KnihovnaVyber';
 import { SYNTH_ZVUKY as SYNTH } from './konstanty';
 import Reakce from './Reakce';
+import { posliUdalost, ZvukCilChip } from './ZvukCil';
 
 const EFEKTY: { typ: 'blesk' | 'otres' | 'zasah' | 'vybuch' | 'kouzlo' | 'leceni'; popisek: string; ikona: string; barva: string }[] = [
   { typ: 'blesk', popisek: 'Blesk', ikona: '⚡', barva: '#f0e08a' },
@@ -68,7 +69,7 @@ export default function TabEfekty({ c }: { c: Ctx }) {
     setStisknuto(klic);
     setTimeout(() => setStisknuto((k) => (k === klic ? null : k)), 220);
     try {
-      await api.udalost(id, u);
+      await posliUdalost(c, u);
     } catch (e) {
       c.chyba('Nepodařilo se spustit efekt', e);
     }
@@ -175,7 +176,7 @@ export default function TabEfekty({ c }: { c: Ctx }) {
         <Segment mrizka hodnoty={NADECHY} vybrano={stav.nadech} onVyber={(k) => c.zmenit({ nadech: k })} />
       </Sekce>
 
-      <Sekce klic="zvuky" tip="Zvukové efekty pro TV: vestavěné syntetické zvuky nebo vlastní nahrané soubory a zvuky z knihovny (do 4 MB)." nadpis="Zvuky">
+      <Sekce klic="zvuky" tip="Zvukové efekty pro TV: vestavěné syntetické zvuky nebo vlastní nahrané soubory a zvuky z knihovny (do 4 MB)." nadpis="Zvuky" extra={<ZvukCilChip c={c} />}>
         <div className="zv-mrizka">
           {SYNTH.map((z) => (
             <button
