@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dungeon } from './dungeon';
 import type { Stretnuti } from './stretnuti';
+import type { Nebezpeci } from './nebezpeci';
 
 export interface VrstvyNahledu {
   cisla: boolean;
@@ -23,7 +24,7 @@ function inicialy(nazev: string) {
 }
 
 /** Živý náhled s posunem a přiblížením (myš, kolečko, prsty) a překryvem jen pro PJ. */
-export default function Nahled({ dungeon, obrazek, stretnuti, vrstvy, verze }: { dungeon: Dungeon; obrazek: HTMLCanvasElement; stretnuti: Stretnuti[]; vrstvy: VrstvyNahledu; verze: string }) {
+export default function Nahled({ dungeon, obrazek, stretnuti, vrstvy, verze, nebezpeci = [] }: { dungeon: Dungeon; obrazek: HTMLCanvasElement; stretnuti: Stretnuti[]; vrstvy: VrstvyNahledu; verze: string; nebezpeci?: Nebezpeci[] }) {
   const platno = useRef<HTMLCanvasElement>(null);
   const obal = useRef<HTMLDivElement>(null);
   const kamera = useRef<Kamera>({ x: 0, y: 0, z: 0.2 });
@@ -131,6 +132,8 @@ export default function Nahled({ dungeon, obrazek, stretnuti, vrstvy, verze }: {
       /* pasti a truhly */
       for (const t of d.pasti) znacka(ctx, (t.x + 0.5) * b, (t.y + 0.5) * b, b * 0.3, '#e0533f', '!');
       for (const t of d.truhly) znacka(ctx, (t.x + 0.5) * b, (t.y + 0.5) * b, b * 0.3, '#d4a54a', '$');
+      /* nebezpečí prostředí */
+      for (const n of nebezpeci) znacka(ctx, (n.x + n.velikost / 2) * b, (n.y + n.velikost / 2) * b, b * 0.3 * n.velikost, '#a78bfa', '!');
       /* nepřátelé */
       for (const s of stretnuti) {
         for (const u of s.umisteni) {

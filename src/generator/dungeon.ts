@@ -12,6 +12,8 @@ import type { StylDungeonu, StylId, VelikostDungeonu } from './styly';
 export const ZED = 0;
 export const PODLAHA = 1;
 export const VODA = 2;
+/** propast / trhlina: nepřekročitelné políčko (mosty jsou PODLAHA) */
+export const PROPAST = 3;
 
 export interface ParametryDungeonu {
   styl: StylId;
@@ -108,6 +110,11 @@ export interface Dungeon {
   blokovano: Uint8Array;
   /** organický obrys (jeskyně) v pixelech: uzavřené mnohoúhelníky [x0,y0,x1,y1,…] */
   obrysy: number[][] | null;
+  /** obrysy propastí/trhlin včetně mostů a jezer (Podtemno, Ledová jeskyně) */
+  propasti: number[][] | null;
+  jezera: number[][] | null;
+  /** buňky opracovaných kamenných komnat (Podtemno) */
+  kamenne: Uint8Array;
   steny: Stena[];
   /** vstupní buňka (pro BFS hloubky a hráče) */
   start: number;
@@ -142,6 +149,7 @@ export function generovatDungeon(par: ParametryDungeonu): Dungeon {
     rng,
     styl,
     sirka: par.sirkaChodby || styl.sirkaChodby,
+    kamenne: new Uint8Array(W * H),
   };
 
   if (styl.tvar === 'jeskyne') rozlozitJeskyne(g, vel.mistnosti, par.hustota);
@@ -185,6 +193,9 @@ export function generovatDungeon(par: ParametryDungeonu): Dungeon {
     stezkaVen: null,
     blokovano: new Uint8Array(W * H),
     obrysy: null,
+    propasti: null,
+    jezera: null,
+    kamenne: g.kamenne,
     steny: [],
     start: 0,
   };
@@ -197,6 +208,12 @@ export function generovatDungeon(par: ParametryDungeonu): Dungeon {
   najitOtvory(d);
   urcitDvere(d, rng);
   umistitVstup(d, rng);
+  const podzemi = par.styl === 'podtemno' || par.styl === 'ledova';
+  if (podzemi) {
+    const r = vytvoritRng(odvoditSeed(par.seed, 7));
+    pridatPropasti(d, r);
+    pridatVodu(d, r);
+  }
   spocitatHloubky(d);
   ocislovat(d);
   if (par.rekvizity) umistitRekvizity(d, vytvoritRng(odvoditSeed(par.seed, 3)));
@@ -206,6 +223,14 @@ export function generovatDungeon(par: ParametryDungeonu): Dungeon {
   if (styl.tvar === 'jeskyne' || par.styl === 'doly') {
     d.obrysy = obrysJeskyne(d, styl.tvar === 'jeskyne' ? 0.34 : 0.3);
     d.steny = stenyZObrysu(d.obrysy);
+    if (podzemi) {
+      const maPropast = d.mapa.includes(PROPAST);
+      const most = new Set<number>();
+      for (const r of d.rekvizity)
+        if (r.typ === 'most') for (let yy = r.y; yy < r.y + r.h; yy++) for (let xx = r.x; xx < r.x + r.w; xx++) most.add(yy * W + xx);
+      if (maPropast) d.propasti = marchingObrys(d, (x, y) => (d.mapa[y * W + x] === PROPAST || most.has(y * W + x) ? 1 : 0), 0.42, odvoditSeed(par.seed, 10), null);
+      if (d.mapa.includes(VODA)) d.jezera = marchingObrys(d, (x, y) => (d.mapa[y * W + x] === VODA ? 1 : 0), 0.36, odvoditSeed(par.seed, 12), null);
+    }
   } else {
     d.steny = stenyZBunek(d);
   }
@@ -226,6 +251,7 @@ interface Stavba {
   rng: Rng;
   styl: StylDungeonu;
   sirka: number;
+  kamenne: Uint8Array;
 }
 
 function protinaSe(a: Obdelnik, b: Obdelnik, mezera: number) {
@@ -582,8 +608,16 @@ function rozlozitJeskyne(g: Stavba, pocet: number, hustota: number) {
   const obdelniky = umistitObdelniky(g, pocet, g.styl.mistnost, 3, W, []);
   g.rect = [];
   g.role = [];
-  for (const r of obdelniky) {
-    const blob = organickyTvar(r.w, r.h, rng);
+  /* Podtemno: část místností jsou opracované kamenné komnaty (obdélník) */
+  const kamenna = new Set<number>();
+  if (g.styl.id === 'podtemno') {
+    obdelniky.forEach((r, k) => {
+      if (r.w >= 4 && r.h >= 4 && rng.chance(0.3)) kamenna.add(k);
+    });
+    if (!kamenna.size && obdelniky.length >= 5) kamenna.add(2);
+  }
+  for (const [k, r] of obdelniky.entries()) {
+    const blob = kamenna.has(k) ? obdelnikBunek(r.w, r.h) : organickyTvar(r.w, r.h, rng);
     if (blob.length < 8) continue;
     const index = g.rect.length;
     let x0 = Infinity;
@@ -595,6 +629,7 @@ function rozlozitJeskyne(g: Stavba, pocet: number, hustota: number) {
       const y = r.y + by;
       g.mapa[y * W + x] = PODLAHA;
       g.idx[y * W + x] = index;
+      if (kamenna.has(k)) g.kamenne[y * W + x] = 1;
       x0 = Math.min(x0, x);
       y0 = Math.min(y0, y);
       x1 = Math.max(x1, x);
@@ -641,6 +676,12 @@ function rozlozitJeskyne(g: Stavba, pocet: number, hustota: number) {
       if (a && dd && !b && !c) g.mapa[y * W + x + 1] = PODLAHA;
       else if (b && c && !a && !dd) g.mapa[y * W + x] = PODLAHA;
     }
+}
+
+function obdelnikBunek(w: number, h: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out.push([x, y]);
+  return out;
 }
 
 /** Celulární automat v elipse; vrací buňky největší souvislé oblasti. */
@@ -983,6 +1024,10 @@ function pripravitPolohovac(d: Dungeon): Polohovac {
     }
   }
   if (d.start) uDveri[d.start] = 1;
+  for (const r of d.rekvizity) {
+    if (r.typ !== 'most') continue;
+    for (let yy = r.y; yy < r.y + r.h; yy++) for (let xx = r.x; xx < r.x + r.w; xx++) obsazeno[yy * W + xx] = 1;
+  }
   return { d, obsazeno, uDveri };
 }
 
@@ -994,7 +1039,7 @@ function volno(p: Polohovac, mi: number, x: number, y: number, w: number, h: num
       if (xx < 0 || yy < 0 || xx >= W || yy >= d.vyska) return false;
       const i = yy * W + xx;
       if (mi >= 0 && d.mistnostIdx[i] !== mi) return false;
-      if (d.mapa[i] === ZED || (!voda && d.mapa[i] === VODA)) return false;
+      if (d.mapa[i] === ZED || d.mapa[i] === PROPAST || (!voda && d.mapa[i] === VODA)) return false;
       if (p.obsazeno[i] || p.uDveri[i]) return false;
     }
   return true;
@@ -1082,6 +1127,8 @@ const TEMATA: Record<StylId, string[]> = {
   doly: ['ruda', 'sklad', 'tabor', 'zavalena', 'ruda'],
   kanaly: ['nanos', 'doupe', 'sklad', 'nanos'],
   ruiny: ['sloupy', 'tabor', 'socha', 'studna', 'zarostla'],
+  podtemno: ['houbovy', 'houbovy', 'houbovy', 'krapniky', 'doupe', 'balvany', 'krystaly'],
+  ledova: ['snezna', 'snezna', 'zmrzla', 'krapniky', 'krystaly', 'doupe', 'balvany'],
 };
 
 function umistitRekvizity(d: Dungeon, rng: Rng) {
@@ -1090,6 +1137,7 @@ function umistitRekvizity(d: Dungeon, rng: Rng) {
   d.mistnosti.forEach((m, mi) => {
     if (!m.bunky.length) return;
     let tema = rng.pick(TEMATA[styl]);
+    if (styl === 'podtemno' && m.bunky.length && m.bunky.filter((i) => d.kamenne[i]).length > m.bunky.length * 0.6) tema = 'kamenna';
     if (m.role === 'lod') tema = 'lod';
     if (m.role === 'svatyne') tema = 'oltar';
     if (m.vstup) tema = styl === 'ruiny' ? 'zarostla' : 'vstup';
@@ -1123,6 +1171,36 @@ function umistitRekvizity(d: Dungeon, rng: Rng) {
         zkusit(p, rng, mi, 'zaroviste', 1, 1, true);
         zkusit(p, rng, mi, 'zaroviste', 1, 1, true);
         rozhazetVMistnosti(p, rng, mi, ['svicky', 'svicky', 'koberec_maly'], r(plocha / 10));
+        break;
+      case 'houbovy':
+        for (let k = 0; k < r(plocha / 16); k++) zkusit(p, rng, mi, 'houba_velka', 1, 1, true);
+        rozhazetVMistnosti(p, rng, mi, ['houby_zari', 'houby_zari', 'houby_zari', 'kaluz'], r(plocha / 3.5));
+        zkusit(p, rng, mi, 'krapnik', 1, 1, true);
+        break;
+      case 'krystaly':
+        for (let k = 0; k < r(plocha / 14); k++) zkusit(p, rng, mi, 'krystal', 1, 1, true);
+        rozhazetVMistnosti(p, rng, mi, styl === 'ledova' ? ['snih', 'snih', 'trosky'] : ['houby_zari', 'trosky'], r(plocha / 6));
+        break;
+      case 'kamenna': {
+        if (m.w >= 5 && m.h >= 5) sloupy(p, mi, rng, 'sloup_rezany', 2);
+        else
+          for (const [px, py] of [[m.x + 1, m.y + 1], [m.x + m.w - 2, m.y + m.h - 2]] as [number, number][])
+            if (volno(p, mi, px, py, 1, 1)) polozit(p, { typ: 'sloup_rezany', x: px, y: py, w: 1, h: 1, smer: 0, blokuje: true, v: rng() });
+        zkusit(p, rng, mi, 'oltar', 2, 1, true, true, 60);
+        zkusit(p, rng, mi, 'socha', 1, 1, true, true);
+        zkusit(p, rng, mi, 'zaroviste', 1, 1, true);
+        rozhazetVMistnosti(p, rng, mi, ['kosti', 'trosky', 'svicky'], r(plocha / 10));
+        break;
+      }
+      case 'snezna':
+        for (let k = 0; k < r(plocha / 14); k++) zkusit(p, rng, mi, 'led_blok', 1, 1, true);
+        rozhazetVMistnosti(p, rng, mi, ['snih', 'snih', 'snih', 'trosky'], r(plocha / 3.5));
+        zkusit(p, rng, mi, 'krapnik', 1, 1, true);
+        break;
+      case 'zmrzla':
+        for (let k = 0; k < r(plocha / 22) + 1; k++) zkusit(p, rng, mi, 'zmrzly', 1, 1, true);
+        for (let k = 0; k < r(plocha / 18); k++) zkusit(p, rng, mi, 'led_blok', 1, 1, true);
+        rozhazetVMistnosti(p, rng, mi, ['snih', 'snih', 'kosti'], r(plocha / 6));
         break;
       case 'prazdna':
       case 'zavalena':
@@ -1239,7 +1317,7 @@ function umistitRekvizity(d: Dungeon, rng: Rng) {
         break;
       }
       case 'vstup':
-        rozhazetVMistnosti(p, rng, mi, styl === 'jeskyne' || styl === 'doly' ? ['trosky'] : ['trosky', 'svicky'], r(plocha / 14));
+        rozhazetVMistnosti(p, rng, mi, styl === 'jeskyne' || styl === 'doly' || styl === 'podtemno' || styl === 'ledova' ? ['trosky'] : ['trosky', 'svicky'], r(plocha / 14));
         if (styl === 'chram' || styl === 'krypta' || styl === 'tvrz') zkusit(p, rng, mi, 'zaroviste', 1, 1, true);
         break;
       case 'sloupy':
@@ -1280,6 +1358,10 @@ function umistitRekvizity(d: Dungeon, rng: Rng) {
     rozhazet(p, rng, ['trosky', 'krumpac', 'ruda'], Math.round(d.mapa.length / 90), true);
   } else if (styl === 'jeskyne') {
     rozhazet(p, rng, ['trosky', 'trosky', 'kaluz', 'houby'], Math.round(d.mapa.length / 70), true);
+  } else if (styl === 'podtemno') {
+    rozhazet(p, rng, ['trosky', 'houby_zari', 'houby_zari', 'houby_zari', 'kaluz'], Math.round(d.mapa.length / 45), true);
+  } else if (styl === 'ledova') {
+    rozhazet(p, rng, ['snih', 'snih', 'snih', 'trosky', 'kosti'], Math.round(d.mapa.length / 45), true);
   } else if (styl === 'kanaly') {
     rozhazet(p, rng, ['trosky', 'kaluz', 'nanos'], Math.round(d.mapa.length / 90), true);
   } else if (styl === 'ruiny') {
@@ -1369,6 +1451,196 @@ function umistitPasti(d: Dungeon, rng: Rng) {
   for (const i of vybrane) d.pasti.push({ x: i % W, y: Math.floor(i / W) });
 }
 
+
+/* ================================================================== propasti, trhliny, jezera (Podtemno, Ledová jeskyně) */
+
+/** Buňky, které se nesmí přehradit propastí ani zalít: okolí otvorů, vstupu a schodů. */
+function chraneneBunky(d: Dungeon): Uint8Array {
+  const W = d.sirka;
+  const out = new Uint8Array(d.mapa.length);
+  const kolem = (i: number, r: number) => {
+    const x = i % W;
+    const y = (i - x) / W;
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < W && ny < d.vyska) out[ny * W + nx] = 1;
+      }
+  };
+  for (const o of d.otvory) for (const i of [...o.vnitrni, ...o.vnejsi]) kolem(i, 1);
+  kolem(d.start, 3);
+  if (d.schody) for (const i of d.schody.bunky) kolem(i, 2);
+  return out;
+}
+
+/** Počet políček dosažitelných ze startu bez přechodu přes propast. */
+function dosazitelne(d: Dungeon): number {
+  const W = d.sirka;
+  const vid = new Uint8Array(d.mapa.length);
+  const fronta = [d.start];
+  vid[d.start] = 1;
+  for (let k = 0; k < fronta.length; k++) {
+    const i = fronta[k];
+    const x = i % W;
+    const y = (i - x) / W;
+    for (let s = 0; s < 4; s++) {
+      const nx = x + DX[s];
+      const ny = y + DY[s];
+      if (nx < 0 || ny < 0 || nx >= W || ny >= d.vyska) continue;
+      const ni = ny * W + nx;
+      if (vid[ni] || d.mapa[ni] === ZED || d.mapa[ni] === PROPAST) continue;
+      vid[ni] = 1;
+      fronta.push(ni);
+    }
+  }
+  return fronta.length;
+}
+
+function pridatPropasti(d: Dungeon, rng: Rng) {
+  const W = d.sirka;
+  const led = d.par.styl === 'ledova';
+  const sirka = led ? 1 : 2;
+  const chraneno = chraneneBunky(d);
+  const mozne = rng.shuffle(
+    d.mistnosti.map((m, mi) => ({ m, mi })).filter(({ m }) => !m.vstup && m.bunky.length >= 18 && Math.min(m.w, m.h) >= 4 && m.hloubka < 9999),
+  );
+  let zakladni = dosazitelne(d);
+  let hotovo = 0;
+  const maxPocet = led ? 3 : 3;
+  for (const { m, mi } of mozne) {
+    if (hotovo >= maxPocet) break;
+    if (!rng.chance(led ? 0.4 : 0.5)) continue;
+    const vodorovne = m.w === m.h ? rng.chance(0.5) : m.w > m.h ? rng.chance(0.78) : rng.chance(0.22);
+    const stred = vodorovne ? Math.round(m.stredY - sirka / 2 + rng.range(-0.6, 0.6)) : Math.round(m.stredX - sirka / 2 + rng.range(-0.6, 0.6));
+    const od = vodorovne ? m.x : m.y;
+    const delka = vodorovne ? m.w : m.h;
+    /* trhlina po sloupcích/řádcích místnosti, mírně zvlněná */
+    const sloupce: number[][] = [];
+    let c0 = stred;
+    for (let t = 0; t < delka; t++) {
+      const predchozi = c0;
+      if (rng.chance(0.3)) c0 += rng.pick([-1, 1]);
+      c0 = Math.max(stred - 1, Math.min(stred + 1, c0));
+      const bunky: number[] = [];
+      /* při posunu zasáhne trhlina i do předchozí řady, ať je čtyřsouvislá */
+      const q0 = t > 0 ? Math.min(c0, predchozi) : c0;
+      const q1 = (t > 0 ? Math.max(c0, predchozi) : c0) + sirka - 1;
+      for (let q = q0; q <= q1; q++) {
+        const x = vodorovne ? od + t : q;
+        const y = vodorovne ? q : od + t;
+        if (x < 0 || y < 0 || x >= W || y >= d.vyska) continue;
+        const i = y * W + x;
+        if (d.mistnostIdx[i] !== mi || d.mapa[i] !== PODLAHA || chraneno[i]) continue;
+        bunky.push(i);
+      }
+      sloupce.push(bunky);
+    }
+    const nenulove = sloupce.map((b, t) => ({ b, t })).filter(({ b }) => b.length);
+    if (nenulove.length < 4) continue;
+    /* mosty: lanové nebo kamenné, 1–2 na trhlinu, aspoň 3 sloupce od sebe */
+    const mosty: number[] = [];
+    const pocetMostu = nenulove.length >= 9 ? rng.int(1, 2) : 1;
+    for (let k = 0; k < pocetMostu; k++) {
+      for (let pokus = 0; pokus < 12; pokus++) {
+        const t = nenulove[Math.floor(nenulove.length * (0.2 + rng() * 0.6))].t;
+        if (mosty.every((u) => Math.abs(u - t) >= 3)) {
+          mosty.push(t);
+          break;
+        }
+      }
+    }
+    if (!mosty.length) mosty.push(nenulove[Math.floor(nenulove.length / 2)].t);
+    const zmeneno: number[] = [];
+    const nove: Rekvizita[] = [];
+    sloupce.forEach((bunky, t) => {
+      if (mosty.includes(t) && bunky.length) {
+        const xs = bunky.map((i) => i % W);
+        const ys = bunky.map((i) => Math.floor(i / W));
+        const x0 = Math.min(...xs);
+        const y0 = Math.min(...ys);
+        nove.push({ typ: 'most', x: x0, y: y0, w: Math.max(...xs) - x0 + 1, h: Math.max(...ys) - y0 + 1, smer: vodorovne ? 1 : 0, blokuje: false, v: led ? 0.9 : rng() });
+        return;
+      }
+      for (const i of bunky) {
+        d.mapa[i] = PROPAST;
+        zmeneno.push(i);
+      }
+    });
+    let nepodarilo = dosazitelne(d) < zakladni - zmeneno.length;
+    /* odříznuté kapsy: přidej další mosty tam, kde pomůžou */
+    if (nepodarilo) {
+      for (const t of rng.shuffle(nenulove.map((q) => q.t).filter((q) => !mosty.includes(q)))) {
+        const bunky = sloupce[t];
+        const zbyva = zmeneno.filter((i) => !bunky.includes(i));
+        const pred = zmeneno.length;
+        for (const i of bunky) d.mapa[i] = PODLAHA;
+        const xs = bunky.map((i) => i % W);
+        const ys = bunky.map((i) => Math.floor(i / W));
+        const x0 = Math.min(...xs);
+        const y0 = Math.min(...ys);
+        nove.push({ typ: 'most', x: x0, y: y0, w: Math.max(...xs) - x0 + 1, h: Math.max(...ys) - y0 + 1, smer: vodorovne ? 1 : 0, blokuje: false, v: led ? 0.9 : rng() });
+        zmeneno.length = 0;
+        zmeneno.push(...zbyva);
+        void pred;
+        if (dosazitelne(d) >= zakladni - zmeneno.length) {
+          nepodarilo = false;
+          break;
+        }
+      }
+    }
+    if (nepodarilo) {
+      for (const i of zmeneno) d.mapa[i] = PODLAHA;
+      continue;
+    }
+    d.rekvizity.push(...nove);
+    zakladni -= zmeneno.length;
+    hotovo++;
+  }
+}
+
+/** Jezera ve větších místnostech a potůčky v chodbách (Podtemno: podzemní voda, Ledová jeskyně: zamrzlá voda). */
+function pridatVodu(d: Dungeon, rng: Rng) {
+  const W = d.sirka;
+  const chraneno = chraneneBunky(d);
+  const led = d.par.styl === 'ledova';
+  const mozne = rng.shuffle(d.mistnosti.map((m, mi) => ({ m, mi })).filter(({ m }) => !m.vstup && m.bunky.length >= 22 && Math.min(m.w, m.h) >= 5));
+  let pocet = 0;
+  for (const { m, mi } of mozne) {
+    if (pocet >= 2) break;
+    if (!rng.chance(led ? 0.55 : 0.45)) continue;
+    const stred = { x: m.stredX + rng.range(-0.7, 0.7), y: m.stredY + rng.range(-0.7, 0.7) };
+    const r = Math.max(1.6, Math.min(m.w, m.h) / 2 - 0.9) * rng.range(0.85, 1.1);
+    const faze = rng() * 6;
+    let n = 0;
+    for (const i of m.bunky) {
+      if (d.mapa[i] !== PODLAHA || chraneno[i]) continue;
+      const x = i % W;
+      const y = (i - x) / W;
+      const uhel = Math.atan2(y + 0.5 - stred.y, x + 0.5 - stred.x);
+      const dst = Math.hypot(x + 0.5 - stred.x, y + 0.5 - stred.y) * (1 + 0.18 * Math.sin(uhel * 3 + faze) + 0.1 * Math.sin(uhel * 5 + faze * 2));
+      if (dst < r && d.mapa[i] === PODLAHA && d.mistnostIdx[i] === mi) {
+        d.mapa[i] = VODA;
+        n++;
+      }
+    }
+    if (n >= 4) pocet++;
+  }
+  /* potůček / zamrzlý potok chodbou */
+  if (rng.chance(0.65)) {
+    const cesty = rng.shuffle(d.cesty.filter((c) => c.length >= 12));
+    for (const c of cesty.slice(0, 1)) {
+      const od = Math.floor(c.length * 0.18);
+      const doo = Math.floor(c.length * 0.82);
+      for (let k = od; k < doo; k++) {
+        const i = c[k];
+        if (d.mapa[i] !== PODLAHA || d.mistnostIdx[i] >= 0 || chraneno[i]) continue;
+        d.mapa[i] = VODA;
+      }
+    }
+  }
+}
+
 /* ================================================================== zdi pro dynamickou mlhu */
 
 function stenyZBunek(d: Dungeon): Stena[] {
@@ -1425,15 +1697,24 @@ function pridatDvere(d: Dungeon) {
 /* ------------------------------------------------------------------ organický obrys jeskyní (marching squares) */
 
 function obrysJeskyne(d: Dungeon, drsnost: number): number[][] {
+  const { sirka: W, vyska: H } = d;
+  return marchingObrys(d, (x, y) => (d.mapa[y * W + x] !== ZED ? 1 : 0), drsnost, odvoditSeed(d.par.seed, 9), d.kamenne.includes(1) ? d.kamenne : null);
+}
+
+/** Hladký obrys oblasti zadané predikátem (marching squares); `ostre` = buňky s rovnými stěnami (kamenné komnaty). */
+function marchingObrys(d: Dungeon, jePlne: (x: number, y: number) => number, drsnost: number, seed: number, ostre: Uint8Array | null): number[][] {
   const { sirka: W, vyska: H, bunka: b } = d;
-  const seed = odvoditSeed(d.par.seed, 9);
   const CW = W + 1;
   const v = new Float32Array(CW * (H + 1));
-  const plne = (x: number, y: number) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : d.mapa[y * W + x] !== ZED ? 1 : 0);
+  const plne = (x: number, y: number) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : jePlne(x, y));
+  const ostra = (x: number, y: number) => (ostre && x >= 0 && y >= 0 && x < W && y < H ? ostre[y * W + x] : 0);
   for (let j = 0; j <= H; j++)
     for (let i = 0; i <= W; i++) {
       let s = (plne(i - 1, j - 1) + plne(i, j - 1) + plne(i - 1, j) + plne(i, j)) / 4;
-      if (s > 0 && s < 1) s += 0.18 + (hash2(i, j, seed) - 0.5) * drsnost;
+      if (s > 0 && s < 1) {
+        if (ostre && (ostra(i - 1, j - 1) || ostra(i, j - 1) || ostra(i - 1, j) || ostra(i, j))) s = Math.max(s, 0.5001);
+        else s += 0.18 + (hash2(i, j, seed) - 0.5) * drsnost;
+      }
       v[j * CW + i] = s;
     }
   const T = 0.5;

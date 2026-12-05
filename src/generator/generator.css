@@ -262,3 +262,17 @@
 .gd-sekce .tip-bublina { left: 0; transform: none; }
 .gd :focus-visible { outline: 2px solid var(--zlato); outline-offset: 2px; }
 .gd .horni-lista .tip-bublina { left: auto; right: -4px; transform: none; }
+
+/* ---- plán střetnutí: skupiny, rodina, odznaky zdroje, nebezpečí ---- */
+.gd-plan-rodina { margin-top: 2px; font-size: 11px; font-style: italic; color: var(--text-tlumeny); }
+.gd-plan-skupiny { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4; }
+.gd-plan-skupiny li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none; border-radius: 0; }
+.gd-cr { font-size: 11px; color: var(--text-tlumeny); font-variant-numeric: tabular-nums; }
+.gd-zdroj { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--linka); color: var(--text-tlumeny); background: rgba(255,255,255,0.04); }
+.gd-zdroj.z-srd-2024, .gd-zdroj.z-srd-2014 { color: #9fd37d; border-color: rgba(159,211,125,0.45); }
+.gd-zdroj.z-tob-2023, .gd-zdroj.z-tob2, .gd-zdroj.z-tob3 { color: #e0b070; border-color: rgba(224,176,112,0.45); }
+.gd-zdroj.z-ccdx { color: #8fc4f0; border-color: rgba(143,196,240,0.45); }
+.gd-zdroj.z-a5e-mm { color: #c4a0f0; border-color: rgba(196,160,240,0.45); }
+.gd-zdroj.z-moje { color: var(--zlato-svetle); border-color: rgba(212,165,74,0.45); }
+.gd-nebezpeci li { align-items: flex-start; }
+.gd-nebezpeci small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.4; color: var(--text-tlumeny); }

@@ -1,6 +1,9 @@
 /** Styly dungeonu: tvar místností, paleta a typy nepřátel, které se do nich hodí. */
 
-export type StylId = 'krypta' | 'jeskyne' | 'tvrz' | 'chram' | 'doly' | 'kanaly' | 'ruiny';
+export type StylId = 'krypta' | 'jeskyne' | 'tvrz' | 'chram' | 'doly' | 'kanaly' | 'ruiny' | 'podtemno' | 'ledova';
+
+/** Prostředí nepřátel podle značek v bestiáři. */
+export type ProstrediNepratel = 'sever' | 'podtemno';
 
 export type TvarDungeonu = 'obdelniky' | 'jeskyne' | 'symetricky';
 
@@ -41,6 +44,12 @@ export interface StylDungeonu {
   nepratele: PravidloNepratel[];
   /** popis vhodných nepřátel pro UI */
   popisNepratel: string;
+  /** styl bere nepřátele výhradně z bestiáře podle této značky prostředí (místo pravidel výše) */
+  prostredi?: ProstrediNepratel;
+  /** další tvorové ze značek prostředí, kteří se do stylu hodí (k pravidlům výše) */
+  dodatky?: { prostredi: ProstrediNepratel; jmena?: RegExp; maxCr?: number }[];
+  /** styl má vlastní nebezpečí prostředí (skryté značky) */
+  nebezpeci?: boolean;
 }
 
 export const STYLY: StylDungeonu[] = [
@@ -92,7 +101,8 @@ export const STYLY: StylDungeonu[] = [
       { typy: ['Obr'], jmena: /Ogre|Troll|Ettin|Hill Giant/ },
       { typy: ['Rostlina'], jmena: /Fungus|Shrieker/ },
     ],
-    popisNepratel: 'zvířata, nestvůry, zrůdy, skřeti, slizy',
+    popisNepratel: 'zvířata, nestvůry, zrůdy, skřeti, slizy, drobní tvorové z Podtemna',
+    dodatky: [{ prostredi: 'podtemno', maxCr: 3 }],
   },
   {
     id: 'tvrz',
@@ -178,7 +188,8 @@ export const STYLY: StylDungeonu[] = [
       { typy: ['Sliz'] },
       { typy: ['Humanoid'], jmena: /Bandit|Tough/ },
     ],
-    popisNepratel: 'koboldi, skřeti, výtvory, zrůdy z hlubin',
+    popisNepratel: 'koboldi, skřeti, výtvory, zrůdy z hlubin, duergaři a derrové',
+    dodatky: [{ prostredi: 'podtemno', jmena: /Duergar|Derro|Deep Dwarf|Deep Gnome|Pech|Xorn|Troglodyte|Dogmole|Rust Monster|Grimlock|Mole/ }],
   },
   {
     id: 'kanaly',
@@ -205,6 +216,7 @@ export const STYLY: StylDungeonu[] = [
       { typy: ['Humanoid'], jmena: /Bandit|Tough|Spy|Cultist|Assassin|Scout/ },
     ],
     popisNepratel: 'slizy, krysy, krysodlaci, otyugh, ghúlové, zloději',
+    dodatky: [{ prostredi: 'podtemno', jmena: /Ooze|Jelly|Pudding|Slime|Rat King|Ratfolk|Ghoul|Otyugh|Gibbering|Gelatinous/ }],
   },
   {
     id: 'ruiny',
@@ -233,7 +245,54 @@ export const STYLY: StylDungeonu[] = [
       { typy: ['Nemrtvý'], jmena: /Will-o'-Wisp|Banshee/ },
       { typy: ['Běs'], jmena: /Gnoll/ },
     ],
-    popisNepratel: 'víly, rostliny, lesní zvěř, sovomedvědi, banditi',
+    popisNepratel: 'víly, rostliny, lesní zvěř, sovomedvědi, banditi, severští vlci a medvědi',
+    dodatky: [{ prostredi: 'sever', jmena: /Wolf|Bear|Elk|Owl|Eagle|Raven|Griffon/ }],
+  },
+  {
+    id: 'podtemno',
+    nazev: 'Podtemno',
+    popis: 'Temné jeskyně se svítícími houbami, propastmi s lávkami, podzemními jezery a kamennými komnatami drowů a duergarů.',
+    tvar: 'jeskyne',
+    mistnost: [4, 9],
+    sirkaChodby: 2,
+    klikatost: 1.3,
+    okolniSvetlo: 0.1,
+    paleta: {
+      okoli: '#0a0812',
+      okoliSvetle: '#1c1729',
+      podlaha: ['#3b3452', '#352e4a', '#433b5c', '#2e2943'],
+      spara: '#1a1527',
+      zed: '#09070f',
+      zedSvetla: '#7a6c9c',
+      akcent: '#45e6c3',
+    },
+    nepratele: [],
+    popisNepratel: 'temní elfové, pavouci, houbové hrůzy, slizy, derrové, duergaři',
+    prostredi: 'podtemno',
+    nebezpeci: true,
+  },
+  {
+    id: 'ledova',
+    nazev: 'Ledová jeskyně',
+    popis: 'Průsvitné ledové stěny, zamrzlé jezero, sněhové jazyky, rampouchy, trhliny v ledu a zamrzlé tvory.',
+    tvar: 'jeskyne',
+    mistnost: [4, 9],
+    sirkaChodby: 2,
+    klikatost: 1.1,
+    okolniSvetlo: 0.35,
+    paleta: {
+      okoli: '#0c1a2a',
+      okoliSvetle: '#27445f',
+      podlaha: ['#b4d0e2', '#a9c8dc', '#c0d9e8', '#9dbfd6'],
+      spara: '#6f97b3',
+      zed: '#15304a',
+      zedSvetla: '#e6f5ff',
+      akcent: '#8fd6ff',
+    },
+    nepratele: [],
+    popisNepratel: 'vlci, medvědi, yetiové, ledové elementály, mrazoví obři, bílí draci',
+    prostredi: 'sever',
+    nebezpeci: true,
   },
 ];
 

@@ -6,6 +6,7 @@ import { hash2, odvoditSeed, vytvoritRng } from './prng';
 import type { Rng } from './prng';
 import { PODLAHA, VODA, ZED } from './dungeon';
 import type { Dungeon, Rekvizita } from './dungeon';
+import { jezera, kamenneZdi, krystalyNaZdech, kreslitPodzemniRekvizitu, ledoveZdi, podlahaLed, podlahaPodtemno, propasti, svetloRekvizity } from './kresba-podzemi';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -17,7 +18,7 @@ function hexNaRgb(hex: string): [number, number, number] {
 }
 
 /** Zesvětlí/ztmaví barvu (k > 0 světlejší, k < 0 tmavší), vrací rgb(). */
-function odstin(hex: string, k: number, a = 1): string {
+export function odstin(hex: string, k: number, a = 1): string {
   const [r, g, b] = hexNaRgb(hex);
   const f = (c: number) => Math.round(Math.max(0, Math.min(255, k >= 0 ? c + (255 - c) * k : c * (1 + k))));
   return a >= 1 ? `rgb(${f(r)},${f(g)},${f(b)})` : `rgba(${f(r)},${f(g)},${f(b)},${a})`;
@@ -26,7 +27,7 @@ function odstin(hex: string, k: number, a = 1): string {
 /* ------------------------------------------------------------------ šum */
 
 /** Měkké skvrny: náhodné pixely v malém rozlišení roztažené přes celé plátno. */
-function skvrny(ctx: Ctx, sirka: number, vyska: number, meritko: number, seed: number, alfa: number, rezim: GlobalCompositeOperation) {
+export function skvrny(ctx: Ctx, sirka: number, vyska: number, meritko: number, seed: number, alfa: number, rezim: GlobalCompositeOperation) {
   const w = Math.ceil(sirka / meritko) + 2;
   const h = Math.ceil(vyska / meritko) + 2;
   const c = document.createElement('canvas');
@@ -165,7 +166,11 @@ export function vykreslitDungeon(d: Dungeon, cil?: HTMLCanvasElement): HTMLCanva
   skvrny(ctx, sirka, vyska, b * 0.35, seed + 4, 0.14, 'overlay');
   if (styl === 'kanaly') vodaKanalu(ctx, d);
   if (styl === 'doly') koleje(ctx, d);
-  if (styl !== 'ruiny') vnitrniStin(ctx, geo, b);
+  if (styl === 'podtemno' || styl === 'ledova') {
+    jezera(ctx, d);
+    propasti(ctx, d);
+  }
+  if (styl !== 'ruiny' && styl !== 'ledova') vnitrniStin(ctx, geo, b);
   ctx.restore();
 
   /* 3) rekvizity */
@@ -178,8 +183,14 @@ export function vykreslitDungeon(d: Dungeon, cil?: HTMLCanvasElement): HTMLCanva
     ruinyZdi(ctx, d);
     lesniOkraj(ctx, d);
     for (const r of d.rekvizity) if (r.typ === 'strom') kreslitRekvizitu(ctx, d, r);
+  } else if (styl === 'ledova') {
+    ledoveZdi(ctx, d, geo.podlaha, geo.zdi);
   } else {
     kreslitZdi(ctx, geo, d);
+    if (styl === 'podtemno') {
+      kamenneZdi(ctx, d);
+      krystalyNaZdech(ctx, d, geo.podlaha);
+    }
   }
 
   /* 5) dveře, schody */
@@ -224,7 +235,7 @@ function skalniOkraj(ctx: Ctx, d: Dungeon, rng: Rng) {
 }
 
 /** Nepravidelný kámen s jemným stínováním. */
-function kamen(ctx: Ctx, cx: number, cy: number, r: number, barva: string, rng: Rng, alfa = 1, obrys = 'rgba(0,0,0,0.6)') {
+export function kamen(ctx: Ctx, cx: number, cy: number, r: number, barva: string, rng: Rng, alfa = 1, obrys = 'rgba(0,0,0,0.6)') {
   const n = 6 + Math.floor(rng() * 3);
   const body: [number, number][] = [];
   const rot = rng() * Math.PI;
@@ -364,6 +375,12 @@ function podlahaStylu(ctx: Ctx, d: Dungeon, rng: Rng) {
       break;
     case 'ruiny':
       trava(ctx, d, rng);
+      break;
+    case 'podtemno':
+      podlahaPodtemno(ctx, d, rng, skala, (c, dd, kde, v) => dlazba(c, dd, kde, v));
+      break;
+    case 'ledova':
+      podlahaLed(ctx, d, rng);
       break;
   }
 }
@@ -1108,12 +1125,21 @@ function svetla(ctx: Ctx, d: Dungeon) {
       barva = '90,200,210';
       rad = b * 0.8;
     }
+    let sila = 1;
+    const nove = svetloRekvizity(d, r);
+    if (nove) {
+      barva = nove[0];
+      rad = nove[1];
+      sila = nove[2];
+    } else if (r.typ === 'zaroviste' && d.par.styl === 'podtemno') {
+      barva = '100,210,255';
+    }
     if (!barva) continue;
     const cx = (r.x + r.w / 2) * b;
     const cy = (r.y + r.h / 2) * b;
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
-    g.addColorStop(0, `rgba(${barva},0.32)`);
-    g.addColorStop(0.4, `rgba(${barva},0.12)`);
+    g.addColorStop(0, `rgba(${barva},${0.32 * sila})`);
+    g.addColorStop(0.4, `rgba(${barva},${0.12 * sila})`);
     g.addColorStop(1, `rgba(${barva},0)`);
     ctx.fillStyle = g;
     ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
@@ -1137,6 +1163,7 @@ function bezStinu(ctx: Ctx) {
 }
 
 function kreslitRekvizitu(ctx: Ctx, d: Dungeon, r: Rekvizita) {
+  if (kreslitPodzemniRekvizitu(ctx, d, r)) return;
   const b = d.bunka;
   const x = r.x * b;
   const y = r.y * b;
@@ -1255,9 +1282,10 @@ function kreslitRekvizitu(ctx: Ctx, d: Dungeon, r: Rekvizita) {
       ctx.lineWidth = b * 0.05;
       ctx.stroke();
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, b * 0.24);
-      g.addColorStop(0, '#fff2b0');
-      g.addColorStop(0.4, '#ff9a2e');
-      g.addColorStop(1, '#7a1e05');
+      const studeny = d.par.styl === 'podtemno';
+      g.addColorStop(0, studeny ? '#e6fbff' : '#fff2b0');
+      g.addColorStop(0.4, studeny ? '#4fc8ff' : '#ff9a2e');
+      g.addColorStop(1, studeny ? '#123a7a' : '#7a1e05');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy, b * 0.22, 0, Math.PI * 2);

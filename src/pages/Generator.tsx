@@ -8,8 +8,11 @@ import { vykreslitDungeon } from '../generator/kresba';
 import { noveSemeno } from '../generator/prng';
 import { STYLY, STYLY_PODLE_ID, VELIKOSTI } from '../generator/styly';
 import type { StylId, VelikostDungeonu } from '../generator/styly';
-import { ANGLICKY_OBTIZNOSTI, MIXY, NAZVY_OBTIZNOSTI, ROZPOCET_XP, naplanovatStretnuti, popisStretnuti, sestavitKandidaty } from '../generator/stretnuti';
-import type { MixObtiznosti, ParametryStretnuti } from '../generator/stretnuti';
+import { ANGLICKY_OBTIZNOSTI, MIXY, NAZVY_OBTIZNOSTI, NAZVY_PROSTREDI, ROZPOCET_XP, naplanovatStretnuti, rodinaStretnuti, sestavitKandidaty } from '../generator/stretnuti';
+import type { MixObtiznosti, ParametryStretnuti, ProstrediVolba } from '../generator/stretnuti';
+import { odznakZdroje } from '../generator/rodiny';
+import { planNebezpeci } from '../generator/nebezpeci';
+import { crText } from '../bestiar';
 import { stahnoutPng, vytvoritMapu } from '../generator/vytvoreni';
 import HorniLista from '../spolecne/HorniLista';
 import Tip from '../spolecne/Tip';
@@ -25,6 +28,8 @@ interface Nastaveni {
   stretnuti: ParametryStretnuti;
   hoditZivoty: boolean;
   hraciKeVstupu: boolean;
+  /** skryté značky nebezpečí prostředí (Podtemno, Ledová jeskyně) */
+  nebezpeci: boolean;
 }
 
 const KLIC_NASTAVENI = 'dnd-generator-nastaveni';
@@ -32,9 +37,10 @@ const KLIC_NASTAVENI = 'dnd-generator-nastaveni';
 function vychoziNastaveni(): Nastaveni {
   return {
     dungeon: { styl: 'krypta', velikost: 'stredni', bunka: 70, seed: noveSemeno(), hustota: 0.35, sirkaChodby: 0, dvere: 0.6, tajneDvere: 1, pasti: 3, poklady: 2, rekvizity: true },
-    stretnuti: { zapnuto: true, pocetPostav: 4, uroven: 3, zdrojDobrodruzstvi: true, zdrojSrd: true, mix: 'vyvazeny', obsazenost: 0.6 },
+    stretnuti: { prostredi: 'styl', zapnuto: true, pocetPostav: 4, uroven: 3, zdrojDobrodruzstvi: true, zdrojSrd: true, mix: 'vyvazeny', obsazenost: 0.6 },
     hoditZivoty: false,
     hraciKeVstupu: true,
+    nebezpeci: true,
   };
 }
 
@@ -135,6 +141,8 @@ export default function Generator({ id }: { id: string }) {
   const kandidati = useMemo(() => sestavitKandidaty(styl, nast.stretnuti, bestiar, stul?.nepratele ?? []), [styl, nast.stretnuti, bestiar, stul?.nepratele]);
   const stretnuti = useMemo(() => naplanovatStretnuti(dungeon, nast.stretnuti, kandidati), [dungeon, nast.stretnuti, kandidati]);
 
+  const nebezpeci = useMemo(() => (nast.nebezpeci ? planNebezpeci(dungeon, stretnuti) : []), [dungeon, stretnuti, nast.nebezpeci]);
+
   useEffect(() => {
     if (!nazevUpraven) setNazev(`${styl.nazev} – dungeon ${dungeon.par.seed}`);
   }, [styl.nazev, dungeon.par.seed, nazevUpraven]);
@@ -163,6 +171,7 @@ export default function Generator({ id }: { id: string }) {
         dungeon,
         obrazek,
         stretnuti,
+        nebezpeci,
         nazev: nazev.trim() || `${styl.nazev} – dungeon`,
         hoditZivoty: nast.hoditZivoty,
         hraciKeVstupu: nast.hraciKeVstupu,
@@ -310,15 +319,15 @@ export default function Generator({ id }: { id: string }) {
               </span>
               <div className="gd-segment male">
                 {([0, 1, 2, 3] as const).map((w) => (
-                  <button key={w} type="button" className={d.sirkaChodby === w ? 'aktivni' : ''} onClick={() => zmenit({ sirkaChodby: w })} disabled={d.styl === 'jeskyne' && w > 0}>
+                  <button key={w} type="button" className={d.sirkaChodby === w ? 'aktivni' : ''} onClick={() => zmenit({ sirkaChodby: w })} disabled={STYLY_PODLE_ID[d.styl].tvar === 'jeskyne' && w > 0}>
                     {NAZVY_SIRKY[w]}
                   </button>
                 ))}
               </div>
             </div>
-            <Posuvnik nazev="Dveře v průchodech" hodnota={d.dvere} onZmena={(v) => zmenit({ dvere: v })} text={`${Math.round(d.dvere * 100)} %`} vypnuto={d.styl === 'jeskyne'} tip="V kolika průchodech mezi chodbou a místností budou dveře. Dveře blokují výhled při dynamické mlze, takže hráči nevidí do místnosti, dokud je neotevřou." />
+            <Posuvnik nazev="Dveře v průchodech" hodnota={d.dvere} onZmena={(v) => zmenit({ dvere: v })} text={`${Math.round(d.dvere * 100)} %`} vypnuto={STYLY_PODLE_ID[d.styl].tvar === 'jeskyne'} tip="V kolika průchodech mezi chodbou a místností budou dveře. Dveře blokují výhled při dynamické mlze, takže hráči nevidí do místnosti, dokud je neotevřou." />
             <div className="gd-mrizka2">
-              <Pocitadlo nazev="Tajné dveře" hodnota={d.tajneDvere} min={0} max={4} onZmena={(v) => zmenit({ tajneDvere: v })} vypnuto={d.styl === 'jeskyne'} tip="Skryté průchody do místností. Na mapě pro hráče vypadají jako zeď, vidíš je jen ty (fialově v náhledu). Hráči je najdou prohledáváním." />
+              <Pocitadlo nazev="Tajné dveře" hodnota={d.tajneDvere} min={0} max={4} onZmena={(v) => zmenit({ tajneDvere: v })} vypnuto={STYLY_PODLE_ID[d.styl].tvar === 'jeskyne'} tip="Skryté průchody do místností. Na mapě pro hráče vypadají jako zeď, vidíš je jen ty (fialově v náhledu). Hráči je najdou prohledáváním." />
               <Pocitadlo nazev="Pasti" hodnota={d.pasti} min={0} max={10} onZmena={(v) => zmenit({ pasti: v })} />
               <Pocitadlo nazev="Truhly" hodnota={d.poklady} min={0} max={8} onZmena={(v) => zmenit({ poklady: v })} />
               <label className="gd-zaskrt">
@@ -362,9 +371,22 @@ export default function Generator({ id }: { id: string }) {
                   <label className="gd-zaskrt">
                     <input type="checkbox" checked={s.zdrojSrd} onChange={(e) => zmenitS({ zdrojSrd: e.target.checked })} />
                     <span>
-                      Bestiář SRD <small>– {styl.popisNepratel}</small>
+                      Bestiář <small>– {(s.prostredi ?? 'styl') === 'styl' ? styl.popisNepratel : `prostředí: ${NAZVY_PROSTREDI[s.prostredi ?? 'styl']}`}</small>
                     </span>
                   </label>
+                </div>
+                <div className="gd-pole">
+                  <span>
+                    Prostředí nepřátel
+                    <Tip nadpis="Prostředí nepřátel">Podle stylu bere tvory vhodné pro daný styl (Podtemno a Ledová jeskyně z bestiáře podle značky prostředí). Sever a Podtemno vynutí vybrané prostředí bez ohledu na styl, Vše nabídne celý bestiář. Střetnutí se skládají z tematických skupin.</Tip>
+                  </span>
+                  <div className="gd-segment male">
+                    {(Object.keys(NAZVY_PROSTREDI) as ProstrediVolba[]).map((k) => (
+                      <button key={k} type="button" className={(s.prostredi ?? 'styl') === k ? 'aktivni' : ''} onClick={() => zmenitS({ prostredi: k })}>
+                        {NAZVY_PROSTREDI[k]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div className="gd-pole">
                   <span>Obtížnost dungeonu</span>
@@ -382,6 +404,14 @@ export default function Generator({ id }: { id: string }) {
                   <span>Hodit životy podle vzorce</span>
                 </label>
               </>
+            )}
+            {styl.nebezpeci && (
+              <label className="gd-zaskrt">
+                <input type="checkbox" checked={nast.nebezpeci} onChange={(e) => setNast((n) => ({ ...n, nebezpeci: e.target.checked }))} />
+                <span>
+                  Nebezpečí prostředí <small>({styl.id === 'ledova' ? 'tenký led, rampouchy, průvan' : 'spory, nestabilní strop, propast'} – skryté značky)</small>
+                </span>
+              </label>
             )}
             <label className="gd-zaskrt">
               <input type="checkbox" checked={nast.hraciKeVstupu} onChange={(e) => setNast((n) => ({ ...n, hraciKeVstupu: e.target.checked }))} disabled={!stul.hraci.length} />
@@ -411,7 +441,7 @@ export default function Generator({ id }: { id: string }) {
               {generuji ? 'Generuji…' : `${vel.sirka}×${vel.vyska} polí · ${obrazek.width}×${obrazek.height} px · ${Math.round(vysledek.casRozlozeni + vysledek.casKresby)} ms`}
             </span>
           </div>
-          <Nahled dungeon={dungeon} obrazek={obrazek} stretnuti={stretnuti} vrstvy={vrstvy} verze={`${dungeon.par.styl}-${dungeon.par.seed}-${obrazek.width}x${obrazek.height}-${dungeon.par.hustota}`} />
+          <Nahled dungeon={dungeon} obrazek={obrazek} stretnuti={stretnuti} nebezpeci={nebezpeci} vrstvy={vrstvy} verze={`${dungeon.par.styl}-${dungeon.par.seed}-${obrazek.width}x${obrazek.height}-${dungeon.par.hustota}`} />
           <p className="gd-legenda">Čísla, nepřátelé, pasti a tajné dveře vidí jen PJ – do obrázku mapy se nekreslí.</p>
         </main>
 
@@ -465,7 +495,21 @@ export default function Generator({ id }: { id: string }) {
                             <b>Místnost {m.cislo}</b>
                             <span title={`${ANGLICKY_OBTIZNOSTI[x.obtiznost]} – rozpočet ${x.rozpocet.toLocaleString('cs-CZ')} XP`}>{NAZVY_OBTIZNOSTI[x.obtiznost]}</span>
                           </div>
-                          <div className="gd-plan-text">{popisStretnuti(x)}</div>
+                          {rodinaStretnuti(x) && <div className="gd-plan-rodina">{rodinaStretnuti(x)}</div>}
+                          <ul className="gd-plan-skupiny">
+                            {x.skupiny.map((g, gi) => (
+                              <li key={gi}>
+                                {g.pocet}× {g.kandidat.nazev} <span className="gd-cr">CR {crText(g.kandidat.cr)}</span>
+                                {g.kandidat.zdroj === 'srd' ? (
+                                  <span className={`gd-zdroj z-${g.kandidat.zdrojKlic ?? 'x'}`} title={`${g.kandidat.zdrojNazev ?? ''}${g.kandidat.licence ? ` · ${g.kandidat.licence}` : ''}`}>
+                                    {odznakZdroje(g.kandidat.zdrojKlic, g.kandidat.zdrojNazev ?? undefined)}
+                                  </span>
+                                ) : (
+                                  <span className="gd-zdroj z-moje" title="Nepřítel z tohoto dobrodružství">vlastní</span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
                           <div className="gd-plan-xp">
                             {x.xp.toLocaleString('cs-CZ')} / {x.rozpocet.toLocaleString('cs-CZ')} XP
                           </div>
@@ -478,6 +522,23 @@ export default function Generator({ id }: { id: string }) {
                   </p>
                 </>
               )}
+            </section>
+          )}
+
+          {nebezpeci.length > 0 && (
+            <section className="gd-sekce">
+              <h2>Nebezpečí prostředí</h2>
+              <ul className="gd-seznam gd-nebezpeci">
+                {nebezpeci.map((n, i) => (
+                  <li key={i}>
+                    <span className="gd-tecka fialova" />
+                    <span>
+                      <b>{n.nazev}</b> – {n.mistnost != null ? `místnost ${dungeon.mistnosti[n.mistnost].cislo}` : 'chodba'} (skrytý žeton)
+                      <small>{n.poznamka}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
