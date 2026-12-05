@@ -512,7 +512,8 @@
       "puvodni": "Magic Spell SFX – magical_1_0.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_1_0.ogg",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -534,7 +535,8 @@
       "puvodni": "Magic Spell SFX – magical_2.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_2.ogg",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -556,7 +558,8 @@
       "puvodni": "Magic Spell SFX – magical_3.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_3.ogg",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -600,7 +603,8 @@
       "puvodni": "Magic Spell SFX – magical_5.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_5.ogg",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -6669,6 +6673,958 @@
       "kategorie": "prostředí",
       "delkaSek": 8,
       "prompt": "Large church bell tolling slowly, deep resonant bronze bong with long ringing decay",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Kyselina – sesílání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kyselina-cast.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "kyselina",
+      "cast"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.3,
+      "prompt": "Acid spell casting: bubbling hissing green liquid, sizzling corrosive fizz rising in intensity with a rising magical whine, ending in a sharp charged peak",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Kyselina – zásah",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kyselina-hit.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "kyselina",
+      "hit"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Acid spell impact: wet splash and violent sizzling of corrosive acid hitting a target, hissing and bubbling, dripping tail fading out",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Nekrotické – sesílání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/nekro-cast.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "nekro",
+      "cast"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.5,
+      "prompt": "Necrotic dark magic spell casting: low ominous drone rising, whispering ghostly voices, cold rattling energy building to a dark peak",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Nekrotické – zásah",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/nekro-hit.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "nekro",
+      "hit"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Necrotic spell impact: deep dark thud, withering decaying crackle, ghostly wail draining away, bone-chilling reverberating tail",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Zářivé – sesílání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/zarive-cast.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "zarive",
+      "cast"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.5,
+      "prompt": "Radiant holy light spell casting: angelic choir swelling, shimmering bright chimes and rising glowing tone building to a brilliant peak",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Zářivé – zásah",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/zarive-hit.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "zarive",
+      "hit"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Radiant holy light spell impact: blinding burst of searing light with a bright ringing chord, sparkling shimmer and glowing tail fading",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Silové – sesílání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/silove-cast.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "silove",
+      "cast"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.5,
+      "prompt": "Force magic spell casting: humming pressure building, rising low-to-high resonant whine, air compressing into a tight charged point",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Silové – zásah (střely)",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/silove-hit.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "silove",
+      "hit"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Magic missile volley: several glowing darts whizzing through the air in quick succession and striking one after another with sharp magical thumps, energy crackle tail",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Psychické – sesílání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/psych-cast.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "psych",
+      "cast"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.5,
+      "prompt": "Psychic mind magic spell casting: eerie warbling tones, distorted whispers, pulsing wobbling energy rising in pitch and intensity",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Psychické – zásah",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/psych-hit.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "psych",
+      "hit"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Psychic blast impact: shattering mental shockwave, a piercing ringing distortion with reversed whispers and a throbbing pulse fading out",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Přivolání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/privolani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "privolani"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4.7,
+      "prompt": "Summoning spell: swirling magical vortex building, deep resonant boom as a creature is called into being, crackling arcane energy and a rumbling reverberant tail",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Rozptýlení magie",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/rozptyleni.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "rozptyleni"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Dispel magic: shimmering magical energy unraveling and shattering like glass, descending glissando, fizzling sparkles fading to silence",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Požehnání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/pozehnani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "pozehnani"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Blessing spell: soft warm choir, gentle rising harp glissando and sparkling chimes, uplifting holy glow settling into a peaceful shimmer",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Kletba",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kletba.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "kletba"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Curse spell: sinister low whispering voices, dissonant dark chime, creeping ominous drone with a heavy cold thud, malevolent fading tail",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Neviditelnost",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/neviditelnost.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "neviditelnost"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3,
+      "prompt": "Invisibility spell: airy fading whoosh, shimmering glassy sparkle dissolving, subtle descending tone vanishing into near silence",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Uspání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/uspani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "uspani"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 5,
+      "prompt": "Sleep spell: soothing lullaby music box chimes, soft sparkling dust, slow descending drowsy tones and a gentle sigh, drifting into calm",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Strach",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/strach.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "strach"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Fear spell: sudden dread, dissonant screeching strings, distorted frightened whispers, rapid heartbeat pulse and a chilling shriek fading out",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Okouzlení",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/okouzleni.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "okouzleni"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Charm spell: sweet seductive shimmering chimes, hypnotic soft whispering swirl, warm pulsing enchanting tone with a gentle sparkling finish",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Propastná řeč – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-propastna-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "propastna"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 9.9,
+      "prompt": "TTS eleven_multilingual_v2: Vhorg'nath ul-kreth, zhal bor'gaaz... ul-kreth vhorg, zhal nath'orruk.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Vhorg'nath ul-kreth, zhal bor'gaaz... ul-kreth vhorg, zhal nath'orruk.",
+      "vyznam": "Vítej v propasti, smrtelníku, tvá duše je už náš pokrm."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Propastná řeč – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-propastna-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "propastna"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 6.9,
+      "prompt": "TTS eleven_multilingual_v2: Gruzzh! Nath'bor krul zeghaar, thorm vhal'ukk... Gruzzh nath'bor!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Gruzzh! Nath'bor krul zeghaar, thorm vhal'ukk... Gruzzh nath'bor!",
+      "vyznam": "Sežeru tě zaživa a tvůj křik bude mou písní!"
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Nebeská řeč – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-nebeska-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "nebeska"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 6,
+      "prompt": "TTS eleven_multilingual_v2: Aurëlis ven' thalia, serenael isha... ven' thalia aurë, isha serenael.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Aurëlis ven' thalia, serenael isha... ven' thalia aurë, isha serenael.",
+      "vyznam": "Světlo ať tě provází, ať tvé kroky vedou k pokoji."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Nebeská řeč – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-nebeska-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "nebeska"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 5.6,
+      "prompt": "TTS eleven_multilingual_v2: Valoren sael, mir'athiel dorem... valoren sael, dorem anthaliël!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Valoren sael, mir'athiel dorem... valoren sael, dorem anthaliël!",
+      "vyznam": "Odstup, nebo tě očistí ohně nebes."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Sylvánština – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-sylvanstina-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "sylvanstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 4.5,
+      "prompt": "TTS eleven_multilingual_v2: Fiel lirae sulwen, wyn'e thistlen... lirae sulwen, wyn'e fiel.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Fiel lirae sulwen, wyn'e thistlen... lirae sulwen, wyn'e fiel.",
+      "vyznam": "Šeptem listí tě vítáme, pocestný, zůstaň, dokud svítí měsíc."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Sylvánština – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-sylvanstina-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "sylvanstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 4.2,
+      "prompt": "TTS eleven_multilingual_v2: Shaelin thorne wyl, nish'e bryaleth... thorne wyl, nish'e wyl!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Shaelin thorne wyl, nish'e bryaleth... thorne wyl, nish'e wyl!",
+      "vyznam": "Trny se ti omotají kolem nohou, z lesa se neutíká."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Padací mříž",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/mriz-padacka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "mriz"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 6,
+      "prompt": "Iron portcullis gate rising and lowering, heavy chains clanking, metal grinding, final clang",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Kroky – zbroj",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kroky-zbroj.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "kroky"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 8,
+      "prompt": "Armored knight footsteps walking, plate armor clanking and creaking with each step, metal clinks",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Kroky – dřevo",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kroky-drevo.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "kroky"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 8,
+      "prompt": "Footsteps walking on creaking wooden floorboards, steady pace, old tavern floor",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Páčení zámku",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/paklic.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "paklic"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 5,
+      "prompt": "Lockpicking: metal picks scratching and clicking inside a lock, tumblers clicking, final satisfying unlock click",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Spuštěná past",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/past.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "past"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 5,
+      "prompt": "Dungeon trap triggered: mechanical click, spring release, darts whistling through air and thudding into wood",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Truhla s pokladem",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/truhla-mince.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "truhla"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 6,
+      "prompt": "Old treasure chest creaking open, lid hinges squeaking, then gold coins clinking and shimmering",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Sypání mincí",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/mince-sypani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "mince"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 5,
+      "prompt": "Many gold coins pouring and cascading onto a pile, clinking metal coins settling",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Páka a kamenná zeď",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/paka-zed.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "paka"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 7,
+      "prompt": "Stone lever pulled with a clunk, then a heavy stone wall grinding open, rumbling and dust falling",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Provazový most",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/provazovy-most.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "provazovy"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 5.5,
+      "prompt": "Old rope bridge creaking and swaying, wood planks groaning, rope stretching, wind blowing",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Zapálení pochodně",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/pochoden.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "pochoden"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 5,
+      "prompt": "Torch igniting: a match strike, whoosh of flame catching, crackling fire burning steadily",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Padající kameny",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/padajici-kameny.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "padajici"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 6,
+      "prompt": "Rockfall: boulders and rocks tumbling down and crashing, cave-in rumble, debris settling",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Plesk do vody",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/plesk-voda.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "plesk"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 5,
+      "prompt": "Heavy splash into deep water, big splash, bubbles and water waves lapping",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Rozbitá lahvička",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/lahvicka-rozbiti.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "lahvicka"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 4,
+      "prompt": "Glass potion bottle smashing on stone floor, glass shards scattering and tinkling, liquid splashing",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Pití lektvaru",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/pit-lektvar.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "pit"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 3.9,
+      "prompt": "Drinking a potion: cork pop, liquid gulping swallows, a satisfied exhale and a faint magical shimmer",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Cval koně",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kun-cval.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "kun"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 8,
+      "prompt": "Horse galloping on dirt road, steady hoof beats, horse snorting and harness jingling",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Tasení meče",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/taseni-mece.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "taseni"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 4,
+      "prompt": "Sword being drawn from a metal scabbard with a long ringing metallic shing, followed by a blade swish",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Tětiva a šíp",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/tetiva-sip.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "tetiva"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 3.7,
+      "prompt": "Bowstring twang, arrow whistling through the air and thudding into a wooden target",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Blok štítem",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/stit-blok.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "stit"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 4,
+      "prompt": "Sword strikes on a metal shield: a loud clang blocking, metal ringing, then a second clang",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Hospoda – jásot",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/hospoda-jasot.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "hospoda"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 6,
+      "prompt": "Tavern crowd cheering and applauding, mugs clinking, whistling and laughing, lively",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Roh – signál",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/roh.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "roh"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 6,
+      "prompt": "War horn signal blowing a long low brass call across a valley, with echo",
       "vygenerovano": true,
       "normalizovano": true
     }
