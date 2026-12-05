@@ -4,9 +4,10 @@ import type { SynthZvuk } from '../types';
 import Tip from '../spolecne/Tip';
 import { haptika, Sheet } from './Komponenty';
 import type { Ctx } from './Komponenty';
-import { hudbaBezTv, posliUdalost, ZvukCilChip } from './ZvukCil';
+import { posliUdalost, ZvukCilChip } from './ZvukCil';
 import { EFEKTY_SEZNAM, SYNTH_ZVUKY } from './konstanty';
 import type { TypEfektu } from './konstanty';
+import { prepnoutHudbu } from './hudbaStav';
 
 /**
  * Oblíbená tlačítka (rychlá lišta): až 8 tlačítek pro nejčastější efekty, zvuky, připravené scény a akce.
@@ -134,6 +135,7 @@ function popis(p: PolozkaOb, c: Ctx): Popis | null {
     case 'akce':
       if (p.k === 'tma') return { ...AKCE_INFO.tma, aktivni: stav.tma > 0.05 };
       if (p.k === 'skryt') return { ...AKCE_INFO.skryt, aktivni: stav.scena === null && stav.rezim === 'scena' };
+      if (!stav.hudba.zdroj.trim()) return { ikona: '🎼', nazev: 'Vybrat hudbu' };
       return stav.hudba.prehravat ? { ikona: '⏸', nazev: 'Pauza hudby' } : { ikona: '▶', nazev: 'Pustit hudbu', aktivni: true };
   }
 }
@@ -159,10 +161,7 @@ async function spustit(p: PolozkaOb, c: Ctx) {
       }
       case 'akce':
         if (p.k === 'tma') c.zmenit({ tma: stav.tma > 0.05 ? 0 : 0.75 });
-        else if (p.k === 'pauza') {
-          if (!stav.hudba.prehravat) hudbaBezTv(c);
-          c.zmenit({ hudba: { ...stav.hudba, prehravat: !stav.hudba.prehravat } });
-        }
+        else if (p.k === 'pauza') prepnoutHudbu(c);
         else {
           c.zmenit({
             rezim: 'scena',

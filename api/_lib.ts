@@ -95,8 +95,8 @@ export function nahodneId(delka = 10) {
 export async function nacistStul(id: string): Promise<Stul | null> {
   const db = sql();
   const rows = (await db`
-    SELECT s.id, s.nazev, s.verze, s.stav, k.id AS "kampanId", k.nazev AS "kampanNazev", k.aktivni_stul AS "kampanAktivni"
-    FROM stoly s LEFT JOIN kampane k ON k.id = s.kampan_id WHERE s.id = ${id}`) as {
+    SELECT s.id, s.nazev, s.verze, s.stav, k.id AS "kampanId", k.nazev AS "kampanNazev", k.aktivni_stul AS "kampanAktivni", COALESCE(u.host, false) AS "hostVlastnik"
+    FROM stoly s LEFT JOIN kampane k ON k.id = s.kampan_id LEFT JOIN ucty u ON u.id = s.vlastnik WHERE s.id = ${id}`) as {
     id: string;
     nazev: string;
     verze: number;
@@ -104,6 +104,7 @@ export async function nacistStul(id: string): Promise<Stul | null> {
     kampanId: string | null;
     kampanNazev: string | null;
     kampanAktivni: string | null;
+    hostVlastnik: boolean;
   }[];
   if (!rows.length) return null;
   const r = rows[0];
@@ -145,6 +146,7 @@ export async function nacistStul(id: string): Promise<Stul | null> {
     hraci: (hraci as HracVerejny[]).map((h) => ({ ...h, id: Number(h.id) })),
     scenare: (scenare as Scenar[]).map((x) => ({ ...x, id: Number(x.id) })),
     kampan: r.kampanId ? { id: r.kampanId, nazev: r.kampanNazev ?? '', aktivniStul: r.kampanAktivni } : null,
+    hostVlastnik: Boolean(r.hostVlastnik),
   };
 }
 

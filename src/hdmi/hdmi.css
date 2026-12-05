@@ -37,6 +37,8 @@
   font: 500 13.5px/1 var(--font-ui); border: 1px solid transparent; white-space: nowrap; cursor: pointer;
 }
 .hl-menu .hl-hdmi:hover { color: var(--text); background: var(--panel-2); }
+@media (max-width: 1700px) { .hl-menu .hl-hdmi { padding: 7px 8px; } }
+@media (max-width: 1500px) { .hl-menu .hl-hdmi { padding: 7px 7px; font-size: 13px; } }
 @media (max-width: 640px) {
   .hl-menu .hl-hdmi { padding: 7px 9px; font-size: 13px; }
 }

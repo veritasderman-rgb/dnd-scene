@@ -38,6 +38,17 @@
 .hl-vpravo { display: flex; gap: 8px; flex-shrink: 0; }
 .hl-ucet { display: flex; flex-shrink: 0; align-items: center; }
 .hl-ucet .uc-cip { min-height: 34px; }
+/* střední šířky (notebooky): kratší název a užší odkazy, aby se položky navigace neřezaly */
+@media (max-width: 1700px) {
+  .hl-domu { max-width: 22vw; }
+  .horni-lista { gap: 10px; }
+  .hl-menu { gap: 2px; }
+  .hl-menu a, .hl-menu .hl-hdmi { padding: 7px 8px; }
+}
+@media (max-width: 1500px) {
+  .hl-domu { max-width: 17vw; }
+  .hl-menu a, .hl-menu .hl-hdmi { padding: 7px 7px; font-size: 13px; }
+}
 @media (max-width: 640px) {
   .horni-lista { gap: 8px; padding: 6px 8px; }
   .hl-nazev { display: none; }
@@ -112,6 +123,7 @@
   background: #0f0c09; border: 1px solid var(--linka); border-radius: 12px; padding: 6px;
   box-shadow: 0 14px 34px rgba(0,0,0,.6); display: grid; gap: 2px;
 }
+.hl-ucet-menu[hidden] { display: none; }
 .hl-ucet-menu a, .hl-ucet-menu .zv-odkaz {
   display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px;
   color: var(--text); text-decoration: none; font: 500 14px/1.2 var(--font-ui);

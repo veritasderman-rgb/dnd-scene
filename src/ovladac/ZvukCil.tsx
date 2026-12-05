@@ -5,6 +5,7 @@ import { Sheet } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import Tip from '../spolecne/Tip';
 import { Zvuky } from '../tv/zvuky';
+import { tvPripojena, useTvPripojena } from './useTvPripojena';
 
 /**
  * Kde hraje zvuk: na TV, v tomto zařízení (ovladači), obojí, nebo automaticky
@@ -14,7 +15,6 @@ export type KdeZvuk = 'auto' | 'tv' | 'tady' | 'oboji';
 
 const KLIC = 'dnd-scene-zvuk-cil';
 const UDALOST = 'dnd-scene-zvuk-cil-zmena';
-const VYPRSENI_MS = 20000;
 
 export function cistKdeZvuk(): KdeZvuk {
   try {
@@ -33,20 +33,7 @@ function psatKdeZvuk(v: KdeZvuk) {
   window.dispatchEvent(new Event(UDALOST));
 }
 
-/* ---- přítomnost TV: tep tvAktivni se mění každých pár vteřin; spoléháme na změnu hodnoty, ne na hodiny TV */
-let posledniTep: string | undefined;
-let zmenaTepu = 0;
-export function tvPripojena(tvAktivni: string | undefined): boolean {
-  if (!tvAktivni) return false;
-  const ted = Date.now();
-  if (tvAktivni !== posledniTep) {
-    if (posledniTep !== undefined) zmenaTepu = ted;
-    posledniTep = tvAktivni;
-  }
-  if (zmenaTepu && ted - zmenaTepu < VYPRSENI_MS) return true;
-  const t = new Date(tvAktivni).getTime();
-  return Number.isFinite(t) && Math.abs(ted - t) < VYPRSENI_MS;
-}
+export { tvPripojena };
 
 export interface Cil {
   tv: boolean;
@@ -121,7 +108,7 @@ export async function posliUdalost(c: Ctx, u: Udalost): Promise<void> {
 
 /** Hint při spuštění hudby bez televize (hudba hraje jen tam). */
 export function hudbaBezTv(c: Ctx) {
-  if (!tvPripojena(c.stav.info.tvAktivni)) c.info('Hudba hraje na televizi – otevři TV stránku');
+  if (!tvPripojena(c.stav.info.tvAktivni)) c.info('Hudba hraje na televizi – otevři obrazovku TV');
 }
 
 const POPISKY: { k: KdeZvuk; p: string; t: string }[] = [
@@ -151,6 +138,7 @@ const jeDotyk = () => typeof window !== 'undefined' && window.matchMedia?.('(poi
 export function ZvukCilChip({ c }: { c: Ctx }) {
   const nastaveni = useKdeZvuk();
   const [otevreno, setOtevreno] = useState(false);
+  useTvPripojena(c.stav.info.tvAktivni);
   const cil = cilZvuku(c);
   const zde = jeDotyk() ? 'Tento telefon' : 'Tento počítač';
   let text: string;

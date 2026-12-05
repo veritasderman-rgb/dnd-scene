@@ -3,6 +3,7 @@ import { hodKostkou, modifikator, velikostZetonu } from '../bestiar';
 import { BARVY_KATEGORII, dalsiJmeno, normalizovatToken, prichytit } from '../mapa/tokeny';
 import { serazenaIniciativa } from '../mapa/stavy';
 import { rychlostZTextu } from './vzdalenost';
+import { HINT_SKRYTI, jeSkrytyNepritel } from './odhaleni';
 import type { Iniciativa, Mapa, Nepritel, PolozkaIniciativy, Stul, Token } from '../types';
 
 export function bonusIniciativy(n: Nepritel | null | undefined): number {
@@ -45,7 +46,7 @@ interface Props {
   onIniciativa: (ini: Iniciativa) => void;
   /** nový žeton nepřítele na mapu */
   onTokeny: (tokeny: Token[]) => void;
-  onZacit: (o: { ukazatNaTv: boolean }) => void;
+  onZacit: (o: { ukazatNaTv: boolean; odhalit: boolean }) => void;
   /** střed viditelné části mapy (kam položit nové nepřátele) */
   stredPohledu: () => [number, number] | null;
   /** při otevření rovnou přidat hráče a nepřátele z mapy (ne hned po ukončení boje) */
@@ -59,6 +60,7 @@ interface Props {
 export default function ZahajeniBoje({ stul, mapa, ini, onIniciativa, onTokeny, onZacit, stredPohledu, automaticky = true }: Props) {
   const [skupiny, setSkupiny] = useState(() => localStorage.getItem('dnd-boj-skupiny') === '1');
   const [naTv, setNaTv] = useState(true);
+  const [odhalitNepratele, setOdhalitNepratele] = useState(true);
   const [pridat, setPridat] = useState(false);
   const zadano = useRef(new Set<string>());
   const [, prekreslit] = useState(0);
@@ -173,6 +175,7 @@ export default function ZahajeniBoje({ stul, mapa, ini, onIniciativa, onTokeny, 
   const hraci = serazene.filter((p) => p.hrac);
   const ostatni = serazene.filter((p) => !p.hrac);
   const mimoBoj = tokeny.filter((t) => !vBoji.has(t.id));
+  const pocetSkrytych = ini.polozky.filter((p) => jeSkrytyNepritel(p, p.tokenId ? mapa?.tokeny.find((t) => t.id === p.tokenId) : null)).length;
 
   return (
     <div className="bjz">
@@ -278,8 +281,15 @@ export default function ZahajeniBoje({ stul, mapa, ini, onIniciativa, onTokeny, 
           <input type="checkbox" checked={naTv} onChange={(e) => setNaTv(e.target.checked)} disabled={!mapa} />
           <span>Ukázat mapu na TV</span>
         </label>
+        {pocetSkrytych > 0 && (
+          <label className="bjs-check" title={HINT_SKRYTI}>
+            <input type="checkbox" checked={odhalitNepratele} onChange={(e) => setOdhalitNepratele(e.target.checked)} />
+            <span>Odhalit nepřátele na mapě ({pocetSkrytych} {pocetSkrytych === 1 ? 'skrytý' : pocetSkrytych < 5 ? 'skrytí' : 'skrytých'})</span>
+          </label>
+        )}
+        {pocetSkrytych > 0 && !odhalitNepratele && <span className="bjz-hint">{HINT_SKRYTI}</span>}
         {chybi.length > 0 && <span className="bjz-chybi">Chybí hod: {chybi.map((p) => p.nazev).join(', ')}</span>}
-        <button type="button" className="bj-tl hlavni velke" disabled={ini.polozky.length === 0} onClick={() => onZacit({ ukazatNaTv: naTv && Boolean(mapa) })}>
+        <button type="button" className="bj-tl hlavni velke" disabled={ini.polozky.length === 0} onClick={() => onZacit({ ukazatNaTv: naTv && Boolean(mapa), odhalit: odhalitNepratele && pocetSkrytych > 0 })}>
           ⚔ Začít boj
         </button>
       </footer>

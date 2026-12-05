@@ -8,6 +8,8 @@ import { haptika } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import { hodKostkou } from './kostky';
 import { tokenPolozky } from './BojTahPomocne';
+import { api } from '../api';
+import { HINT_SKRYTI } from '../boj/odhaleni';
 
 let pocitadlo = 0;
 const noveId = () => {
@@ -29,6 +31,7 @@ export default function BojTahStart({ c }: { c: Ctx }) {
 
   const [vypnute, setVypnute] = useState<Set<string>>(new Set());
   const [hodnoty, setHodnoty] = useState<Record<string, string>>({});
+  const [odhalit, setOdhalit] = useState(true);
 
   const bonusNepritele = (t: Token) => stul.nepratele.find((n) => n.id === t.nepritelId)?.staty?.iniciativa ?? 0;
   const zIni = (t: Token) => ini.polozky.find((p) => p.tokenId === t.id)?.hodnota;
@@ -47,6 +50,8 @@ export default function BojTahStart({ c }: { c: Ctx }) {
   const cekajici = hraci.filter((t) => !vypnute.has(t.id) && !zadanyHraci.includes(t));
   const vybraniNepratele = nepratele.filter((t) => !vypnute.has(t.id));
   const celkem = zadanyHraci.length + vybraniNepratele.length;
+  const skryti = vybraniNepratele.filter((t) => t.skryty);
+  const odhalitTed = odhalit && skryti.length > 0;
 
   const zahajit = () => {
     if (!celkem) return;
@@ -68,9 +73,16 @@ export default function BojTahStart({ c }: { c: Ctx }) {
         tokenId: t.id,
         nepritelId: t.nepritelId ?? null,
         hrac: false,
-        skryta: t.skryty,
+        skryta: odhalitTed ? false : t.skryty,
       })),
     ];
+    if (odhalitTed && mapa) {
+      // odhalit skryté nepřátele na mapě (žeton i iniciativa), ať je TV hned ukáže
+      const ids = new Set(skryti.map((t) => t.id));
+      const tokeny = mapa.tokeny.map((t) => (ids.has(t.id) ? { ...t, skryty: false } : t));
+      c.upravit((s) => (s.aktivniMapa ? { ...s, aktivniMapa: { ...s.aktivniMapa, tokeny } } : s));
+      api.zmenitMapu(mapa.id, { tokeny }).then(() => c.obnovit()).catch((e) => c.chyba('Nepodařilo se odhalit nepřátele', e));
+    }
     const serazene = seraditIniciativu(polozky);
     const nova: Iniciativa = { ...ini, zapnuta: true, kolo: 1, naTahu: 0, ukazatNaTv: true, polozky: serazene };
     const prvni = serazene[0];
@@ -152,6 +164,15 @@ export default function BojTahStart({ c }: { c: Ctx }) {
                 })}
               </ul>
             </>
+          )}
+          {skryti.length > 0 && (
+            <label className="bt-odhalit-volba">
+              <input type="checkbox" checked={odhalit} onChange={(e) => setOdhalit(e.target.checked)} />
+              <span>
+                Odhalit nepřátele na mapě ({skryti.length} {skryti.length === 1 ? 'skrytý' : skryti.length < 5 ? 'skrytí' : 'skrytých'})
+                <small>{HINT_SKRYTI}</small>
+              </span>
+            </label>
           )}
           <button type="button" className="ov-tl zlate bt-start-tl" disabled={!celkem} onClick={zahajit}>
             Zahájit boj ({celkem})

@@ -1,3 +1,4 @@
+import { poSnimku } from './poSnimku';
 import { useEffect, useState } from 'react';
 import type { Stav } from '../types';
 
@@ -14,14 +15,7 @@ export default function TextPrekryv({ text }: { text: T }) {
 
   useEffect(() => {
     // dvojitý rAF, aby se přechod spustil i při prvním vykreslení
-    let r2 = 0;
-    const r1 = requestAnimationFrame(() => {
-      r2 = requestAnimationFrame(() => setUkaz(text.viditelny));
-    });
-    return () => {
-      cancelAnimationFrame(r1);
-      cancelAnimationFrame(r2);
-    };
+    return poSnimku(() => setUkaz(text.viditelny));
   }, [text.viditelny]);
 
   const { titulek, podtitulek, styl } = obsah;

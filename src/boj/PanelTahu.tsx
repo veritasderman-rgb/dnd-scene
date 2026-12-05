@@ -4,6 +4,7 @@ import type { DruhHodu } from '../bestiar/Statblok';
 import { inicialy, barvaHp } from '../mapa/tokeny';
 import type { Odpocet, PolozkaStatbloku, PravidlaBoje, TahBoje } from '../types';
 import { polickaText } from './dosah';
+import { HINT_SKRYTI } from './odhaleni';
 import { BARVY_KRYTU, IKONY_KRYTU, TEXT_KRYTU, type Bojovnik, type InfoCile } from './model';
 import { NAZVY_MERENI, ZPUSOBY_MERENI, metryText, stopyNaMetry } from './vzdalenost';
 
@@ -40,6 +41,8 @@ interface Props {
   onStav: () => void;
   onPlosne: () => void;
   onZachrana: (b: Bojovnik, druh: 'uspechy' | 'neuspechy') => void;
+  /** odhalit skrytého nepřítele (žeton na mapě i iniciativa na TV) */
+  onOdhalit?: (b: Bojovnik) => void;
   onNat20: (b: Bojovnik) => void;
   onHod: (akce: PolozkaStatbloku, druh: DruhHodu) => void;
   onSmazatHody: () => void;
@@ -82,6 +85,12 @@ export default function PanelTahu(pr: Props) {
             {koncentrace && <span className="bjp-konc">◎ koncentrace</span>}
             {a.znehybnen && <span className="bjp-znehyb">⛓ nehýbe se ({a.znehybnen})</span>}
           </div>
+          {a.skryty && !a.hrac && pr.onOdhalit && (
+            <div className="bjp-odhalit">
+              <button type="button" className="bj-tl male zlate" onClick={() => pr.onOdhalit?.(a)} title={HINT_SKRYTI}>👁 Odhalit</button>
+              <small>Skrytý před hráči: na TV je „???“, dokud ho neodhalíš.</small>
+            </div>
+          )}
         </div>
         <button type="button" className="bjp-hp" onClick={pr.onHp} aria-label={`Životy ${a.hp ?? '?'} z ${a.hpMax ?? '?'} – upravit`}>
           <b>{a.hp ?? '—'}</b>
@@ -235,6 +244,9 @@ export default function PanelTahu(pr: Props) {
               <button type="button" className="bj-akce leceni" onClick={pr.onLeceni} disabled={!cil}>✚ Léčení</button>
               <button type="button" className="bj-akce stav" onClick={pr.onStav} disabled={!cil}>✦ Stav / kouzlo</button>
             </div>
+            {cil && cil.b.skryty && !cil.b.hrac && pr.onOdhalit && (
+              <button type="button" className="bj-tl siroke" onClick={() => pr.onOdhalit?.(cil.b)} title={HINT_SKRYTI}>👁 Odhalit: {cil.b.nazev}</button>
+            )}
             <button type="button" className="bj-tl siroke" onClick={pr.onPlosne} disabled={!pr.maMapu}>💥 Plošné kouzlo (šablona)</button>
           </section>
         </>

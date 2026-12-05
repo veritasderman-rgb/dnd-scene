@@ -1748,3 +1748,4 @@
 }
 .tv-stavovy-radek span { color: #a8987c; }
 .tv.bez-kurzoru .tv-stavovy-radek { opacity: 0; }
+.tv-start-qr.host { max-width: clamp(180px, 20vw, 300px); text-align: center; padding: 1.2vw; border: 1px dashed rgba(212,165,74,.5); border-radius: 12px; }

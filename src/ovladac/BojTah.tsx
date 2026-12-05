@@ -12,6 +12,7 @@ import type { SheetZvenku } from './BojHp';
 import BojTahCil, { spocitatCile } from './BojTahCil';
 import BojTahPravidla from './BojTahPravidla';
 import { poliText, polozkaNaTahu, rychlostTokenu } from './BojTahPomocne';
+import { HINT_SKRYTI, jeSkrytyNepritel, odhalit } from '../boj/odhaleni';
 import { haptika, Sheet } from './Komponenty';
 import type { Ctx } from './Komponenty';
 
@@ -105,6 +106,19 @@ export default function BojTah({ c, onTah, onUkoncit }: { c: Ctx; onTah: (smer: 
     zapsatTokeny(mapa.tokeny.map((t) => (t.id === cil.token.id ? prepnoutStav(t, klic) : t)));
   };
 
+  /* ---------- odhalení skrytého nepřítele (žeton na mapě i iniciativa na TV) */
+  const odhalitBojovnika = (polozkaId: string, tokenId: string | null) => {
+    haptika(15);
+    const o = odhalit(mapa?.tokeny ?? [], ini.polozky, [{ polozkaId, tokenId }]);
+    if (mapa && o.tokeny.some((t, i) => t !== mapa.tokeny[i])) zapsatTokeny(o.tokeny);
+    c.zmenit({ iniciativa: { ...ini, polozky: o.polozky } });
+    c.info('Nepřítel je odhalen');
+  };
+  const naTahuSkryty = jeSkrytyNepritel(aktualni, token);
+  const cilPolozka = cil ? ini.polozky.find((p) => p.id === cil.b.klic) ?? null : null;
+  const cilSkryty = cil ? jeSkrytyNepritel(cilPolozka, cil.token) : false;
+  const nekdoSkryty = ini.polozky.some((p) => jeSkrytyNepritel(p, p.tokenId ? mapa?.tokeny.find((t) => t.id === p.tokenId) : null));
+
   /* ---------- pruh iniciativy */
   const idx = aktualni ? serazene.findIndex((p) => p.id === aktualni.id) : 0;
   const pruh = [...serazene.slice(Math.max(0, idx)), ...serazene.slice(0, Math.max(0, idx))];
@@ -148,6 +162,11 @@ export default function BojTah({ c, onTah, onUkoncit }: { c: Ctx; onTah: (smer: 
               {aktualni.hodnota}
             </small>
           </div>
+          {naTahuSkryty && (
+            <button type="button" className="ov-tl maly zlate bt-odhalit" title={HINT_SKRYTI} onClick={() => odhalitBojovnika(aktualni.id, token?.id ?? null)}>
+              👁 Odhalit
+            </button>
+          )}
           {acNaTahu != null && (
             <div className="bt-ac" aria-label={`Obranné číslo ${acNaTahu}`}>
               <b>{acNaTahu}</b>
@@ -254,9 +273,15 @@ export default function BojTah({ c, onTah, onUkoncit }: { c: Ctx; onTah: (smer: 
               Stav
             </button>
           </div>
+          {cil && cilSkryty && (
+            <button type="button" className="ov-tl siroke zlate bt-odhalit-cil" title={HINT_SKRYTI} onClick={() => odhalitBojovnika(cilPolozka?.id ?? cil.b.klic, cil.token.id)}>
+              👁 Odhalit: {cil.b.nazev}
+            </button>
+          )}
         </section>
       )}
 
+      {nekdoSkryty && <p className="bt-hint-skryti">{HINT_SKRYTI}</p>}
       <section aria-label="Pořadí tahů">
         <ol className="bt-pruh">
           {pruh.map((p, i) => {
@@ -297,8 +322,8 @@ export default function BojTah({ c, onTah, onUkoncit }: { c: Ctx; onTah: (smer: 
           Další tah ▶
         </button>
         {onUkoncit && (
-          <button type="button" className="ov-tl ov-ukoncit-boj" style={{ marginTop: 0, flex: 'none' }} aria-label="Ukončit souboj" title="Ukončit souboj" onClick={onUkoncit}>
-            ⚑
+          <button type="button" className="ov-tl ov-ukoncit-boj bt-ukoncit" aria-label="Ukončit souboj" title="Ukončit souboj (zobrazí shrnutí)" onClick={onUkoncit}>
+            <span aria-hidden>⚑</span> Ukončit
           </button>
         )}
       </div>

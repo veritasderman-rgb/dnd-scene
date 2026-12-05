@@ -20,10 +20,10 @@ export default function HostBanner() {
     <>
       <div className="hb-pruh" role="status">
         <span>
-          Zkoušíš bez účtu. Ukázka je uložená na serveru a vázaná na cookie v tomto prohlížeči, za 7 dní bez aktivity zmizí{konec ? ` (nejdřív ${konec})` : ''}.
+          Zkoušíš bez účtu. Tvoje dobrodružství jsou uložená na serveru a vázaná na cookie v tomto prohlížeči, za 7 dní bez aktivity zmizí{konec ? ` (nejdřív ${konec})` : ''}.
         </span>
         <button type="button" className="hb-tl" onClick={() => setOtevreno(true)}>
-          Vytvořit účet a nechat si ji
+          Vytvořit účet a nechat si svá dobrodružství
         </button>
       </div>
       {otevreno && <PrevodHosta zavrit={() => setOtevreno(false)} />}
@@ -31,7 +31,7 @@ export default function HostBanner() {
   );
 }
 
-function PrevodHosta({ zavrit }: { zavrit: () => void }) {
+export function PrevodHosta({ zavrit }: { zavrit: () => void }) {
   const [jmeno, setJmeno] = useState('');
   const [email, setEmail] = useState('');
   const [heslo, setHeslo] = useState('');
@@ -59,7 +59,7 @@ function PrevodHosta({ zavrit }: { zavrit: () => void }) {
           <>
             <h3 id="hb-nadpis">Účet je hotový</h3>
             <p>
-              Tvoje ukázka i dobrodružství zůstala.{' '}
+              Tvoje dobrodružství zůstala.{' '}
               {hotovo.odeslano ? 'Na zadaný e-mail jsme poslali odkaz pro jeho ověření.' : 'E-mail zatím nemůžeme ověřit zprávou, ověření doplníš v nastavení účtu.'}
             </p>
             <div className="hb-tlacitka">
@@ -68,7 +68,7 @@ function PrevodHosta({ zavrit }: { zavrit: () => void }) {
           </>
         ) : (
           <form onSubmit={odeslat}>
-            <h3 id="hb-nadpis">Vytvořit účet a nechat si ukázku</h3>
+            <h3 id="hb-nadpis">Vytvořit účet a nechat si svá dobrodružství</h3>
             <p>Dobrodružství, která máš, se převedou na nový účet. Hosté bez účtu nemají e-mailové pozvánky a mají menší úložiště.</p>
             <label className="hb-pole"><span>Jméno nebo přezdívka</span><input type="text" value={jmeno} maxLength={80} autoComplete="nickname" onChange={(e) => setJmeno(e.target.value)} required /></label>
             <label className="hb-pole"><span>E-mail</span><input type="email" value={email} autoComplete="email" onChange={(e) => setEmail(e.target.value)} required /></label>

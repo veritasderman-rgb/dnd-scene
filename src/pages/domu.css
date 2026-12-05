@@ -216,3 +216,11 @@
 .dm-ukazka-uvod .dm-kroky li > div { flex: 1; min-width: 0; }
 .dm-ukazka-uvod .dm-kroky li > div > span { display: block; }
 .dm-paticka { display: flex; justify-content: center; margin: 24px 0 0; }
+.dm-pruvodce { margin: 8px 0 4px; border: 1px solid var(--linka); border-radius: 10px; background: rgba(212,165,74,.05); }
+.dm-pruvodce > summary { cursor: pointer; padding: 9px 12px; font-weight: 600; color: var(--zlato-svetle); list-style: none; }
+.dm-pruvodce > summary::before { content: '▸ '; }
+.dm-pruvodce[open] > summary::before { content: '▾ '; }
+.dm-pruvodce .dm-kroky { margin: 0; padding: 0 10px 10px; }
+.dm-pruvodce .dm-kroky .dm-tl { margin-top: 8px; width: 100%; }
+.dm-pruvodce .dm-kroky li > div { flex: 1; min-width: 0; }
+.dm-pruvodce .dm-kroky li > div > span { display: block; }

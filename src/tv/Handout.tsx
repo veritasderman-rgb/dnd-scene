@@ -1,3 +1,4 @@
+import { poSnimku } from './poSnimku';
 import { useEffect, useState } from 'react';
 import type { Handout } from '../types';
 
@@ -12,14 +13,7 @@ export default function HandoutTv({ handout, viditelny }: { handout: Handout | n
 
   const chce = viditelny && Boolean(handout);
   useEffect(() => {
-    let r2 = 0;
-    const r1 = requestAnimationFrame(() => {
-      r2 = requestAnimationFrame(() => setUkaz(chce));
-    });
-    return () => {
-      cancelAnimationFrame(r1);
-      cancelAnimationFrame(r2);
-    };
+    return poSnimku(() => setUkaz(chce));
   }, [chce]);
 
   if (!obsah) return null;

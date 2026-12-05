@@ -94,3 +94,4 @@
 }
 .uc-vyber:focus { border-color: var(--zlato); outline: none; }
 .uc-zpetna { margin: 4px 0 0; text-align: center; color: var(--text-tlumeny); font-size: 14px; display: flex; gap: 4px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.uc-host-panel { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--zlato, #d4a54a); border-radius: 12px; background: rgba(212,165,74,.08); margin: 10px 0; } .uc-host-panel p { margin: 0; } .uc-host-panel .uc-tl { justify-self: start; }

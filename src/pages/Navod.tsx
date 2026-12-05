@@ -24,12 +24,13 @@ function Inline({ x, d }: { x: string; d: string | null }) {
   return (
     <>
       {casti.map((c, i) => {
-        if (c.startsWith('**')) return <strong key={i}>{c.slice(2, -2)}</strong>;
+        // tučný text může obsahovat odkaz: **[Generátorem](/generator/{d})** nebo **Z [knihovny](/knihovna/{d})**
+        if (c.startsWith('**')) return <strong key={i}><Inline x={c.slice(2, -2)} d={d} /></strong>;
         if (c.startsWith('`')) return <kbd key={i}>{c.slice(1, -1)}</kbd>;
         const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(c);
         if (m) {
           const potrebuje = m[2].includes('{d}');
-          const href = potrebuje ? (d ? m[2].replace('{d}', d) : '/') : m[2];
+          const href = potrebuje ? (d ? m[2].replaceAll('{d}', d) : '/') : m[2];
           const tv = m[2].startsWith('/tv/');
           return (
             <a key={i} href={href} target={tv ? '_blank' : undefined} rel={tv ? 'noopener' : undefined} className={potrebuje && !d ? 'nv-bez-d' : undefined} title={potrebuje && !d ? 'Nahoře vyber dobrodružství, ať odkaz míří na to tvoje' : undefined}>
@@ -103,7 +104,7 @@ function BlokView({ b, d }: { b: Blok; d: string | null }) {
                   </span>
                 ))}
               </dt>
-              <dd>{t}</dd>
+              <dd><Inline x={t} d={d} /></dd>
             </div>
           ))}
         </dl>

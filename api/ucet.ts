@@ -527,8 +527,11 @@ export async function POST(req: Request) {
   }
 
   if (akce === 'smazat') {
-    // potvrzení opsáním e-mailu; smaže i všechna vlastní dobrodružství (a soubory) a vlastní kampaně
-    if (normEmail(telo.email) !== ucet.email) return chyba('Pro potvrzení opište přesně e-mail svého účtu');
+    // potvrzení opsáním e-mailu (host bez e-mailu: slovem SMAZAT); smaže i všechna vlastní dobrodružství (a soubory) a vlastní kampaně
+    const hostRadek = (await db`SELECT host FROM ucty WHERE id = ${ucet.id}`) as { host: boolean }[];
+    if (hostRadek[0]?.host) {
+      if (String(telo.potvrzeni ?? '').trim().toUpperCase() !== 'SMAZAT') return chyba('Pro potvrzení napište SMAZAT');
+    } else if (normEmail(telo.email) !== ucet.email) return chyba('Pro potvrzení opište přesně e-mail svého účtu');
     const pocet = await smazatUcetUplne(ucet.id);
     return sCookie({ ok: true, smazanoDobrodruzstvi: pocet }, cookieRelace(req, null));
   }

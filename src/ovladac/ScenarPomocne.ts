@@ -131,7 +131,10 @@ export function sestavitZmenuKroku(stav: Stav, scenarId: number, index: number, 
   const z: Partial<Stav> = { scenar: { id: scenarId, krok: index } };
   if (jenPoznamky) return z;
   const k = krok.stav;
+  // režim se vždy odvodí z kroku: krok s mapou ukáže mapu, krok se scénou (nebo černem) scénu
   if (k.rezim !== undefined) z.rezim = k.rezim;
+  else if (k.mapa != null) z.rezim = 'mapa';
+  else if (k.scena !== undefined) z.rezim = 'scena';
   if (k.scena !== undefined) z.scena = k.scena;
   if (k.mapa !== undefined) z.mapa = k.mapa;
   if (k.prizpusobeni !== undefined) z.prizpusobeni = k.prizpusobeni;
@@ -146,14 +149,14 @@ export function sestavitZmenuKroku(stav: Stav, scenarId: number, index: number, 
     const stejna = !!k.hudba.zdroj && k.hudba.zdroj === stav.hudba.zdroj && stav.hudba.prehravat;
     if (!stejna) z.hudba = { ...stav.hudba, ...k.hudba };
   }
-  // NPC, handout a hádanka patří ke kroku: ukáže se ten z kroku, jinak se předchozí schová
+  // NPC, handout a hádanka patří ke kroku: ukáže se ten z kroku, jinak se předchozí schová (vždy, i když ovladač zrovna vidí starý stav)
   const nechat = !!krok.nechatPredchozi;
   if (krok.npc != null) z.npc = { id: krok.npc, viditelny: true };
-  else if (!nechat && stav.npc.viditelny) z.npc = { ...stav.npc, viditelny: false };
+  else if (!nechat) z.npc = { ...stav.npc, viditelny: false };
   if (krok.handout != null) z.handout = { id: krok.handout, viditelny: true };
-  else if (!nechat && stav.handout.viditelny) z.handout = { ...stav.handout, viditelny: false };
+  else if (!nechat) z.handout = { ...stav.handout, viditelny: false };
   if (krok.zahada != null) z.zahada = { id: krok.zahada, viditelna: true };
-  else if (!nechat && stav.zahada.viditelna) z.zahada = { ...stav.zahada, viditelna: false };
+  else if (!nechat) z.zahada = { ...stav.zahada, viditelna: false };
   return z;
 }
 

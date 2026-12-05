@@ -142,7 +142,7 @@ function Seznam({ ja }: { ja: Ja }) {
   const [zaloha, setZaloha] = useState<string | null>(null);
   const [obnovuje, setObnovuje] = useState(false);
   const [priprava, setPriprava] = useState<string | null>(primoPriprava);
-  const [uvodUkazky, setUvodUkazky] = useState<string | null>(primoUkazka);
+  const [, prekreslitPruvodce] = useState(0);
   const [tvoriUkazku, setTvoriUkazku] = useState(false);
   const [prejmenovat, setPrejmenovat] = useState<{ id: string; text: string } | null>(null);
   const [mazat, setMazat] = useState<Karta | null>(null);
@@ -224,9 +224,10 @@ function Seznam({ ja }: { ja: Ja }) {
     }
   };
 
-  const skrytUvodUkazky = () => {
-    history.replaceState(null, '', '/');
-    setUvodUkazky(null);
+  const skrytUvodUkazky = (id: string) => {
+    pruvodceSkryt(id, true);
+    if (primoUkazka()) history.replaceState(null, '', '/');
+    prekreslitPruvodce((n) => n + 1);
   };
 
   const zalozit = async (e: FormEvent) => {
@@ -428,6 +429,12 @@ function Seznam({ ja }: { ja: Ja }) {
           <span>{hraci(s.pocetHracu ?? 0)}</span>
           <span className="dm-cip-cas">{s.upraveno ? `upraveno ${kdy(s.upraveno)}` : `založeno ${kdy(s.vytvoreno)}`}</span>
         </div>
+        {s.ukazka && s.role === 'vlastnik' && (
+          <details className="dm-pruvodce">
+            <summary>Průvodce ukázkou</summary>
+            <UkazkaKroky id={s.id} />
+          </details>
+        )}
         <div className="dm-tlacitka">
           <a className="dm-tl zlate" href={`/ovladac/${s.id}`}>
             Ovladač
@@ -569,7 +576,11 @@ function Seznam({ ja }: { ja: Ja }) {
             </section>
           )}
 
-          {uvodUkazky && stoly?.some((x) => x.id === uvodUkazky && x.ukazka) && <UkazkaUvod id={uvodUkazky} zavrit={skrytUvodUkazky} />}
+          {(() => {
+            // úvodní průvodce ukázkou: ukáže se, dokud ho vlastník neskryje (pamatuje se pro každé dobrodružství zvlášť)
+            const demo = stoly?.find((x) => x.ukazka && x.role === 'vlastnik');
+            return demo && (!pruvodceSkryty(demo.id) || primoUkazka() === demo.id) ? <UkazkaUvod id={demo.id} zavrit={() => skrytUvodUkazky(demo.id)} /> : null;
+          })()}
 
           {prazdno && (
             <section className="dm-panel dm-uvitani">
@@ -836,43 +847,67 @@ function Seznam({ ja }: { ja: Ja }) {
   );
 }
 
-/** Úvodní list po vytvoření ukázky: tři kroky s tlačítky přímo do televize, ovladače a bojového režimu. */
-function UkazkaUvod({ id, zavrit }: { id: string; zavrit: () => void }) {
+const KLIC_PRUVODCE = (id: string) => `dnd-scene-ukazka-pruvodce:${id}`;
+function pruvodceSkryty(id: string): boolean {
+  try {
+    return localStorage.getItem(KLIC_PRUVODCE(id)) === 'skryto';
+  } catch {
+    return false;
+  }
+}
+function pruvodceSkryt(id: string, skryt: boolean) {
+  try {
+    if (skryt) localStorage.setItem(KLIC_PRUVODCE(id), 'skryto');
+    else localStorage.removeItem(KLIC_PRUVODCE(id));
+  } catch {
+    /* ignoruj */
+  }
+}
+
+/** Tři kroky ukázky s tlačítky přímo do televize, ovladače a bojového režimu. */
+function UkazkaKroky({ id }: { id: string }) {
   const e = encodeURIComponent(id);
+  return (
+    <ol className="dm-kroky">
+      <li>
+        <span className="dm-cislo">1</span>
+        <div>
+          <b>Otevři TV (Chromecast nebo HDMI)</b>
+          <span>Na počítači u televize otevři obrazovku TV a pošli ji na Chromecast nebo kabelem HDMI. Zatím ukazuje hospodu.</span>
+          <a className="dm-tl maly zlate" href={`/tv/${e}`} target="_blank" rel="noreferrer">Otevřít TV</a>
+        </div>
+      </li>
+      <li>
+        <span className="dm-cislo">2</span>
+        <div>
+          <b>Otevři Ovladač, Scénář, Hrát</b>
+          <span>V ovladači je scénář „Ukázkové sezení“ s pěti kroky. Ťukni na Hrát (tím scénář spustíš) a pak na Začít a Další, televize se mění podle kroků. U každého kroku najdeš tahák s tipem, co vyzkoušet.</span>
+          <a className="dm-tl maly zlate" href={`/ovladac/${e}#scenar`}>Otevřít ovladač se scénářem</a>
+        </div>
+      </li>
+      <li>
+        <span className="dm-cislo">3</span>
+        <div>
+          <b>Zkus bojový režim na mapě</b>
+          <span>Čtvrtý krok přepne televizi na bojovou mapu s koboldy, skřety a ogrem. V bojovém režimu spusť iniciativu a zkus tahy a zásahy.</span>
+          <a className="dm-tl maly zlate" href={`/boj/${e}`}>Otevřít bojový režim</a>
+        </div>
+      </li>
+    </ol>
+  );
+}
+
+/** Úvodní list ukázky: rozbalený, dokud ho vypravěč neskryje. Skrytý zůstává na kartě ukázky jako „Průvodce ukázkou“. */
+function UkazkaUvod({ id, zavrit }: { id: string; zavrit: () => void }) {
   return (
     <section className="dm-panel dm-uvitani dm-ukazka-uvod" aria-labelledby="dm-ukazka-nadpis">
       <h2 id="dm-ukazka-nadpis">Ukázka je připravená</h2>
       <p className="dm-kniha">„Ztracený důl u Mlžného brodu“ už leží na tvém stole. Tři kroky a hraješ.</p>
-      <ol className="dm-kroky">
-        <li>
-          <span className="dm-cislo">1</span>
-          <div>
-            <b>Otevři TV (Chromecast nebo HDMI)</b>
-            <span>Na počítači u televize otevři obrazovku TV a pošli ji na Chromecast nebo kabelem HDMI. Zatím ukazuje hospodu.</span>
-            <a className="dm-tl maly zlate" href={`/tv/${e}`} target="_blank" rel="noreferrer">Otevřít TV</a>
-          </div>
-        </li>
-        <li>
-          <span className="dm-cislo">2</span>
-          <div>
-            <b>Otevři Ovladač, Scénář, Hrát</b>
-            <span>V ovladači je scénář „Ukázkové sezení“ s pěti kroky. Ťukni na Hrát (tím scénář spustíš) a pak na Začít a Další, televize se mění podle kroků. U každého kroku najdeš tahák s tipem, co vyzkoušet.</span>
-            <a className="dm-tl maly zlate" href={`/ovladac/${e}#scenar`}>Otevřít ovladač se scénářem</a>
-          </div>
-        </li>
-        <li>
-          <span className="dm-cislo">3</span>
-          <div>
-            <b>Zkus bojový režim na mapě</b>
-            <span>Čtvrtý krok přepne televizi na bojovou mapu s koboldy, skřety a ogrem. V bojovém režimu spusť iniciativu a zkus tahy a zásahy.</span>
-            <a className="dm-tl maly zlate" href={`/boj/${e}`}>Otevřít bojový režim</a>
-          </div>
-        </li>
-      </ol>
+      <UkazkaKroky id={id} />
       <div className="dm-uvod-tl">
         <button type="button" className="dm-tl" onClick={zavrit}>Skrýt návod</button>
       </div>
-      <p className="dm-tlumene dm-pozn">Ukázku najdeš níž v seznamu a kdykoli ji smažeš. Pak si založ vlastní dobrodružství.</p>
+      <p className="dm-tlumene dm-pozn">Návod zůstane na kartě ukázky v seznamu níže jako „Průvodce ukázkou“. Ukázku kdykoli smažeš a založíš si vlastní dobrodružství.</p>
     </section>
   );
 }

@@ -6,6 +6,7 @@ import { OblibenaLista } from './OblibenaTlacitka';
 import { Dlazdice } from './TabSceny';
 import { nacistOblibenePlaylisty } from './TabHudba';
 import { hudbaBezTv } from './ZvukCil';
+import { HudbaHlavniTlacitko, HudbaStavBlok, otevritVyberHudby, zapamatovatNazevHudby } from './hudbaStav';
 import PohledTv from './PohledTv';
 
 /** Tlačítko na konci jednoduché záložky: otevře plné menu (a hledání) se vším ostatním. */
@@ -103,21 +104,11 @@ export function JednoducheHudba({ c, onDalsi }: { c: Ctx; onDalsi: () => void })
   return (
     <>
       <Sekce klic="hudba-zdroj" nadpis="Hudba" tip="Hudba hraje na TV z YouTube. Nový playlist vložíš přes Další.">
-        <div className="hu-stav">
-          <span className={`hu-ikona ${h.prehravat ? 'hraje' : ''}`}>♪</span>
-          <span className="hu-skladba">{stav.info.skladba || (h.zdroj ? 'Zdroj nastaven' : 'Žádný zdroj')}</span>
-        </div>
-        <button
-          type="button"
-          className={`hu-hrat ${h.prehravat ? 'hraje' : ''}`}
-          onClick={() => {
-            haptika(15);
-            if (!h.prehravat) hudbaBezTv(c);
-            c.zmenit({ hudba: { ...h, prehravat: !h.prehravat } });
-          }}
-        >
-          {h.prehravat ? '⏸ Pozastavit' : '▶ Přehrát'}
-        </button>
+        <HudbaStavBlok c={c} />
+        <HudbaHlavniTlacitko c={c} />
+        {!h.zdroj.trim() && (
+          <p className="ov-napoveda">Odkaz z YouTube vložíš přes Další, v záložce Hudba.</p>
+        )}
         <div className="hu-prikazy">
           <button type="button" className="ov-tl" aria-label="Předchozí skladba" onClick={() => prikaz('predchozi')}>
             ⏮
@@ -132,9 +123,9 @@ export function JednoducheHudba({ c, onDalsi }: { c: Ctx; onDalsi: () => void })
         <Posuvnik popisek="Hlasitost hudby" hodnota={h.hlasitost} min={0} max={100} format={(v) => `${Math.round(v)} %`} onZmena={(v) => c.zmenit({ hudba: { ...h, hlasitost: v } })} />
       </Sekce>
 
-      <Sekce klic="playlisty" nadpis="Oblíbené playlisty" tip="Uložené odkazy na playlisty. Klepnutím na název hudbu hned pustíš. Ukládají se přes Další, v záložce Hudba.">
+      <Sekce klic="playlisty" nadpis="Oblíbené playlisty" tip="Uložené odkazy na playlisty. Klepnutím na název hudbu hned pustíš.">
         {oblibene.length === 0 ? (
-          <p className="ov-prazdno">Zatím žádné. Ulož si je přes Další, v záložce Hudba.</p>
+          <p className="ov-prazdno">Zatím žádné. Odkaz z YouTube si uložíš přes Další.</p>
         ) : (
           <ul className="hu-oblibene">
             {oblibene.map((o) => (
@@ -145,6 +136,7 @@ export function JednoducheHudba({ c, onDalsi }: { c: Ctx; onDalsi: () => void })
                   onClick={() => {
                     haptika(15);
                     hudbaBezTv(c);
+                    zapamatovatNazevHudby(o.url, o.nazev);
                     c.zmenit({ hudba: { ...h, zdroj: o.url.trim(), prehravat: true } });
                   }}
                 >

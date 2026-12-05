@@ -125,7 +125,7 @@ export default function TabScenar({ c }: { c: Ctx }) {
                   )}
                   <div className="ov-dva">
                     <button type="button" className="ov-tl zlate" disabled={!s.kroky.length} onClick={() => { haptika(15); setHra(s.id); }}>
-                      ▶ {aktivni && idx >= 0 ? 'Pokračovat' : 'Hrát'}
+                      ▶ {aktivni && idx >= 0 ? `Pokračovat od kroku ${idx + 1}` : 'Hrát'}
                     </button>
                     <button type="button" className="ov-tl" onClick={() => setEditor(s.id)}>
                       ✎ Upravit

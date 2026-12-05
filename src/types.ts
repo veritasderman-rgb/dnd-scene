@@ -268,6 +268,8 @@ export interface Stul {
   aktivniMapa: Mapa | null;
   /** kampaň, do které dobrodružství patří (null = samostatné) */
   kampan?: KampanInfo | null;
+  /** vlastníkem je host (zkouší bez účtu) – telefon nemá jeho cookie, ovladač přes QR nepůjde */
+  hostVlastnik?: boolean;
 }
 
 /* ------------------------------------------------------------------ mapy */

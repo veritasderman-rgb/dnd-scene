@@ -1,3 +1,4 @@
+import { poSnimku } from './poSnimku';
 import { useEffect, useState } from 'react';
 import type { Npc } from '../types';
 
@@ -15,14 +16,7 @@ export default function NpcKarta({ npc, viditelny, sReci, rec }: { npc: Npc | nu
   }, [npc, viditelny]);
 
   useEffect(() => {
-    let r2 = 0;
-    const r1 = requestAnimationFrame(() => {
-      r2 = requestAnimationFrame(() => setUkaz(Boolean(viditelny && npc)));
-    });
-    return () => {
-      cancelAnimationFrame(r1);
-      cancelAnimationFrame(r2);
-    };
+    return poSnimku(() => setUkaz(Boolean(viditelny && npc)));
   }, [viditelny, npc]);
 
   const [chybaObrazku, setChybaObrazku] = useState<string | null>(null);

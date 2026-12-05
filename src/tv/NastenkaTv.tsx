@@ -1,3 +1,4 @@
+import { poSnimku } from './poSnimku';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import type { Nastenka } from '../types';
@@ -24,14 +25,7 @@ export default function NastenkaTv({ stulId, verze, viditelna }: { stulId: strin
   useEffect(() => {
     if (viditelna) {
       setPripojena(true);
-      let r2 = 0;
-      const r1 = requestAnimationFrame(() => {
-        r2 = requestAnimationFrame(() => setUkaz(true));
-      });
-      return () => {
-        cancelAnimationFrame(r1);
-        cancelAnimationFrame(r2);
-      };
+      return poSnimku(() => setUkaz(true));
     }
     setUkaz(false);
     const t = setTimeout(() => setPripojena(false), 1100);

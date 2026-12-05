@@ -18,6 +18,7 @@ import PanelTahu, { type HodPj } from '../boj/PanelTahu';
 import Klavesnice, { type RezimKlavesnice } from '../boj/Klavesnice';
 import StavKouzlo, { type VolbaStavu } from '../boj/StavKouzlo';
 import PlosneKouzlo, { PRESETY_AOE } from '../boj/PlosneKouzlo';
+import { odhalit } from '../boj/odhaleni';
 import ZahajeniBoje, { hodIniciativy, polozkaBezZetonu, polozkaZeZetonu, seraditPolozky, zetonNepritele } from '../boj/ZahajeniBoje';
 import { polickaText, posouditPohybSeZdmi } from '../boj/dosah';
 import {
@@ -366,9 +367,9 @@ export default function Boj({ id }: { id: string }) {
   };
 
   /* ------------------------------------------------------------------ zahájení */
-  const zacit = ({ ukazatNaTv }: { ukazatNaTv: boolean }) => {
+  const zacit = ({ ukazatNaTv, odhalit: odhalitSkryte }: { ukazatNaTv: boolean; odhalit: boolean }) => {
     if (!ini || !boj || !stul) return;
-    const polozky = seraditPolozky(ini.polozky);
+    let polozky = seraditPolozky(ini.polozky);
     if (!polozky.length) return;
     const m = mapaRef.current;
     let tokeny = m?.tokeny ?? [];
@@ -388,6 +389,15 @@ export default function Boj({ id }: { id: string }) {
       });
       if (zmena) zapsatTokeny(tokeny);
     }
+    if (odhalitSkryte) {
+      // „Odhalit nepřátele na mapě“: skryté nepřátele v boji ukázat na mapě i v iniciativě na TV
+      const o = odhalit(tokeny, polozky, polozky.filter((p) => !p.hrac).map((p) => ({ polozkaId: p.id, tokenId: p.tokenId })));
+      polozky = o.polozky;
+      if (m && o.tokeny.some((t, i) => t !== tokeny[i])) {
+        tokeny = o.tokeny;
+        zapsatTokeny(tokeny);
+      }
+    }
     const prvni = polozky[0];
     const tok = prvni.tokenId ? tokeny.find((t) => t.id === prvni.tokenId) ?? null : null;
     opraveno.current = `${prvni.id}|${tok?.id ?? ''}`;
@@ -397,6 +407,16 @@ export default function Boj({ id }: { id: string }) {
       ...(ukazatNaTv && m ? { rezim: 'mapa' as const, mapa: m.id } : {}),
     }).catch((e) => chyba('Boj se nepodařilo zahájit', e));
     denik(`Boj začal: ${polozky.map((p) => `${p.nazev} (${p.hodnota})`).join(', ')}`);
+  };
+
+  const odhalitBojovnika = (b: Bojovnik) => {
+    const i = ctx.current.ini;
+    const m = mapaRef.current;
+    if (!i) return;
+    const o = odhalit(m?.tokeny ?? [], i.polozky, [{ polozkaId: b.p.id, tokenId: b.t?.id ?? b.p.tokenId }]);
+    if (m && o.tokeny.some((t, k) => t !== m.tokeny[k])) zapsatTokeny(o.tokeny);
+    zapsatIniciativu(o.polozky);
+    toast(`${b.nazev} je odhalen`);
   };
 
   /* ------------------------------------------------------------------ další tah */
@@ -773,6 +793,7 @@ export default function Boj({ id }: { id: string }) {
               onStav={() => cil && setDialog({ typ: 'stav', cil: cil.p.id })}
               onPlosne={otevritAoe}
               onZachrana={zachrana}
+              onOdhalit={odhalitBojovnika}
               onNat20={nat20}
               onHod={hod}
               onSmazatHody={() => setHody([])}

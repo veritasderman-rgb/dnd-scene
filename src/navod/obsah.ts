@@ -148,7 +148,7 @@ export const KAPITOLY: Kapitola[] = [
       ] },
       { t: 'tip', x: '**HDMI, nebo Chromecast?** Kabel: žádné zpoždění, plná kvalita (scény až 4K), nepotřebuje wifi, ale laptop musí být u televize. Chromecast: bez kabelu, laptop může být kdekoli v síti, obraz má chvilku zpoždění a o něco nižší kvalitu.' },
       { t: 'h', x: 'Ovladač na mobilu' },
-      { t: 'p', x: 'Na úvodní obrazovce televize je QR kód. Naskenuj ho iPhonem a otevře se [ovladač](/ovladac/{d}). Ovládat může víc zařízení najednou, třeba telefon a tablet. Na iPhonu si ovladač přidej na plochu přes Sdílet → Přidat na plochu, bude se chovat jako aplikace.' },
+      { t: 'p', x: 'Na úvodní obrazovce televize je QR kód. Naskenuj ho telefonem a otevře se [ovladač](/ovladac/{d}). Ovládat může víc zařízení najednou, třeba telefon a tablet. Na iPhonu si ovladač přidej na plochu přes Sdílet → Přidat na plochu, bude se chovat jako aplikace.' },
       { t: 'h', x: 'PIN' },
       { t: 'p', x: 'Když je v aplikaci nastavený PIN (proměnná `APP_PIN`), vyžádá si ho seznam dobrodružství a ovladač. Zadáš ho jednou a prohlížeč si ho pamatuje. Televize a odkazy pro hráče PIN nechtějí, aby fungovaly bez přihlašování.' },
       { t: 'h', x: 'Test zvuku' },

@@ -4,6 +4,7 @@ import { haptika, Posuvnik, Prepinac, Sekce } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import Ambience from './Ambience';
 import { hudbaBezTv } from './ZvukCil';
+import { HudbaHlavniTlacitko, HudbaStavBlok, zapamatovatNazevHudby } from './hudbaStav';
 import KnihovnaVyber, { HUDBA_RYCHLE } from './KnihovnaVyber';
 
 const KLIC = 'dnd-scene-oblibene-playlisty';
@@ -69,10 +70,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
   return (
     <>
       <Sekce klic="hudba-zdroj" tip="Hudba hraje na TV z YouTube playlistu nebo videa. Odkaz vlož, ťukni na Nastavit a pak na Přehrát. Hotové skladby najdeš i v knihovně." nadpis="Hudba">
-        <div className="hu-stav">
-          <span className={`hu-ikona ${h.prehravat ? 'hraje' : ''}`}>♪</span>
-          <span className="hu-skladba">{stav.info.skladba || (h.zdroj ? 'Zdroj nastaven' : 'Žádný zdroj')}</span>
-        </div>
+        <HudbaStavBlok c={c} />
 
         <form
           className="hu-zdroj"
@@ -97,17 +95,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
         </form>
         <p className="ov-napoveda">Vlož odkaz na playlist nebo video z YouTube</p>
 
-        <button
-          type="button"
-          className={`hu-hrat ${h.prehravat ? 'hraje' : ''}`}
-          onClick={() => {
-            haptika(15);
-            if (!h.prehravat) hudbaBezTv(c);
-            c.zmenit({ hudba: { ...h, prehravat: !h.prehravat } });
-          }}
-        >
-          {h.prehravat ? '⏸ Pozastavit' : '▶ Přehrát'}
-        </button>
+        <HudbaHlavniTlacitko c={c} vyber={() => setVyber({})} />
 
         <div className="hu-prikazy">
           <button type="button" className="ov-tl" aria-label="Předchozí skladba" onClick={() => prikaz('predchozi')}>
@@ -161,6 +149,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
                 className={`ov-tl hu-ob-hrat ${h.zdroj === o.url ? 'aktivni' : ''}`}
                 onClick={() => {
                   setUrl(o.url);
+                  zapamatovatNazevHudby(o.url, o.nazev);
                   nastavit(o.url, true);
                 }}
               >
@@ -197,6 +186,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
           pocatecni={vyber.kat}
           onZavrit={() => setVyber(null)}
           onVyber={(p) => {
+            zapamatovatNazevHudby(p.url, p.nazev);
             setUrl(p.url);
             nastavit(p.url, true);
             c.info(`Hraje: ${p.nazev}`);
@@ -207,6 +197,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
               type="button"
               className={`ov-tl maly ${h.zdroj === p.url ? 'aktivni' : 'zlate'}`}
               onClick={() => {
+                zapamatovatNazevHudby(p.url, p.nazev);
                 setUrl(p.url);
                 nastavit(p.url, true);
                 c.info(`Hraje: ${p.nazev}`);

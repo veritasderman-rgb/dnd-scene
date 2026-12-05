@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, apiUcet, ChybaApi, velikostText, zapomenoutPrihlaseni } from '../api';
+import { api, apiHost, apiUcet, ChybaApi, velikostText, zapomenoutPrihlaseni } from '../api';
 import type { StulPrehled } from '../types';
 import { ZalohyDobrodruzstvi } from '../sprava/Zalohy';
 import { ZpetnaVazbaTlacitko } from '../spolecne/ZpetnaVazba';
 import type { Ja, RelaceUctu } from '../api';
 import { nacistJa } from '../spolecne/Prihlaseni';
+import { PrevodHosta } from '../ukazka/HostBanner';
 import '../spolecne/ucet.css';
 
 type Zalozka = 'prihlaseni' | 'registrace' | 'odkaz' | 'zapomenute';
@@ -290,6 +291,13 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
   const [relace, setRelace] = useState<RelaceUctu[] | null>(null);
   const [mazani, setMazani] = useState('');
   const [pracuje, setPracuje] = useState<string | null>(null);
+  const host = u.email.endsWith('@host.invalid');
+  const [konecHosta, setKonecHosta] = useState<string | null>(null);
+  const [prevod, setPrevod] = useState(false);
+  useEffect(() => {
+    if (!host) return;
+    apiHost.stav().then((s) => setKonecHosta(s.konec)).catch(() => undefined);
+  }, [host]);
 
   const nactiRelace = useCallback(() => {
     apiUcet.relace().then(setRelace).catch(() => setRelace([]));
@@ -327,13 +335,29 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
           <div>
             <b>{u.jmeno}</b>
             <span>
-              {u.email.endsWith('@host.invalid') ? 'Host bez registrace – účet si vytvoříš na úvodní stránce' : u.email}
-              {u.overen ? <span className="uc-stitek ok">ověřený</span> : <span className="uc-stitek pozor">neověřený</span>}
+              {host ? 'Host bez registrace' : u.email}
+              {host ? <span className="uc-stitek pozor">host</span> : u.overen ? <span className="uc-stitek ok">ověřený</span> : <span className="uc-stitek pozor">neověřený</span>}
               {u.spravce && <span className="uc-stitek">správce</span>}
             </span>
           </div>
         </div>
-        {!u.overen && ja.posta && (
+        {host && (
+          <div className="uc-host-panel">
+            <p>
+              <b>Jsi host.</b> Zkoušíš aplikaci bez účtu: tvoje dobrodružství jsou uložená na serveru a patří k cookie v tomto prohlížeči. Ovladač na mobilu, e-mailové pozvánky a větší úložiště fungují až s účtem.
+            </p>
+            <p>
+              {konecHosta
+                ? `Bez aktivity data zmizí nejdřív ${new Date(konecHosta).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' })}.`
+                : 'Po 7 dnech bez aktivity data zmizí.'}
+            </p>
+            <button type="button" className="uc-tl zlate" onClick={() => setPrevod(true)}>
+              Vytvořit účet a nechat si vše
+            </button>
+          </div>
+        )}
+        {prevod && <PrevodHosta zavrit={() => setPrevod(false)} />}
+        {!host && !u.overen && ja.posta && (
           <p>
             E-mail zatím není ověřený. Přihlásit se můžete i tak, ověření ale potřebujete, aby se vám objevily pozvánky od jiných Pánů jeskyně.{' '}
             <button type="button" className="uc-tl maly" disabled={pracuje === 'overeni'} onClick={() => akce('overeni', () => apiUcet.overeniZnovu(), 'Ověřovací e-mail je na cestě.')}>
@@ -400,7 +424,7 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
 
       <ZalohySekce />
 
-      <form
+      {!host && <form
         className="uc-panel"
         onSubmit={(e) => {
           e.preventDefault();
@@ -428,7 +452,7 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
         <button type="submit" className="uc-tl" disabled={pracuje === 'heslo' || nove.length < 8 || (u.maHeslo && !stare)}>
           Změnit heslo
         </button>
-      </form>
+      </form>}
 
       <section className="uc-panel">
         <h2>Přihlášená zařízení</h2>
@@ -470,21 +494,34 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
         onSubmit={(e) => {
           e.preventDefault();
           akce('smazat', async () => {
-            await apiUcet.smazat(mazani.trim());
+            await (host ? apiUcet.smazatHosta(mazani.trim()) : apiUcet.smazat(mazani.trim()));
             location.href = '/';
           });
         }}
       >
-        <h2>Smazat účet</h2>
-        <p>
-          Smaže se účet <b>i všechna vaše dobrodružství</b> se scénami, mapami, hráči a nahranými soubory a také vaše kampaně. Nejde to vrátit – zálohy si můžete předem stáhnout výše v části Zálohy dobrodružství (nebo na úvodní stránce). Dobrodružství, kde jste jen spoluvypravěč, zůstanou jejich vlastníkům.
-        </p>
-        <label className="uc-pole">
-          <span>Pro potvrzení opište svůj e-mail</span>
-          <input type="email" autoComplete="off" value={mazani} onChange={(e) => setMazani(e.target.value)} placeholder={u.email} />
-        </label>
-        <button type="submit" className="uc-tl nebezpecne" disabled={pracuje === 'smazat' || mazani.trim().toLowerCase() !== u.email}>
-          Smazat účet navždy
+        <h2>{host ? 'Smazat vše' : 'Smazat účet'}</h2>
+        {host ? (
+          <p>
+            Smažou se <b>všechna dobrodružství</b> ze zkoušení (i ukázka) se scénami, mapami a nahranými soubory a tento host zanikne. Nejde to vrátit. Chceš-li si je nechat, nejdřív si výše vytvoř účet.
+          </p>
+        ) : (
+          <p>
+            Smaže se účet <b>i všechna vaše dobrodružství</b> se scénami, mapami, hráči a nahranými soubory a také vaše kampaně. Nejde to vrátit – zálohy si můžete předem stáhnout výše v části Zálohy dobrodružství (nebo na úvodní stránce). Dobrodružství, kde jste jen spoluvypravěč, zůstanou jejich vlastníkům.
+          </p>
+        )}
+        {host ? (
+          <label className="uc-pole">
+            <span>Pro potvrzení napište SMAZAT</span>
+            <input type="text" autoComplete="off" autoCapitalize="characters" value={mazani} onChange={(e) => setMazani(e.target.value)} placeholder="SMAZAT" />
+          </label>
+        ) : (
+          <label className="uc-pole">
+            <span>Pro potvrzení opište svůj e-mail</span>
+            <input type="email" autoComplete="off" value={mazani} onChange={(e) => setMazani(e.target.value)} placeholder={u.email} />
+          </label>
+        )}
+        <button type="submit" className="uc-tl nebezpecne" disabled={pracuje === 'smazat' || (host ? mazani.trim().toUpperCase() !== 'SMAZAT' : mazani.trim().toLowerCase() !== u.email)}>
+          {host ? 'Smazat vše navždy' : 'Smazat účet navždy'}
         </button>
       </form>
     </>

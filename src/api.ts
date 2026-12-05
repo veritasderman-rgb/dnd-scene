@@ -552,6 +552,8 @@ export const apiUcet = {
   odhlasitRelaci: (id: string) => postUcet<{ ok: true }>('odhlasitRelaci', { id }),
   prepocitat: () => postUcet<{ ulozenoBajtu: number }>('prepocitat'),
   smazat: (email: string) => postUcet<{ ok: true; smazanoDobrodruzstvi: number }>('smazat', { email }),
+  /** host bez e-mailu: potvrzení slovem SMAZAT */
+  smazatHosta: (potvrzeni: string) => postUcet<{ ok: true; smazanoDobrodruzstvi: number }>('smazat', { potvrzeni }),
   bezVlastnika: () => volat<{ stoly: { id: string; nazev: string; upraveno: string; kampanId: string | null }[]; kampane: { id: string; nazev: string; upraveno: string }[] }>('/api/ucet?akce=bezVlastnika'),
   prevzit: (co: { stul?: string; kampan?: string }) => postUcet<{ ok: true }>('prevzit', co),
   spoluvypravci: (stul: string) => volat<Spoluvypravci>(`/api/stoly?spoluvypravci=${encodeURIComponent(stul)}`),

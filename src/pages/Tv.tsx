@@ -931,6 +931,7 @@ export default function Tv({ id }: { id: string }) {
           nazev={stul?.nazev ?? ''}
           pripravuji={pripravuji}
           hdmi={hdmi}
+          host={Boolean(stul?.hostVlastnik)}
           onSpustit={hdmi ? spustitHdmi : spustit}
           onCelaObrazovka={prepniCelouObrazovku}
         />

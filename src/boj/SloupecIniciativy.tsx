@@ -1,3 +1,4 @@
+import { HINT_SKRYTI } from './odhaleni';
 import { useRef, useState } from 'react';
 import { barvaHp, inicialy } from '../mapa/tokeny';
 import type { Bojovnik } from './model';
@@ -59,6 +60,7 @@ export default function SloupecIniciativy(pr: Props) {
           {uprava ? 'Hotovo' : 'Upravit'}
         </button>
       </div>
+      {pr.bojovnici.some((b) => b.skryty && !b.hrac) && <p className="bj-hint-skryti">{HINT_SKRYTI}</p>}
       <ol className={`bj-poradi ${uprava ? 'uprava' : ''}`} ref={seznamRef}>
         {pr.bojovnici.map((b, i) => {
           const na = b.p.id === pr.aktivniId;

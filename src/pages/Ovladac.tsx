@@ -22,7 +22,9 @@ import TabSceny from '../ovladac/TabSceny';
 import TabScenar from '../ovladac/Scenar';
 import TabText from '../ovladac/TabText';
 import { useStul } from '../ovladac/useStul';
+import { useTvPripojena } from '../ovladac/useTvPripojena';
 import { ZvukNikdoVyzva } from '../ovladac/ZvukCil';
+import { HudbaVyberGlobalni } from '../ovladac/hudbaStav';
 import { useRezim } from '../ovladac/rezim';
 import type { Rezim } from '../ovladac/rezim';
 import { JednoducheHudba, JednoducheMapa, JednoducheScena } from '../ovladac/JednoducheTaby';
@@ -125,6 +127,7 @@ async function zkopirovat(text: string): Promise<boolean> {
 
 export default function Ovladac({ id }: { id: string }) {
   const { stul, faze, online, zmenitStav, upravit, obnovit, opakovat, nastavitChybu } = useStul(id);
+  const tvJe = useTvPripojena(stul?.stav.info?.tvAktivni);
   const [tab, setTabStav] = useState<Tab>(() => {
     const h = HASHE[hashZAdresy()];
     return h && h.druh === 'tab' ? h.tab : 'sceny';
@@ -425,10 +428,12 @@ export default function Ovladac({ id }: { id: string }) {
             </a>
           )}
           <div className="ov-hraje">
-            <span className={`ov-tecka ${online ? 'ok' : 'off'}`} title={online ? 'Spojeno' : 'Bez spojení'} />
+            <span className={`ov-tecka ${tvJe ? 'ok' : 'off'}`} title={tvJe ? 'TV připojena' : 'TV není připojená'} />
             <span className="ov-hraje-text">
-              {!online ? 'Bez spojení' : stul.stav.info.skladba ? `♪ ${stul.stav.info.skladba}` : stul.stav.info.tvAktivni ? 'TV připojena' : 'TV zatím nepřipojena'}
+              {tvJe ? 'TV připojena' : 'TV není připojená'}
+              {stul.stav.info.skladba ? ` · ♪ ${stul.stav.info.skladba}` : ''}
             </span>
+            {!online && <span className="ov-bez-spojeni" title="Ovladač ztratil spojení se serverem">Bez spojení se serverem</span>}
           </div>
         </div>
         <div className="ov-hlava-rada">
@@ -558,6 +563,7 @@ export default function Ovladac({ id }: { id: string }) {
       )}
 
       <ZvukNikdoVyzva />
+      <HudbaVyberGlobalni c={c} />
       <KostkyPlovouci c={c} />
 
       {menu && (

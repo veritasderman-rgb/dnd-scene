@@ -180,7 +180,7 @@
           "tma": 0.2,
           "text": { "titulek": "Vchod do dolu", "podtitulek": "", "styl": "misto", "viditelny": true }
         },
-        "poznamka": "Na TV je kamenný most a za ním brána. Hádanku odhalíš v herním režimu tlačítkem „Hádanka“: zadání je hned vidět, nápovědy odhaluj po jedné. Řešení (díra) vidíš jen ty. Tady zkus: tlačítko „Cut-scéna“ přehraje krátkou vložku s ťukáním z hlubin. Po správné odpovědi se brána odsune. Potom ťukni na preset Jeskyně nahoře a přejdi do síně."
+        "poznamka": "Na TV je kamenný most a za ním brána. Hádanka se na TV ukázala sama (zadání je hned vidět), karta Gerty z minulého kroku zmizela. Nápovědy odhaluj po jedné v panelu hádanky, řešení (díra) vidíš jen ty. Tady zkus: tlačítko „Cut-scéna“ přehraje krátkou vložku s ťukáním z hlubin. Po správné odpovědi se brána odsune. Potom ťukni na preset Jeskyně nahoře a přejdi do síně."
       },
       {
         "nazev": "4. Přepadení v dole",
@@ -195,7 +195,7 @@
           "tma": 0,
           "text": { "titulek": "", "podtitulek": "", "styl": "misto", "viditelny": false }
         },
-        "poznamka": "TV přepnula na bojovou mapu a hraje bojová hudba. Dva koboldi a dva skřeti číhají na mapě skrytí, vůdce Ogr stojí uprostřed. Tady zkus: otevři Bojový režim (tlačítko Boj nebo /boj), přidej žetony hráčů, spusť iniciativu a odhal nepřátele přetažením z mapy. Sada nepřátel „Přepadení v dole“ je připravená v záložce Boj. Kobold má 7 životů, ogr 68."
+        "poznamka": "TV přepnula na bojovou mapu a hraje bojová hudba. Dva koboldi a dva skřeti číhají na mapě skrytí, vůdce Ogr stojí uprostřed. Hádanka z minulého kroku se z TV sama uklidila. Tady zkus: v záložce Boj přidej sadu „Přepadení v dole“ a zahaj boj. Nepřátele odhalíš zaškrtnutím „Odhalit nepřátele na mapě“ při zahájení, nebo je později odhal tlačítkem 👁 Odhalit u tahu. Kobold má 7 životů, ogr 68."
       },
       {
         "nazev": "5. Trezor s pokladem",

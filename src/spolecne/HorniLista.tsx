@@ -44,7 +44,7 @@ export default function HorniLista({ id, nazev, aktivni, vpravo }: { id: string;
           </a>
         ))}
         <button type="button" className="hl-hdmi" onClick={hdmi.otevrit} title="TV na druhé obrazovce: otevře obraz pro hráče v samostatném okně na televizi připojené kabelem HDMI">
-          <span aria-hidden>🖥</span> TV přes HDMI
+          <span aria-hidden>🖥</span> TV (HDMI)
         </button>
         <a href={`/navod?d=${id}`} className={aktivni === 'navod' ? 'aktivni' : ''} title="Návod: příprava, hraní a ovládání">
           <span aria-hidden>❓</span> Návod

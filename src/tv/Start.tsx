@@ -8,14 +8,17 @@ interface Props {
   pripravuji: boolean;
   /** TV přes HDMI: kliknutí kamkoli zapne celou obrazovku i zvuk, místo návodu na Chromecast pokyny pro kabel */
   hdmi?: boolean;
+  /** vlastník je host: telefon se k ovladači bez účtu nepřihlásí, QR proto nenabízíme */
+  host?: boolean;
   onSpustit: () => void;
   onCelaObrazovka: () => void;
 }
 
-export default function Start({ id, nazev, pripravuji, hdmi = false, onSpustit, onCelaObrazovka }: Props) {
+export default function Start({ id, nazev, pripravuji, hdmi = false, host = false, onSpustit, onCelaObrazovka }: Props) {
   const [qr, setQr] = useState('');
 
   useEffect(() => {
+    if (host) return;
     let zruseno = false;
     QRCode.toDataURL(odkazOvladac(id), {
       margin: 1,
@@ -30,7 +33,7 @@ export default function Start({ id, nazev, pripravuji, hdmi = false, onSpustit, 
     return () => {
       zruseno = true;
     };
-  }, [id]);
+  }, [id, host]);
 
   return (
     <div className={`tv-start ${hdmi ? 'hdmi' : ''}`} onClick={hdmi ? onSpustit : undefined}>
@@ -42,7 +45,7 @@ export default function Start({ id, nazev, pripravuji, hdmi = false, onSpustit, 
       </div>
       <div className="tv-start-obsah">
         <div className="tv-start-hlavni">
-          <div className="tv-start-pretitul">Dungeon Master</div>
+          <div className="tv-start-pretitul">Pán jeskyně</div>
           <h1 className="tv-start-nazev">{nazev || 'Naše družina'}</h1>
           <div className="tv-start-orn">
             <span />
@@ -79,10 +82,16 @@ export default function Start({ id, nazev, pripravuji, hdmi = false, onSpustit, 
             </>
           )}
         </div>
-        <div className="tv-start-qr">
-          <div className="tv-start-qr-ram">{qr ? <img src={qr} alt="QR kód ovladače" /> : <div className="tv-start-qr-prazdny" />}</div>
-          <div className="tv-start-qr-popis">{hdmi ? 'Ovladač v telefonu' : 'Naskenuj iPhonem pro ovladač'}</div>
-        </div>
+        {host ? (
+          <div className="tv-start-qr host">
+            <div className="tv-start-qr-popis">Ovladač na mobilu funguje po vytvoření účtu</div>
+          </div>
+        ) : (
+          <div className="tv-start-qr">
+            <div className="tv-start-qr-ram">{qr ? <img src={qr} alt="QR kód ovladače" /> : <div className="tv-start-qr-prazdny" />}</div>
+            <div className="tv-start-qr-popis">{hdmi ? 'Ovladač v telefonu' : 'Naskenuj telefonem – otevře se ovladač'}</div>
+          </div>
+        )}
       </div>
     </div>
   );

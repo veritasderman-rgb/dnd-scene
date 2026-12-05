@@ -226,7 +226,7 @@ export default function ScenarHra({ c, scenarId, onZavrit, onUpravit }: { c: Ctx
         </div>
 
         </div>
-        <div className="sr-spodek">
+        {zacal && <div className="sr-spodek">
         {zacal && (
           <div className="sr-dalsi-nahled">
             {dalsi ? (
@@ -248,17 +248,15 @@ export default function ScenarHra({ c, scenarId, onZavrit, onUpravit }: { c: Ctx
           <button
             type="button"
             className="ov-tl zlate sr-lista-dal"
-            disabled={!zacal && s.kroky.length === 0}
             onClick={() => {
-              if (!zacal) jdi(0);
-              else if (posledni) onZavrit();
+              if (posledni) onZavrit();
               else jdi(index + 1);
             }}
           >
-            {!zacal ? 'Začít ▶' : posledni ? 'Hotovo ✓' : 'Další ▶'}
+            {posledni ? 'Hotovo ✓' : 'Další ▶'}
           </button>
         </div>
-        </div>
+        </div>}
         </div>
       </Sheet>
       {prehled && (
