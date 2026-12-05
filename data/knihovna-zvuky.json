@@ -512,8 +512,7 @@
       "puvodni": "Magic Spell SFX – magical_1_0.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_1_0.ogg",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -535,8 +534,7 @@
       "puvodni": "Magic Spell SFX – magical_2.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_2.ogg",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -558,8 +556,7 @@
       "puvodni": "Magic Spell SFX – magical_3.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_3.ogg",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -603,8 +600,7 @@
       "puvodni": "Magic Spell SFX – magical_5.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_5.ogg",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -1352,8 +1348,7 @@
       "puvodni": "Insect or alien scream – insectoralien.flac",
       "puvodniUrl": "https://opengameart.org/sites/default/files/insectoralien.flac",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -1375,8 +1370,7 @@
       "puvodni": "Insect or alien scream (short) – insectoralienshort_0.flac",
       "puvodniUrl": "https://opengameart.org/sites/default/files/insectoralienshort_0.flac",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2204,8 +2198,7 @@
       "puvodni": "80 CC0 creture SFX #2 – die_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2226,8 +2219,7 @@
       "puvodni": "80 CC0 creture SFX #2 – die_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2362,8 +2354,7 @@
       "puvodni": "80 CC0 creature SFX – bug_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2385,8 +2376,7 @@
       "puvodni": "80 CC0 creature SFX – bug_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2408,8 +2398,7 @@
       "puvodni": "80 CC0 creture SFX #2 – bug_05.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2431,8 +2420,7 @@
       "puvodni": "80 CC0 creture SFX #2 – bug_06.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2453,8 +2441,7 @@
       "puvodni": "80 CC0 creature SFX – eat_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2475,8 +2462,7 @@
       "puvodni": "80 CC0 creature SFX – eat_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2674,8 +2660,7 @@
       "puvodni": "Gorilla Sounds – ogg/gorilla_roar.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/gorilla.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -2697,8 +2682,7 @@
       "puvodni": "Gorilla Sounds – ogg/gorilla_snarl_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/gorilla.zip",
       "normalizovano": true
-    },
-    "skryta": true
+    }
   },
   {
     "druh": "zvuk",
@@ -6139,6 +6123,552 @@
       "kategorie": "kouzla",
       "delkaSek": 4,
       "prompt": "Misty step teleport: swirling whoosh, magical pop, shimmering mist dissolving",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Kostlivec – chrastění",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kostlivec-chrastani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "kostlivec"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 6,
+      "prompt": "Skeleton bones rattling and clattering, a walking skeleton with creaking joints and dry clicking",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Kostlivec – útok",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kostlivec-utok.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "kostlivec"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Skeleton warrior attack: bones clatter, rusty sword swings, hollow skull rattle and scraping",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Zombie – sténání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/zombie-stenani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "zombie"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 6,
+      "prompt": "Zombie groaning and moaning, rasping undead breath, wet gurgling growl, drawn out",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Zombie – šourání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/zombie-sourani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "zombie"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 7.4,
+      "prompt": "Zombie shambling slowly dragging its feet on dirt, shuffling, low groans and wet squelches",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Ghúl – nářek",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/ghul-narek.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "ghul"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5.9,
+      "prompt": "Ghoul wailing, eerie shrieking howl mixed with rasping hungry growls, echoing in a crypt",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Přízrak – šepot",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/prizrak-sepot.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "prizrak"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5.8,
+      "prompt": "Ghostly spectre whispering, ethereal moaning wail with cold wind, haunting reverb",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Pavouk – pobíhání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/pavouk-pobihani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "pavouk"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5.9,
+      "prompt": "Giant spider skittering quickly across stone and walls, many legs tapping, clicking and chittering",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Krysy – roj",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/krysy-roj.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "krysy"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 9,
+      "prompt": "Swarm of rats squeaking and scurrying, hundreds of tiny claws scratching, chittering and rustling",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Sliz – bublání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/sliz-bublani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "sliz"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 6,
+      "prompt": "Giant ooze slime bubbling and gurgling, thick wet blobs popping, viscous dripping",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Sliz – plazení",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/sliz-pohyb.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "sliz"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 6,
+      "prompt": "Acidic slime creature sliding and squelching across floor, wet slurps and hissing sizzle",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Netopýři – roj",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/netopyri-roj.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "netopyri"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 8.1,
+      "prompt": "Swarm of bats screeching and flapping wings in a cave, high-pitched squeaks, fluttering rushing past",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Had – syčení",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/had-syceni.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "had"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Giant snake hissing long and menacing, slithering scales sliding",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Démon – vrčení",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/demon-vrceni.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "demon"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 6,
+      "prompt": "Demon growling in a deep distorted infernal voice, rumbling, crackling hellfire, menacing",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Ohnivý elementál",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/ohnivy-elemental.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "ohnivy"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 7,
+      "prompt": "Fire elemental roaring, crackling blazing flames, whooshing fire and a deep burning growl",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Zemní elementál",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/zemni-elemental.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "zemni"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 7,
+      "prompt": "Earth elemental rumbling, grinding stones and boulders cracking, deep rocky growl",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Zlobr – řev",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/zlobr-rev.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "zlobr"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Ogre roaring and grunting, deep stupid brutal bellow, heavy stomping",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Mimik – útok",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/mimik-utok.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "mimik"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 4.9,
+      "prompt": "Mimic treasure chest monster attack: wooden lid slamming, snapping teeth, wet growl and creaking wood",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Sovomedvěd – skřek",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/sova-medved-skrek.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "sova"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Owlbear screech: a terrifying hybrid of a loud owl shriek and bear roar, echoing in forest",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Zrůda – hučení",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/zrud-huceni.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "zrud"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 7,
+      "prompt": "Floating aberration eye monster humming with an eerie pulsing alien drone, whispering warbles and low throbbing",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Kobold – kvílení",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kobold-kvileni.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "kobold"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Kobold small reptile creature yipping and squealing, high-pitched yaps and hissing chatter",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Had – chřestění",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/had-chrastec.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "had"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Rattlesnake tail rattling intensely with angry hissing",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Dveře – vrzání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/dvere-vrzani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "dvere"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 4.7,
+      "prompt": "Heavy old wooden door creaking open slowly, rusty hinges groaning, wood scraping and a final thud",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Dveře – třísknutí",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/dvere-prasknuti.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "dvere"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 4,
+      "prompt": "Heavy wooden door slamming shut with a loud bang, echo reverberating in a stone hallway",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Řetězy",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/retezy.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "retezy"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 5.5,
+      "prompt": "Heavy iron chains rattling and dragging across stone floor, clinking metal links",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Kroky – kámen",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/kroky-kamen.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "kroky"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 8,
+      "prompt": "Footsteps walking at a steady pace on a stone dungeon floor, echoing, dripping water in distance",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Zvon",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/zvon.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "prostředí",
+      "zvon"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "prostředí",
+      "delkaSek": 8,
+      "prompt": "Large church bell tolling slowly, deep resonant bronze bong with long ringing decay",
       "vygenerovano": true,
       "normalizovano": true
     }
