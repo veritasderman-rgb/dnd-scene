@@ -63,7 +63,10 @@ export default function ZpravyHracum({ c, hrac, onZavrit }: { c: Ctx; hrac: { id
 
   return (
     <Sheet nadpis={`Soukromě: ${hrac.postava || hrac.jmeno}`} siroky plny onZavrit={onZavrit}>
-      <p className="hr-napoveda">Zprávu uvidí jen {hrac.jmeno} na svém telefonu. Ostatní u stolu ani TV nic neuvidí.</p>
+      <p className="hr-napoveda">
+        Zprávu uvidí jen {hrac.jmeno} na svém telefonu. Ostatní u stolu ani TV nic neuvidí.
+        {c.stul.kampan && ' Historie zpráv družiny se v kampani drží napříč dobrodružstvími.'}
+      </p>
       <div className="zm-sablony">
         {SABLONY_ZPRAV.map((s) => (
           <button key={s} type="button" className="npc-chip" onClick={() => setText(s)}>

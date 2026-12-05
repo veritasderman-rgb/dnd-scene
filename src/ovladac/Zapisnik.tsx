@@ -65,7 +65,7 @@ export default function Zapisnik({ c, onZavrit }: { c: Ctx; onZavrit: () => void
 
   return (
     <Sheet nadpis="Zápisník družiny" siroky plny onZavrit={onZavrit}>
-      <p className="hr-napoveda">Společné poznámky družiny. Hráči je píšou ze svých telefonů, tady se obnovují každých 10 sekund.</p>
+      <p className="hr-napoveda">Společné poznámky družiny. Hráči je píšou ze svých telefonů, tady se obnovují každých 10 sekund. V kampani se zápisník nese napříč všemi dobrodružstvími; nové zápisky patří do tohoto dobrodružství.</p>
       <form className="dn-pridat" onSubmit={(e) => { e.preventDefault(); pridat(); }}>
         <textarea rows={2} placeholder="Nový zápisek od PJ…" value={text} onChange={(e) => setText(e.target.value)} />
         <button type="submit" className="ov-tl zlate" disabled={pracuje || !text.trim()}>
@@ -79,7 +79,10 @@ export default function Zapisnik({ c, onZavrit }: { c: Ctx; onZavrit: () => void
           <li key={z.id} className="zp-zapisek">
             <div className="zp-hlava">
               <b>{z.autor || 'PJ'}</b>
-              <small>{cas(z.vytvoreno)}</small>
+              <small>
+                {cas(z.vytvoreno)}
+                {z.stulNazev && z.stulId && z.stulId !== c.id && <span className="zp-zdroj"> · {z.stulNazev}</span>}
+              </small>
               <button type="button" className="dn-smazat" aria-label="Smazat zápisek" onClick={() => smazat(z)}>
                 ✕
               </button>

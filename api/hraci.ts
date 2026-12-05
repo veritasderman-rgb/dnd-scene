@@ -26,11 +26,12 @@ export async function GET(req: Request) {
     if (parametr(req, 'zapisky') !== null) {
       // člen družiny kampaně vidí zápisník ze všech dobrodružství kampaně (družina si ho nese s sebou)
       const rows = h[0].kampanId
-        ? await db`SELECT z.id, z.autor, z.ucastnik_id AS "ucastnikId", z.text, z.vytvoreno FROM zapisky z
+        ? await db`SELECT z.id, z.autor, z.ucastnik_id AS "ucastnikId", z.text, z.vytvoreno, z.stul_id AS "stulId", s.nazev AS "stulNazev" FROM zapisky z JOIN stoly s ON s.id = z.stul_id
             WHERE z.stul_id = ${h[0].stulId} OR z.stul_id IN (SELECT s.id FROM stoly s WHERE s.kampan_id = ${h[0].kampanId})
             ORDER BY z.vytvoreno DESC LIMIT 300`
         : await db`SELECT id, autor, ucastnik_id AS "ucastnikId", text, vytvoreno FROM zapisky WHERE stul_id = ${h[0].stulId} ORDER BY vytvoreno DESC LIMIT 300`;
-      return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id) })));
+      // (zprávy níže se berou vždy podle hráče, tedy ze všech dobrodružství)
+      return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id), ucastnikId: (r as { ucastnikId?: unknown }).ucastnikId == null ? null : Number((r as { ucastnikId?: unknown }).ucastnikId) })));
     }
     const rows = await db`SELECT id, ucastnik_id AS "ucastnikId", text, precteno, vytvoreno FROM zpravy WHERE ucastnik_id = ${h[0].id} ORDER BY vytvoreno DESC LIMIT 100`;
     return json((rows as { id: number; ucastnikId: number }[]).map((r) => ({ ...r, id: Number(r.id), ucastnikId: Number(r.ucastnikId) })));

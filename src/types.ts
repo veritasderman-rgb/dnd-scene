@@ -765,6 +765,9 @@ export interface Zapisek {
   ucastnikId: number | null;
   text: string;
   vytvoreno: string;
+  /** v kampani: dobrodružství, do kterého zápisek patří */
+  stulId?: string;
+  stulNazev?: string;
 }
 
 export interface ZpravaHraci {
@@ -821,6 +824,10 @@ export interface KrokScenare {
   handout?: number | null;
   /** volitelně: přehrát cut-scénu */
   cutscena?: number | null;
+  /** cut-scéna se spustí sama při startu kroku (jinak jen tlačítko v herním režimu) */
+  cutscenaAuto?: boolean;
+  /** při startu kroku nechat viditelné předchozí NPC / handout / hádanku (jinak se schovají) */
+  nechatPredchozi?: boolean;
   /** volitelně: ukázat past/hádanku */
   zahada?: number | null;
   /** volitelně: sada nepřátel připravená „do boje“ (jen nabídka tlačítka, nespouští se sama) */

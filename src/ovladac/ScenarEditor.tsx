@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import Tip from '../spolecne/Tip';
 import type { KrokScenare, Nadech, StylTextu, VrstvaAmbience } from '../types';
-import { haptika, Segment, Sheet } from './Komponenty';
+import { haptika, Prepinac, Segment, Sheet } from './Komponenty';
+import KnihovnaVyber from './KnihovnaVyber';
 import type { Ctx } from './Komponenty';
 import { celkoveMinuty, chipyExtra, chipyStavu, formatMinut, kopieKroku, novyKrok, vzitAktualniStav } from './ScenarPomocne';
 
@@ -48,6 +49,7 @@ function TvStav({ c, stav, onZmena }: { c: Ctx; stav: Stav; onZmena: (s: Stav) =
   const [hudbaUrl, setHudbaUrl] = useState('');
   const [ambUrl, setAmbUrl] = useState('');
   const [ambNazev, setAmbNazev] = useState('');
+  const [knihovna, setKnihovna] = useState<null | 'hudba' | 'ambience'>(null);
   const chipy = chipyStavu(stav, c.stul);
   const nastav = (z: Partial<Stav>) => onZmena({ ...stav, ...z });
   const odeber = (klice: (keyof Stav)[]) => {
@@ -184,13 +186,28 @@ function TvStav({ c, stav, onZmena }: { c: Ctx; stav: Stav; onZmena: (s: Stav) =
             </select>
           </label>
         )}
+        <div className="ov-dva">
+          <button type="button" className="ov-tl" onClick={() => setKnihovna('hudba')}>
+            📚 Z knihovny
+          </button>
+          <button
+            type="button"
+            className="ov-tl"
+            disabled={!c.stav.hudba.zdroj}
+            onClick={() => {
+              if (c.stav.hudba.zdroj) hudba(c.stav.hudba.zdroj);
+            }}
+          >
+            Aktuální hudba z TV
+          </button>
+        </div>
         {stav.hudba?.zdroj && <p className="sr-malo">Hraje: {stav.hudba.zdroj}</p>}
         <div className="ov-dva">
           <button type="button" className="ov-tl" onClick={() => nastav({ hudba: { zdroj: '', prehravat: false, hlasitost: c.stav.hudba.hlasitost, nahodne: false } })}>
-            🔇 Ticho
+            🔇 Zastavit hudbu
           </button>
           <button type="button" className="ov-tl" disabled={stav.hudba === undefined} onClick={() => odeber(['hudba'])}>
-            Nechat jak je
+            Beze změny
           </button>
         </div>
       </details>
@@ -233,11 +250,24 @@ function TvStav({ c, stav, onZmena }: { c: Ctx; stav: Stav; onZmena: (s: Stav) =
           </form>
         )}
         <div className="ov-dva">
+          <button type="button" className="ov-tl" disabled={(ambience ?? []).length >= 3} onClick={() => setKnihovna('ambience')}>
+            📚 Z knihovny
+          </button>
+          <button
+            type="button"
+            className="ov-tl"
+            disabled={c.stav.ambience.length === 0}
+            onClick={() => nastav({ ambience: c.stav.ambience.map((v) => ({ ...v })) })}
+          >
+            Aktuální z TV ({c.stav.ambience.length})
+          </button>
+        </div>
+        <div className="ov-dva">
           <button type="button" className="ov-tl" onClick={() => nastav({ ambience: [] })}>
-            🔇 Vypnout ambienci
+            🔇 Ztišit vše
           </button>
           <button type="button" className="ov-tl" disabled={ambience === undefined} onClick={() => odeber(['ambience'])}>
-            Nechat jak je
+            Beze změny
           </button>
         </div>
       </details>
@@ -292,6 +322,53 @@ function TvStav({ c, stav, onZmena }: { c: Ctx; stav: Stav; onZmena: (s: Stav) =
           </button>
         </div>
       </details>
+
+      {knihovna === 'hudba' && (
+        <KnihovnaVyber
+          druh="hudba"
+          nadpis="Hudba z knihovny"
+          rychle={[]}
+          onZavrit={() => setKnihovna(null)}
+          onVyber={(p) => {
+            hudba(p.url);
+            setKnihovna(null);
+          }}
+          akce={(p) => (
+            <button
+              type="button"
+              className={`ov-tl maly ${stav.hudba?.zdroj === p.url ? 'aktivni' : 'zlate'}`}
+              onClick={() => {
+                hudba(p.url);
+                setKnihovna(null);
+              }}
+            >
+              Vybrat
+            </button>
+          )}
+        />
+      )}
+      {knihovna === 'ambience' && (
+        <KnihovnaVyber
+          druh="ambience"
+          nadpis="Ambience z knihovny"
+          rychle={[]}
+          onZavrit={() => setKnihovna(null)}
+          onVyber={undefined}
+          akce={(p) => {
+            const pouzita = (ambience ?? []).some((v) => v.zdroj === p.url);
+            return (
+              <button
+                type="button"
+                className={`ov-tl maly ${pouzita ? 'aktivni' : 'zlate'}`}
+                disabled={pouzita || (ambience ?? []).length >= 3}
+                onClick={() => nastav({ ambience: [...(ambience ?? []), { zdroj: p.url, nazev: p.nazev, hlasitost: 50, zapnuta: true }] })}
+              >
+                {pouzita ? 'Přidáno' : 'Přidat'}
+              </button>
+            );
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -424,14 +501,18 @@ function KrokKarta({
             <div className="sr-tv-hlava">
               <b>Navíc ke kroku</b>
               <Tip nadpis="Navíc ke kroku" strana="nahore">
-                Postava, handout a hádanka se na TV ukážou hned při spuštění kroku. Cut-scéna a sada nepřátel se jen nabídnou jako tlačítka v herním režimu, ať je spustíš ve správnou chvíli.
+                Postava, handout a hádanka se na TV ukážou hned při spuštění kroku. Cut-scéna se může spustit sama (přepínač), jinak je to tlačítko v herním režimu. Sada nepřátel je vždy jen tlačítko „Do boje“, ať ji spustíš ve správnou chvíli. Bez přepínače „Nechat předchozí“ krok schová postavu, handout i hádanku z kroku předchozího.
               </Tip>
             </div>
             <Vyber popisek="🎭 Postava (NPC) na TV" hodnota={krok.npc} onZmena={(v) => onZmena({ ...krok, npc: v })} moznosti={c.stul.npc.map((n) => ({ id: n.id, nazev: n.jmeno }))} />
             <Vyber popisek="📜 Handout" hodnota={krok.handout} onZmena={(v) => onZmena({ ...krok, handout: v })} moznosti={c.stul.handouty} />
             <Vyber popisek="🧩 Past / hádanka" hodnota={krok.zahada} onZmena={(v) => onZmena({ ...krok, zahada: v })} moznosti={c.stul.zahady} />
-            <Vyber popisek="🎬 Cut-scéna (tlačítko)" hodnota={krok.cutscena} onZmena={(v) => onZmena({ ...krok, cutscena: v })} moznosti={c.stul.cutsceny} />
+            <Vyber popisek="🎬 Cut-scéna" hodnota={krok.cutscena} onZmena={(v) => onZmena({ ...krok, cutscena: v, cutscenaAuto: v == null ? false : krok.cutscenaAuto })} moznosti={c.stul.cutsceny} />
+            {krok.cutscena != null && (
+              <Prepinac zapnuto={!!krok.cutscenaAuto} onZmena={(v) => onZmena({ ...krok, cutscenaAuto: v })} popisek="Spustit cut-scénu automaticky při startu kroku" />
+            )}
             <Vyber popisek="⚔ Sada nepřátel (tlačítko Do boje)" hodnota={krok.sadaNepratel} onZmena={(v) => onZmena({ ...krok, sadaNepratel: v })} moznosti={c.stul.sadyNepratel} />
+            <Prepinac zapnuto={!!krok.nechatPredchozi} onZmena={(v) => onZmena({ ...krok, nechatPredchozi: v })} popisek="Nechat předchozí NPC / handout / hádanku na TV" />
           </div>
 
           <div className="sr-krok-akce">

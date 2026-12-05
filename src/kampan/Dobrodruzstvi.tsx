@@ -23,6 +23,7 @@ export default function DobrodruzstviKampane({ c, samostatna }: { c: KampanCtx; 
       c.info(`Družina se přesunula do: ${presun.nazev}`);
       setPresun(null);
       await c.obnovit();
+      if (druzina.length) c.polozit('presun');
     } catch (e) {
       c.chyba(e, 'Družinu se nepodařilo přesunout');
     }

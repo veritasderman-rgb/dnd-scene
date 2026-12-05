@@ -454,7 +454,7 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
           />
         )}
         {zalozka === 'kouzla' && <KouzlaHrace klic={klic} znama={kouzla} onUlozit={ulozitKouzla} onToast={ukazToast} />}
-        {zalozka === 'denik' && <ZapisnikHrace klic={klic} ja={ja} onToast={ukazToast} />}
+        {zalozka === 'denik' && <ZapisnikHrace klic={klic} ja={ja} stulId={id} onToast={ukazToast} />}
         {zalozka === 'mapa' && aktivniMapa && smiHp && prvniZivy && (
           <button type="button" className="hr-hp-plovouci" onClick={() => setHpSheet({ tokenId: prvniZivy.id, rezim: 'zasah' })}>
             ♥ Moje životy

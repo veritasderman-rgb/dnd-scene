@@ -1053,3 +1053,4 @@ img.hr-zeton-obr { background: transparent; border-radius: 0; box-shadow: none; 
 .ov-kampan { display: inline-block; margin: 1px 0 2px; font: 600 11.5px/1.2 var(--font-ui); letter-spacing: .04em; color: var(--zlato); text-decoration: none; text-transform: uppercase; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-kampan:hover { color: var(--zlato-svetle); }
 .ov-kampan-pozor { color: #e8a36a; text-transform: none; letter-spacing: 0; }
+.zp-zdroj { color: var(--zlato-svetle); }

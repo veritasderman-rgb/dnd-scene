@@ -172,7 +172,15 @@ export default function Domu() {
     try {
       const data = JSON.parse(await file.text());
       const r = await api.obnovitZalohu(data);
-      location.href = `/ovladac/${r.id}`;
+      if (r.kampan) {
+        // zpráva se ukáže na stránce kampaně, kam se obnovené dobrodružství vrátilo
+        try {
+          sessionStorage.setItem('dnd-flash', `Obnoveno do kampaně ${r.kampanNazev ?? ''}`.trim());
+        } catch {
+          /* bez zprávy */
+        }
+        location.href = `/kampan/${r.kampan}`;
+      } else location.href = `/ovladac/${r.id}`;
     } catch (err) {
       setObnovuje(false);
       if (err instanceof ChybaApi && err.status === 401) setPin(true);

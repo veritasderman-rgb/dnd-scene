@@ -123,3 +123,6 @@
   .km-npc-detail { padding-left: 4px; }
   .km-zaznam-radek { grid-template-columns: 40px 22px minmax(0, 1fr); gap: 6px; }
 }
+.km-volba-radek { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; min-height: 44px; font-size: 15px; cursor: pointer; }
+.km-volba-radek input { width: 22px; height: 22px; accent-color: var(--zlato); }
+.km-sekce-tl { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

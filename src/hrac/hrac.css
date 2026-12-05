@@ -2088,3 +2088,8 @@ body:has(.hr) {
   font-size: 17px;
   font-style: italic;
 }
+.hr-zapisek-zdroj {
+  color: var(--text-tlumeny);
+  font-size: 11px;
+  font-style: italic;
+}

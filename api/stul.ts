@@ -29,10 +29,17 @@ export async function GET(req: Request) {
     const zamitnuto = overitPin(req);
     if (zamitnuto) return zamitnuto;
     if (parametr(req, 'zapisky') !== null) {
-      const rows = await sql()`SELECT id, autor, ucastnik_id AS "ucastnikId", text, vytvoreno FROM zapisky WHERE stul_id = ${id} ORDER BY vytvoreno DESC LIMIT 500`;
-      return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id) })));
+      // v kampani se zápisník družiny nese napříč všemi dobrodružstvími kampaně
+      const rows = await sql()`SELECT z.id, z.autor, z.ucastnik_id AS "ucastnikId", z.text, z.vytvoreno, z.stul_id AS "stulId", s.nazev AS "stulNazev"
+        FROM zapisky z JOIN stoly s ON s.id = z.stul_id
+        WHERE z.stul_id = ${id} OR s.kampan_id = (SELECT kampan_id FROM stoly WHERE id = ${id})
+        ORDER BY z.vytvoreno DESC LIMIT 500`;
+      return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id), ucastnikId: (r as { ucastnikId?: unknown }).ucastnikId == null ? null : Number((r as { ucastnikId?: unknown }).ucastnikId) })));
     }
-    const rows = await sql()`SELECT id, ucastnik_id AS "ucastnikId", text, precteno, vytvoreno FROM zpravy WHERE stul_id = ${id} ORDER BY vytvoreno DESC LIMIT 300`;
+    // v kampani nezávisí historie zpráv na dobrodružství: zprávy členům družiny se berou podle hráče, ne podle stolu
+    const rows = await sql()`SELECT id, ucastnik_id AS "ucastnikId", text, precteno, vytvoreno FROM zpravy
+      WHERE stul_id = ${id} OR ucastnik_id IN (SELECT u.id FROM ucastnici u WHERE u.kampan_id IS NOT NULL AND u.kampan_id = (SELECT kampan_id FROM stoly WHERE id = ${id}))
+      ORDER BY vytvoreno DESC LIMIT 300`;
     return json((rows as { id: number; ucastnikId: number }[]).map((r) => ({ ...r, id: Number(r.id), ucastnikId: Number(r.ucastnikId) })));
   }
   if (parametr(req, 'statistiky') !== null) {
@@ -351,7 +358,7 @@ export async function DELETE(req: Request) {
     if (scenar) await db`DELETE FROM scenare WHERE id = ${Number(scenar)} AND stul_id = ${id}`;
     if (zahada) await db`DELETE FROM zahady WHERE id = ${Number(zahada)} AND stul_id = ${id}`;
     if (sada) await db`DELETE FROM sady_nepratel WHERE id = ${Number(sada)} AND stul_id = ${id}`;
-    if (zapisek) await db`DELETE FROM zapisky WHERE id = ${Number(zapisek)} AND stul_id = ${id}`;
+    if (zapisek) await db`DELETE FROM zapisky WHERE id = ${Number(zapisek)} AND (stul_id = ${id} OR stul_id IN (SELECT s.id FROM stoly s WHERE s.kampan_id IS NOT NULL AND s.kampan_id = (SELECT kampan_id FROM stoly WHERE id = ${id})))`;
     await zvysitVerzi(id);
     return json({ ok: true });
   }

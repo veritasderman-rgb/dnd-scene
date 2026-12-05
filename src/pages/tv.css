@@ -1637,3 +1637,6 @@
   object-fit: cover;
   display: block;
 }
+
+/* když je na TV karta NPC (vlevo dole), text „místo“ se přesune nahoru, aby se nepřekrývaly */
+.tv.npc-viditelne .tv-misto { bottom: auto; top: 8vh; max-height: 46vh; }

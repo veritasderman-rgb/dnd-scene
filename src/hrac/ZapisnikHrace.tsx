@@ -5,7 +5,7 @@ import { zpravaChyby } from './pomocne';
 import { casText } from './ZpravyHrace';
 
 /** Společný zápisník družiny: čtení zápisků všech a psaní vlastních. */
-export default function ZapisnikHrace({ klic, ja, onToast }: { klic: string; ja: { id: number; postava: string; jmeno: string }; onToast: (t: string) => void }) {
+export default function ZapisnikHrace({ klic, ja, stulId, onToast }: { klic: string; ja: { id: number; postava: string; jmeno: string }; stulId?: string; onToast: (t: string) => void }) {
   const [zapisky, setZapisky] = useState<Zapisek[] | null>(null);
   const [text, setText] = useState('');
   const [odesilam, setOdesilam] = useState(false);
@@ -83,6 +83,7 @@ export default function ZapisnikHrace({ klic, ja, onToast }: { klic: string; ja:
             <header>
               <strong>{z.autor}</strong>
               <time dateTime={z.vytvoreno}>{casText(z.vytvoreno)}</time>
+              {z.stulNazev && z.stulId && stulId && z.stulId !== stulId && <small className="hr-zapisek-zdroj">{z.stulNazev}</small>}
             </header>
             <p>{z.text}</p>
           </article>

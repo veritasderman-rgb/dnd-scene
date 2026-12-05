@@ -146,7 +146,7 @@ export const api = {
   smazatZaznamDeniku: (id: string, zaznamId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&denik=${zaznamId}`, { method: 'DELETE' }),
   /** URL zálohy ke stažení (GET vrací JSON se Content-Disposition). S PINem stáhni přes fetch + Blob. */
   zaloha: (id: string) => volat<unknown>(`/api/export?id=${id}`),
-  obnovitZalohu: (data: unknown) => volat<{ id: string }>(`/api/export`, { method: 'POST', body: JSON.stringify(data) }),
+  obnovitZalohu: (data: unknown) => volat<{ id: string; kampan?: string | null; kampanNazev?: string | null }>(`/api/export`, { method: 'POST', body: JSON.stringify(data) }),
 
   /* ---------------------------------------------------------------- pohled hráčů (bez PINu) */
   /** k = tajný klíč z osobního odkazu hráče (?k=…) */

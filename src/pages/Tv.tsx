@@ -649,7 +649,7 @@ export default function Tv({ id }: { id: string }) {
   const handoutObj = stav.handout.id != null ? stul?.handouty?.find((x) => x.id === stav.handout.id) ?? null : null;
 
   return (
-    <div className={`tv ${cutAktivni ? 'cutscena' : ''} ${npcObj && stav.npc.viditelny && recViditelna ? 'npc-rec' : ''}`} ref={rootRef}>
+    <div className={`tv ${cutAktivni ? 'cutscena' : ''} ${npcObj && stav.npc.viditelny && recViditelna ? 'npc-rec' : ''} ${npcObj && stav.npc.viditelny ? 'npc-viditelne' : ''}`} ref={rootRef}>
       <div className="tv-svet" ref={svetRef}>
         <Idle nazev={stul?.nazev ?? ''} skryty={maScenu || jeVideo || mapaViditelna} />
         <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns} onMa={setMaScenu} />

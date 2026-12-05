@@ -8,6 +8,7 @@ import DobrodruzstviKampane from '../kampan/Dobrodruzstvi';
 import DruzinaKampane from '../kampan/Druzina';
 import PostavyKampane from '../kampan/Postavy';
 import NeprateleKampane from '../kampan/Nepratele';
+import PolozitDruzinu from '../kampan/PolozitDruzinu';
 import KronikaKampane from '../kampan/Kronika';
 import { AvataryDruziny } from '../kampan/spolecne';
 import '../spolecne/spolecne.css';
@@ -20,6 +21,8 @@ export interface KampanCtx {
   obnovit: () => Promise<void>;
   chyba: (e: unknown, text: string) => void;
   info: (text: string) => void;
+  /** otevře okno „Položit družinu na mapu“ (`presun` = nabídka po přesunu družiny) */
+  polozit: (po?: 'presun') => void;
 }
 
 /** Stránka kampaně: /kampan/:id – dobrodružství, družina, NPC a nepřátelé napříč kampaní, společná kronika. */
@@ -33,6 +36,7 @@ export default function Kampan({ id }: { id: string }) {
   const [pracuje, setPracuje] = useState(false);
   const [samostatna, setSamostatna] = useState<StulPrehled[]>([]);
   const [verzeKroniky, setVerzeKroniky] = useState(0);
+  const [polozit, setPolozit] = useState<{ po: 'presun' | null } | null>(null);
 
   const chyba = useCallback((e: unknown, text: string) => {
     if (e instanceof ChybaApi && e.status === 401) setPin(true);
@@ -56,6 +60,19 @@ export default function Kampan({ id }: { id: string }) {
   useEffect(() => {
     obnovit();
   }, [obnovit]);
+
+  useEffect(() => {
+    // zpráva z jiné stránky (např. obnovení zálohy do kampaně)
+    try {
+      const f = sessionStorage.getItem('dnd-flash');
+      if (f) {
+        sessionStorage.removeItem('dnd-flash');
+        setZprava({ text: f, druh: 'info', n: Date.now() });
+      }
+    } catch {
+      /* nic */
+    }
+  }, []);
 
   useEffect(() => {
     document.title = detail ? `${detail.kampan.nazev} · Kampaň · DnD scéna` : 'Kampaň · DnD scéna';
@@ -143,7 +160,7 @@ export default function Kampan({ id }: { id: string }) {
 
   const { kampan, dobrodruzstvi, druzina } = detail;
   const aktivni = dobrodruzstvi.find((d) => d.id === kampan.aktivniStul) ?? null;
-  const ctx: KampanCtx = { detail, obnovit, chyba, info };
+  const ctx: KampanCtx = { detail, obnovit, chyba, info, polozit: (po) => setPolozit({ po: po ?? null }) };
 
   return (
     <div className="km-obal">
@@ -196,6 +213,8 @@ export default function Kampan({ id }: { id: string }) {
           </button>
         </section>
       </main>
+
+      {polozit && <PolozitDruzinu c={ctx} po={polozit.po} onZavrit={() => setPolozit(null)} />}
 
       {upravit && (
         <div className="dm-zavesa" role="presentation" onClick={() => !pracuje && setUpravit(null)}>

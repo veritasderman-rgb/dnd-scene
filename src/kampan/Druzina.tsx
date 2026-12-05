@@ -9,9 +9,16 @@ export default function DruzinaKampane({ c }: { c: KampanCtx }) {
       <div className="km-sekce-hlava">
         <h2 id="km-druzina-nadpis">Družina</h2>
         {kampan.aktivniStul && (
-          <a className="dm-tl maly" href={`/ovladac/${kampan.aktivniStul}#hraci`}>
-            Spravovat hráče
-          </a>
+          <div className="km-sekce-tl">
+            {druzina.length > 0 && (
+              <button type="button" className="dm-tl maly" onClick={() => c.polozit()}>
+                Položit družinu na mapu
+              </button>
+            )}
+            <a className="dm-tl maly" href={`/ovladac/${kampan.aktivniStul}#hraci`}>
+              Spravovat hráče
+            </a>
+          </div>
         )}
       </div>
       {druzina.length === 0 ? (

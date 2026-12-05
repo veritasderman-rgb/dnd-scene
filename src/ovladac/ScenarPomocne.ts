@@ -147,12 +147,13 @@ export function sestavitZmenuKroku(stav: Stav, scenarId: number, index: number, 
     if (!stejna) z.hudba = { ...stav.hudba, ...k.hudba };
   }
   // NPC, handout a hádanka patří ke kroku: ukáže se ten z kroku, jinak se předchozí schová
+  const nechat = !!krok.nechatPredchozi;
   if (krok.npc != null) z.npc = { id: krok.npc, viditelny: true };
-  else if (stav.npc.viditelny) z.npc = { ...stav.npc, viditelny: false };
+  else if (!nechat && stav.npc.viditelny) z.npc = { ...stav.npc, viditelny: false };
   if (krok.handout != null) z.handout = { id: krok.handout, viditelny: true };
-  else if (stav.handout.viditelny) z.handout = { ...stav.handout, viditelny: false };
+  else if (!nechat && stav.handout.viditelny) z.handout = { ...stav.handout, viditelny: false };
   if (krok.zahada != null) z.zahada = { id: krok.zahada, viditelna: true };
-  else if (stav.zahada.viditelna) z.zahada = { ...stav.zahada, viditelna: false };
+  else if (!nechat && stav.zahada.viditelna) z.zahada = { ...stav.zahada, viditelna: false };
   return z;
 }
 
@@ -163,6 +164,7 @@ export function spustitKrok(c: Ctx, scenar: Scenar, index: number, jenPoznamky: 
   haptika(25);
   c.zmenit(sestavitZmenuKroku(c.stav, scenar.id, index, krok, jenPoznamky));
   c.denik(`Scénář „${scenar.nazev}“: krok ${index + 1}/${scenar.kroky.length}${krok.nazev ? ` – ${krok.nazev}` : ''}`);
+  if (!jenPoznamky && krok.cutscena != null && krok.cutscenaAuto) void prehratCutscenu(c, krok.cutscena);
 }
 
 export async function prehratCutscenu(c: Ctx, id: number) {
