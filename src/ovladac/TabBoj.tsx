@@ -10,6 +10,7 @@ import { SadyNepratelKarta } from './SadyNepratel';
 import BojHp from './BojHp';
 import Odpocty from './Odpocty';
 import { zpracovatVyprsele } from './vyprsele';
+import UkoncitBoj from '../boj/UkoncitBoj';
 
 let pocitadlo = 0;
 function noveId() {
@@ -71,6 +72,7 @@ export default function TabBoj({ c }: { c: Ctx }) {
   const [pocty, setPocty] = useState<Record<number, number>>({});
   const [nepratele, setNepratele] = useState(false);
   const [uprava, setUprava] = useState(false);
+  const [ukoncovani, setUkoncovani] = useState(false);
 
   const zapis = (n: Iniciativa) => c.zmenit({ iniciativa: n });
 
@@ -172,6 +174,25 @@ export default function TabBoj({ c }: { c: Ctx }) {
             Nový boj
           </button>
         </div>
+        {(ini.zapnuta || ini.polozky.length > 0 || (stav.odpocty ?? []).length > 0) && (
+          <button type="button" className="ov-tl siroke ov-ukoncit-boj" onClick={() => setUkoncovani(true)}>
+            ⚑ Ukončit souboj
+          </button>
+        )}
+        {ukoncovani && (
+          <UkoncitBoj
+            id={stul.id}
+            iniciativa={ini}
+            odpocty={stav.odpocty ?? []}
+            mapaId={stav.mapa ?? null}
+            onZavrit={() => setUkoncovani(false)}
+            onHotovo={(z) => {
+              setUkoncovani(false);
+              c.zmenit({ iniciativa: z.iniciativa, odpocty: z.odpocty });
+              c.info(z.souhrn);
+            }}
+          />
+        )}
       </Sekce>
 
       <Odpocty c={c} />

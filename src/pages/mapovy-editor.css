@@ -1512,3 +1512,6 @@ select.me-vstup { padding-right: 6px; cursor: pointer; }
 /* žetony v původním tvaru (truhla, vůz…) se v náhledech nekreslí do kruhu */
 img.tvar-puvodni { border-radius: 4px !important; object-fit: contain !important; background: transparent !important; }
 *:has(> img.tvar-puvodni) { border-radius: 6px; }
+
+.me-ukoncit-boj { border-color: #b8322a !important; color: #f3b3aa !important; }
+.me-ukoncit-boj:hover { background: rgba(184,50,42,.18) !important; }

@@ -166,6 +166,8 @@ export const KAPITOLY: Kapitola[] = [
         'Tlačítky u tahu posouváš kolo. Na mapě se zvýrazní žeton, který je na tahu. Tahy můžeš posouvat i z editoru mapy (`]` a `[`).',
       ] },
       { t: 'tip', x: 'Nepřátele můžeš v pořadí **skrýt** před hráči (ikona oka) a odhalit je, až se objeví.' },
+      { t: 'h', x: 'Konec boje' },
+      { t: 'p', x: 'Tlačítko **⚑ Ukončit souboj** (v záložce Boj i v mapovém editoru vedle Další tah) boj uklidí: vymaže nebo schová iniciativu, odstraní z mapy poražené (nebo všechny) nepřátele, smaže odpočty a sundá ze žetonů bojové stavy jako omráčení, koncentrace či ležící. Zranění, bezvědomí, otrava a vyčerpání zůstanou. Do deníku se zapíše, kolik kol boj trval a kdo padl. Zvolené možnosti si aplikace pamatuje.' },
       { t: 'h', x: 'Odečítání životů na tři ťuknutí' },
       { t: 'p', x: 'Hráč hodí fyzicky, ty rozhodneš, zda zasáhl, a zadáš číslo.' },
       { t: 'ol', x: [

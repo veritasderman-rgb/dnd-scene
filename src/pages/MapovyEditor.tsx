@@ -38,6 +38,7 @@ import { jePozorovatel, pridatProzkoumano, viditelnePolygony } from '../mapa/vyh
 import type { DruhHodu } from '../bestiar/Statblok';
 import { hodKostkou, rozebratAkci, textModifikatoru, velikostZetonu, videniVeTmeZeSmyslu } from '../bestiar';
 import type { VysledekHodu } from '../bestiar';
+import UkoncitBoj from '../boj/UkoncitBoj';
 
 type Faze = 'nacitani' | 'ok' | 'pin' | 'nenalezeno' | 'chyba';
 interface Toast {
@@ -252,6 +253,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
 
   /* ------------------------------------------------------------------ dobrodružství a polling */
   const obnovitMapuRef = useRef<() => void>(() => {});
+  const [ukoncovaniBoje, setUkoncovaniBoje] = useState(false);
   useEffect(() => {
     let zruseno = false;
     setFaze('nacitani');
@@ -1863,7 +1865,25 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
             <button type="button" className="me-tl male zlate" onClick={() => posunoutTah(1)} title="Další tah (])" aria-label="Další tah (])">
               <span className="me-tl-text">Další tah</span> <Ikona jmeno="dalsi" velikost={14} />
             </button>
+            <button type="button" className="me-tl male me-ukoncit-boj" onClick={() => setUkoncovaniBoje(true)} title="Ukončit souboj: vymazat iniciativu, odklidit poražené, odpočty a bojové stavy" aria-label="Ukončit souboj">
+              ⚑ <span className="me-tl-text">Ukončit</span>
+            </button>
           </div>
+        )}
+        {ukoncovaniBoje && mapa && (
+          <UkoncitBoj
+            id={id}
+            iniciativa={iniciativa}
+            odpocty={stul.stav.odpocty ?? []}
+            mapaId={mapa.id}
+            onZavrit={() => setUkoncovaniBoje(false)}
+            onHotovo={(z) => {
+              setUkoncovaniBoje(false);
+              setStul((s) => (s ? { ...s, stav: { ...s.stav, iniciativa: z.iniciativa, odpocty: z.odpocty } } : s));
+              obnovitMapuRef.current();
+              toast(z.souhrn);
+            }}
+          />
         )}
 
 

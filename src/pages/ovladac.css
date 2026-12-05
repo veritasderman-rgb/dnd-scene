@@ -1054,3 +1054,6 @@ img.hr-zeton-obr { background: transparent; border-radius: 0; box-shadow: none; 
 .ov-kampan:hover { color: var(--zlato-svetle); }
 .ov-kampan-pozor { color: #e8a36a; text-transform: none; letter-spacing: 0; }
 .zp-zdroj { color: var(--zlato-svetle); }
+
+.ov-ukoncit-boj { margin-top: 10px; border-color: #b8322a; color: #f3b3aa; font-weight: 600; }
+.ov-ukoncit-boj:hover { background: rgba(184,50,42,.15); }

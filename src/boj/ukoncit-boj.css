@@ -1,0 +1,17 @@
+.ub-zaves { position: fixed; inset: 0; z-index: 10000; background: rgba(5,4,3,.72); display: grid; place-items: center; padding: 16px; }
+.ub-panel { width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: var(--panel); border: 1px solid var(--zlato); border-radius: 16px; padding: 20px 20px 16px; box-shadow: 0 20px 60px rgba(0,0,0,.7); color: var(--text); font-family: var(--font-ui); }
+.ub-panel h2 { margin: 0 0 4px; font: 600 22px/1.2 var(--font-nadpis); color: var(--zlato-svetle); letter-spacing: .03em; }
+.ub-uvod { margin: 0 0 14px; color: var(--text-tlumeny); font-size: 14px; }
+.ub-volby { display: flex; flex-direction: column; gap: 8px; }
+.ub-volba { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--linka); border-radius: 12px; background: var(--panel-2); cursor: pointer; }
+.ub-volba input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--zlato); flex: none; }
+.ub-volba b { display: block; font-weight: 600; font-size: 15px; }
+.ub-volba small { display: block; color: var(--text-tlumeny); font-size: 13px; margin-top: 2px; line-height: 1.35; }
+.ub-volba.vypnuto { opacity: .45; cursor: default; }
+.ub-pozn { color: var(--text-tlumeny); font-size: 13px; margin: 12px 2px 0; }
+.ub-chyba { color: #f08a7e; font-size: 14px; margin: 10px 2px 0; }
+.ub-tlacitka { display: flex; gap: 10px; justify-content: flex-end; margin: 16px -20px -16px; padding: 12px 20px 16px; position: sticky; bottom: -16px; background: linear-gradient(transparent, var(--panel) 30%); }
+.ub-tl { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--linka); background: var(--panel-2); color: var(--text); font: 600 15px var(--font-ui); cursor: pointer; }
+.ub-tl.hlavni { background: linear-gradient(#c0392b, #8e2a20); border-color: #d9534f; color: #fff; }
+.ub-tl:disabled { opacity: .6; cursor: default; }
+@media (max-width: 520px) { .ub-tlacitka .ub-tl { flex: 1; } }
