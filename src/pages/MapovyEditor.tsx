@@ -12,10 +12,12 @@ import { PrepinacPater } from '../mapa/Patra';
 import type { PolozkaPatra } from '../mapa/Patra';
 import { VYCHOZI_NOVY_EFEKT } from '../mapa/PanelAtmosfery';
 import type { NovyEfekt } from '../mapa/PanelAtmosfery';
-import { sloucitStav } from '../types';
+import { sloucitStav, vychoziMrizka } from '../types';
 import { napomer } from '../mapa/kamera';
 import PlatnoEditoru, { JE_MLHA, JE_ZED } from '../mapa/PlatnoEditoru';
 import type { Nastroj, NovaSablona, PlatnoApi } from '../mapa/PlatnoEditoru';
+import HorniLista from '../spolecne/HorniLista';
+import PrvniKroky from '../mapa/PrvniKroky';
 import LevyPanel from '../mapa/LevyPanel';
 import Inspektor, { MAX_TAHU } from '../mapa/Inspektor';
 import type { Zalozka } from '../mapa/Inspektor';
@@ -1335,7 +1337,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
 
   /* ------------------------------------------------------------------ patra */
   const patroMapy = mapa?.doplnky.patro ?? null;
-  const potrebujiPatra = Boolean(patroMapy) || zalozka === 'efekty';
+  const potrebujiPatra = Boolean(patroMapy) || zalozka === 'efekty' || (stul?.mapy.length ?? 0) > 6;
   // aktuální mapa: patro bereme z editoru (mění se lokálně)
   useEffect(() => {
     if (!mapa) return;
@@ -1575,6 +1577,12 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
     if (e.altKey) return;
     const vyber = vybraneRef.current.length > 0;
     const krok = e.shiftKey ? 5 : 1;
+    // + a − podle znaku (české rozložení má + na řadě číslic)
+    if (e.key === '+' || e.key === '-') {
+      platnoApi.current?.zoom(e.key === '+' ? 1.25 : 1 / 1.25);
+      e.preventDefault();
+      return;
+    }
     switch (e.code) {
       case 'KeyV':
         setNastroj('vyber');
@@ -1628,6 +1636,8 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         posunoutTah(-1);
         break;
       case 'KeyF':
+      case 'Digit0':
+      case 'Numpad0':
         platnoApi.current?.prizpusobit();
         break;
       case 'KeyT':
@@ -1737,22 +1747,31 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
 
   return (
     <div className="me">
-      <header className="me-lista">
+      <HorniLista
+        id={id}
+        nazev={stul.nazev}
+        aktivni="mapy"
+        vpravo={
+          <>
+            {!online && <span className="me-offline" title="Spojení se serverem se ztratilo">offline</span>}
+            <button type="button" className="me-tl male" onClick={() => setDialog({ typ: 'napoveda' })} title="Klávesové zkratky (?)" aria-label="Klávesové zkratky">
+              <span aria-hidden>⌨</span> <span className="me-zkr-text">Zkratky</span>
+            </button>
+          </>
+        }
+      />
+      <div className="me-lista" role="group" aria-label="Nástrojová lišta editoru">
         <div className="me-titul">
-          <a className="me-domu" href="/" title="Všechna dobrodružství">
-            ◆
-          </a>
           <div className="me-titul-text">
-            <b title={stul.nazev}>{stul.nazev}</b>
+            <small>Mapa</small>
             {mapa ? (
-              <button type="button" className="me-nazev-mapy" onClick={() => prejmenovatMapu(mapa)} title="Přejmenovat mapu">
+              <button type="button" className="me-nazev-mapy" onClick={() => prejmenovatMapu(mapa)} title="Přejmenovat mapu" aria-label={`Přejmenovat mapu ${mapa.nazev}`}>
                 {mapa.nazev} <Ikona jmeno="tuzka" velikost={11} />
               </button>
             ) : (
-              <span className="me-nazev-mapy">Mapový editor</span>
+              <span className="me-nazev-mapy">žádná není vybraná</span>
             )}
           </div>
-          {!online && <span className="me-offline" title="Spojení se serverem se ztratilo">offline</span>}
         </div>
 
         <div className="me-skupina me-nastroje-lista" role="toolbar" aria-label="Nástroje">
@@ -1764,6 +1783,8 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
                 className={`me-ikona-tl ${nastroj === x.n ? 'aktivni' : ''} ${x.n.startsWith('zakryt') ? 'zakryt' : ''} ${JE_ZED[x.n] ? 'zed' : ''}`}
                 onClick={() => setNastroj(x.n)}
                 title={`${x.text} (${x.klavesa})`}
+                aria-label={`${x.text} (${x.klavesa})`}
+                aria-pressed={nastroj === x.n}
                 disabled={!mapa}
               >
                 <Ikona jmeno={x.ikona} />
@@ -1771,27 +1792,27 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
             </span>
           ))}
           <span className="me-oddelovac" />
-          <button type="button" className="me-ikona-tl" onClick={zpet} disabled={!mapa || (!lzeZpet && !mapa.mlha.tahy.length)} title="Zpět (Ctrl + Z)">
+          <button type="button" className="me-ikona-tl" onClick={zpet} disabled={!mapa || (!lzeZpet && !mapa.mlha.tahy.length)} title="Zpět (Ctrl + Z)" aria-label="Zpět (Ctrl + Z)">
             <Ikona jmeno="zpet" />
           </button>
-          <button type="button" className="me-ikona-tl" onClick={() => platnoApi.current?.prizpusobit()} disabled={!mapa} title="Přizpůsobit mapu oknu (F)">
+          <button type="button" className="me-ikona-tl" onClick={() => platnoApi.current?.prizpusobit()} disabled={!mapa} title="Přizpůsobit mapu oknu (F nebo 0)" aria-label="Přizpůsobit mapu oknu (F)">
             <Ikona jmeno="prizpusobit" />
           </button>
-          <button type="button" className={`me-ikona-tl ${nahledHracu ? 'aktivni nahled' : ''}`} onClick={() => setNahledHracu((v) => !v)} disabled={!mapa} title="Náhled hráčů – přesně to, co vidí televize (N)">
+          <button type="button" className={`me-ikona-tl ${nahledHracu ? 'aktivni nahled' : ''}`} onClick={() => setNahledHracu((v) => !v)} disabled={!mapa} title="Náhled hráčů – přesně to, co vidí televize (N)" aria-label="Náhled hráčů (N)" aria-pressed={nahledHracu}>
             <Ikona jmeno="oko" />
           </button>
         </div>
 
         {iniciativa.zapnuta && iniciativa.polozky.length > 0 && (
           <div className="me-skupina me-iniciativa" aria-label="Iniciativa">
-            <button type="button" className="me-ikona-tl" onClick={() => posunoutTah(-1)} title="Předchozí tah ([)">
+            <button type="button" className="me-ikona-tl" onClick={() => posunoutTah(-1)} title="Předchozí tah ([)" aria-label="Předchozí tah ([)">
               <Ikona jmeno="predchozi" />
             </button>
             <span className="me-iniciativa-text" title={serazenaIniciativa(iniciativa).map((x) => `${x.hodnota} ${x.nazev}`).join('\n')}>
               <small>Kolo {iniciativa.kolo}</small>
               <b>{naTahuPolozka?.nazev ?? '—'}</b>
             </span>
-            <button type="button" className="me-tl male zlate" onClick={() => posunoutTah(1)} title="Další tah (])">
+            <button type="button" className="me-tl male zlate" onClick={() => posunoutTah(1)} title="Další tah (])" aria-label="Další tah (])">
               <span className="me-tl-text">Další tah</span> <Ikona jmeno="dalsi" velikost={14} />
             </button>
           </div>
@@ -1812,40 +1833,26 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
               <Ikona jmeno="tv" velikost={16} /> Ukázat na TV
             </button>
           )}
-          <button type="button" className="me-tl" onClick={zameritTv} disabled={!mapa} title="Televize ukáže právě viditelnou část mapy (16 : 9)">
+          <button type="button" className="me-tl" onClick={zameritTv} disabled={!mapa} title="Televize ukáže právě viditelnou část mapy (16 : 9) – tak zvětšíš výřez" aria-label="Zaměřit TV na viditelnou část mapy">
             <Ikona jmeno="zamerit" velikost={16} /> <span className="me-tl-text">Zaměřit TV sem</span>
           </button>
-          <button type="button" className="me-tl" onClick={() => zmenit('pohled', null)} disabled={!mapa || !mapa.pohled} title="Televize ukáže celou mapu">
+          <button type="button" className="me-tl" onClick={() => zmenit('pohled', null)} disabled={!mapa || !mapa.pohled} title="Televize ukáže celou mapu" aria-label="Televize ukáže celou mapu">
             <Ikona jmeno="prizpusobit" velikost={16} /> <span className="me-tl-text">Celá mapa</span>
           </button>
         </div>
 
         <div className="me-skupina me-efekty" aria-label="Efekty na TV">
           {EFEKTY.map((x) => (
-            <button key={x.typ} type="button" className="me-ikona-tl efekt" onClick={() => efekt(x.typ)} title={`${x.text} na TV`}>
+            <button key={x.typ} type="button" className="me-ikona-tl efekt" onClick={() => efekt(x.typ)} title={`${x.text} na TV – jednorázový efekt`} aria-label={`${x.text} na TV`}>
               <Ikona jmeno={x.ikona} />
             </button>
           ))}
         </div>
-
-        <div className="me-skupina me-odkazy">
-          <a className="me-ikona-tl" href={`/bestiar/${id}`} title="Bestiář – nepřátelé dobrodružství">
-            <Ikona jmeno="bestiar" />
-          </a>
-          <a className="me-ikona-tl" href={`/ovladac/${id}`} target="_blank" rel="noreferrer" title="Otevřít ovladač">
-            <Ikona jmeno="ovladac" />
-          </a>
-          <a className="me-ikona-tl" href={odkazTv(id)} target="_blank" rel="noreferrer" title="Otevřít televizi">
-            <Ikona jmeno="tv" />
-          </a>
-          <button type="button" className="me-ikona-tl" onClick={() => setDialog({ typ: 'napoveda' })} title="Klávesové zkratky (?)">
-            <Ikona jmeno="napoveda" />
-          </button>
-        </div>
-      </header>
+      </div>
 
       <LevyPanel
         mapy={stul.mapy}
+        skupinyMap={Object.fromEntries(Object.entries(infoPater).filter(([, v]) => v).map(([k, v]) => [k, v!.skupina]))}
         mapaId={mapaId}
         naTvId={stul.stav.rezim === 'mapa' ? stul.stav.mapa : null}
         zetony={stul.zetony}
@@ -1869,6 +1876,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         onNahodneHp={setNahodneHp}
         onPolozitNepritele={(n) => polozitNepritele(n)}
         odkazBestiar={`/bestiar/${id}`}
+        odkazGenerator={`/generator/${id}`}
         sady={stul.sadyNepratel ?? []}
         onNovaSada={() => setDialog({ typ: 'sada', sada: null })}
         onUpravitSadu={(s) => setDialog({ typ: 'sada', sada: s })}
@@ -1920,6 +1928,17 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
               }}
               novyEfekt={novyEfekt}
               onEfekty={onEfekty}
+            />
+            <PrvniKroky
+              mapaId={mapa.id}
+              kalibrovana={!(mapa.mrizka.velikost === vychoziMrizka.velikost && mapa.mrizka.posunX === 0 && mapa.mrizka.posunY === 0)}
+              pocetZetonu={mapa.tokeny.length}
+              mlhaPouzita={mapa.mlha.zapnuta || mapa.mlha.tahy.length > 0 || mapa.dynamika.zapnuta}
+              svet={Boolean(mapa.doplnky.svet)}
+              sPatry={Boolean(patroMapy && patra.length > 0)}
+              onKalibrovat={() => setNastroj('kalibrace')}
+              onZetony={() => document.querySelector('.me-sekce-zetony')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })}
+              onMlha={() => setZalozka('mlha')}
             />
             <div className="me-tip">{TIPY[nastroj]}</div>
             {patroMapy && patra.length > 0 && (
@@ -1983,13 +2002,19 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
           </div>
         ) : (
           <div className="me-prazdna-plocha">
-            <div className="me-uvitani">
+            <div className="me-uvitani siroke">
               <Ikona jmeno="mapa" velikost={40} />
               <h2>{stul.mapy.length ? 'Vyber mapu vlevo' : 'Zatím tu není žádná mapa'}</h2>
-              <p>Nahraj obrázek bojové mapy, vlož odkaz, přidej animovanou mapu z YouTube, nebo si vyber z knihovny volně dostupných map.</p>
-              <div className="me-uvitani-tl">
-                <label className="me-tl zlate">
-                  <Ikona jmeno="nahrat" velikost={16} /> Nahrát mapu
+              <p>
+                {stul.mapy.length
+                  ? 'Klikni na mapu v seznamu vlevo, nebo přidej další některou z cest níže.'
+                  : 'Mapa je podklad bojiště. Na ni pak položíš žetony, odkryješ mlhu války a ukážeš ji hráčům na TV. Začni jednou z těchto cest.'}
+              </p>
+              <div className="me-cesty">
+                <label className="me-cesta hlavni" title="Nahrát obrázek bojové mapy z počítače">
+                  <Ikona jmeno="nahrat" velikost={22} />
+                  <b>Nahrát mapu</b>
+                  <span>Obrázek z počítače (PNG, JPG, WebP). Mřížku pak zkalibruješ jedním tažením.</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -2001,13 +2026,23 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
                     }}
                   />
                 </label>
-                <button type="button" className="me-tl" onClick={() => setDialog({ typ: 'knihovnaMap' })}>
-                  <Ikona jmeno="kniha" velikost={16} /> Z knihovny
-                </button>
-                <button type="button" className="me-tl" onClick={mapaYoutube}>
-                  <Ikona jmeno="youtube" velikost={16} /> Z YouTube
+                <a className="me-cesta" href={`/knihovna/${id}`} title="Otevřít knihovnu map, žetonů a hudby">
+                  <Ikona jmeno="kniha" velikost={22} />
+                  <b>Z knihovny</b>
+                  <span>Volně dostupné bojové mapy, žetony a hudba. Jedním klikem je přidáš.</span>
+                </a>
+                <a className="me-cesta" href={`/generator/${id}`} title="Vygenerovat náhodný dungeon">
+                  <Ikona jmeno="mapa" velikost={22} />
+                  <b>Generátor</b>
+                  <span>Náhodný dungeon se zdmi, dveřmi a nepřáteli, hotový jedním kliknutím.</span>
+                </a>
+                <button type="button" className="me-cesta" onClick={mapaYoutube} title="Animovaná mapa: smyčka videa z YouTube jako podklad">
+                  <Ikona jmeno="youtube" velikost={22} />
+                  <b>Animovaná z YouTube</b>
+                  <span>Vlož odkaz na video se smyčkou (deště, svíčky, oheň) a mapa ožije.</span>
                 </button>
               </div>
+              <p className="me-uvitani-pozn">Máš odkaz na obrázek? Použij tlačítko s řetězem v seznamu map vlevo.</p>
             </div>
           </div>
         )}

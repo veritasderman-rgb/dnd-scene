@@ -6,20 +6,20 @@
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr) 300px;
-  grid-template-rows: 56px minmax(0, 1fr);
-  grid-template-areas: 'lista lista lista' 'levy stred pravy';
+  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'nav nav' 'levy stred';
   background: var(--pozadi);
   color: var(--text);
   font-family: var(--font-ui);
   font-size: 13.5px;
 }
 @media (max-width: 1180px) {
-  .bs { grid-template-columns: 270px minmax(0, 1fr) 250px; font-size: 13px; }
+  .bs { grid-template-columns: 330px minmax(0, 1fr); font-size: 13px; }
   .bs-tl-text { display: none; }
 }
 @media (max-width: 900px) {
-  .bs { position: static; min-height: 100vh; grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; grid-template-areas: 'lista' 'levy' 'stred' 'pravy'; }
+  .bs { position: static; min-height: 100vh; grid-template-columns: 1fr; grid-template-rows: auto auto auto; grid-template-areas: 'nav' 'levy' 'stred'; }
   .bs-levy { max-height: 46vh; }
 }
 
@@ -249,3 +249,32 @@ select.bs-vstup { padding-right: 4px; }
 .bs-hledani .me-kn-hledat { flex: none; height: 38px; }
 .bs-nepritel-akce { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 2px; border-radius: 9px; background: rgba(33, 27, 21, 0.96); box-shadow: -8px 0 12px rgba(23, 19, 15, 0.9); }
 .bs-akce.ceka { pointer-events: none; opacity: 0.5; }
+
+/* ---- sjednocená navigace, záložky levého sloupce ------------------------------------ */
+.bs > .horni-lista { grid-area: nav; }
+.bs .horni-lista .me-tl { height: 30px; }
+.bs-vpravo { display: inline-flex; align-items: center; }
+.bs-zalozky { display: grid; grid-template-columns: 1fr 1.7fr 0.8fr; border-bottom: 1px solid var(--linka); flex: none; }
+.bs-zalozky button {
+  display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 4px 4px;
+  border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-tlumeny);
+  font: 600 12px/1.2 var(--font-ui); cursor: pointer; text-align: center;
+}
+.bs-zalozky button:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+.bs-zalozky button.aktivni { color: var(--zlato-svetle); border-bottom-color: var(--zlato); background: rgba(212, 165, 74, 0.06); }
+.bs-zalozka-text { min-width: 0; }
+.bs-pocet-radek { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bs-zrusit-filtry { border: 0; background: none; color: var(--zlato-svetle); font-size: 11.5px; cursor: pointer; text-decoration: underline; padding: 0; }
+.bs-vysvetleni { margin: 0; color: var(--text-tlumeny); font-size: 12.5px; line-height: 1.45; }
+.bs-prazdno { padding: 14px 10px; color: var(--text-tlumeny); font-size: 12.5px; line-height: 1.5; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.bs-prazdno p { margin: 0; }
+.bs-prazdno-tl { display: flex; flex-wrap: wrap; gap: 6px; }
+.bs-nepratele { margin: 0; padding: 6px; }
+.bs-levy .tip-bublina { max-width: min(280px, 70vw); }
+.bs-levy .bs-zalozky + .bs-hledani .tip-bublina, .bs-levy .tip-bublina { left: 0; transform: none; }
+.bs-akce .tip { align-self: center; }
+.bs-akce { align-items: center; }
+.bs :focus-visible { outline: 2px solid var(--zlato); outline-offset: 2px; }
+.bs .me-kn-hledat input:focus-visible { outline: none; }
+.bs .horni-lista .tip-bublina { left: auto; right: -4px; transform: none; }
+.bs-pocet-radek { min-height: 18px; }

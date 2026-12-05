@@ -1,0 +1,43 @@
+/* ---------- nápověda „?“ ---------- */
+.tip { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.tip-tlacitko {
+  width: 20px; height: 20px; border-radius: 50%; padding: 0;
+  border: 1px solid var(--linka); background: var(--panel-2); color: var(--text-tlumeny);
+  font: 600 12px/1 var(--font-ui); cursor: pointer; display: grid; place-items: center;
+}
+.tip-tlacitko:hover, .tip-tlacitko[aria-expanded='true'] { color: var(--zlato-svetle); border-color: var(--zlato); }
+.tip-bublina {
+  position: absolute; left: 50%; transform: translateX(-50%); z-index: 1000;
+  width: max-content; max-width: min(300px, 80vw);
+  background: #0f0c09; border: 1px solid var(--zlato); border-radius: 10px;
+  padding: 10px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.6);
+  font: 400 13px/1.45 var(--font-ui); color: var(--text); text-align: left; white-space: normal;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.tip-bublina strong { font-family: var(--font-nadpis); color: var(--zlato-svetle); font-size: 13px; letter-spacing: .03em; }
+.tip-bublina.dole { top: calc(100% + 8px); }
+.tip-bublina.nahore { bottom: calc(100% + 8px); }
+
+/* ---------- horní navigace ---------- */
+.horni-lista {
+  display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 14px;
+  background: linear-gradient(#17130f, #120f0c); border-bottom: 1px solid var(--linka);
+  position: sticky; top: 0; z-index: 50;
+}
+.hl-domu { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; flex-shrink: 0; max-width: 34vw; }
+.hl-logo { color: var(--zlato); font-size: 18px; }
+.hl-nazev { font: 600 15px/1.2 var(--font-nadpis); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hl-menu { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+.hl-menu::-webkit-scrollbar { display: none; }
+.hl-menu a {
+  flex-shrink: 0; padding: 7px 11px; border-radius: 9px; color: var(--text-tlumeny);
+  text-decoration: none; font: 500 13.5px/1 var(--font-ui); border: 1px solid transparent; white-space: nowrap;
+}
+.hl-menu a:hover { color: var(--text); background: var(--panel-2); }
+.hl-menu a.aktivni { color: var(--zlato-svetle); border-color: var(--zlato); background: rgba(212,165,74,.08); }
+.hl-vpravo { display: flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 640px) {
+  .horni-lista { gap: 8px; padding: 6px 8px; }
+  .hl-nazev { display: none; }
+  .hl-menu a { padding: 7px 9px; font-size: 13px; }
+}

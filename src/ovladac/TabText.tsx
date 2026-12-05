@@ -71,6 +71,8 @@ export default function TabText({ c }: { c: Ctx }) {
   return (
     <>
       <Sekce
+        klic="text-tv"
+        tip="Titulek a podtitulek přes obraz na TV. Styl „Řeč“ ukáže, kdo mluví a co říká. Posledních pět textů najdeš dole."
         nadpis="Text na TV"
         extra={<span className={`tx-stav ${t.viditelny ? 'zap' : ''}`}>{t.viditelny ? 'Zobrazen' : 'Skrytý'}</span>}
       >

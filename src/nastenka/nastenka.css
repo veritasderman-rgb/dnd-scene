@@ -181,3 +181,11 @@
 @media (max-width: 760px) {
   .nn-panel { right: 0; left: 0; top: auto; bottom: 0; width: auto; max-height: 55%; border-radius: 14px 14px 0 0; }
 }
+
+/* ---- sjednocená horní lišta ---------------------------------------------------------- */
+.nn-stranka > .horni-lista { flex: none; }
+.nn-lista { position: relative; }
+.nn-lista .tip { margin-left: -2px; }
+.nn-lista .tip-bublina { left: 0; transform: none; }
+.nn-stranka :focus-visible { outline: 2px solid var(--zlato, #d4a54a); outline-offset: 2px; }
+.nn-stranka .horni-lista .tip-bublina { left: auto; right: -4px; transform: none; }

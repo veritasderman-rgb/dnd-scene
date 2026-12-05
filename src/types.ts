@@ -212,6 +212,8 @@ export interface StulPrehled {
   id: string;
   nazev: string;
   vytvoreno: string;
+  /** poslední změna (stav, obsah) */
+  upraveno?: string;
   pocetScen: number;
   pocetHracu?: number;
 }

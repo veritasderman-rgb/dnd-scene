@@ -359,7 +359,7 @@ export default function BojHp({ c, onTah }: { c: Ctx; onTah: (smer: 1 | -1) => v
         </section>
       )}
 
-      <section className="ov-sekce zr-sekce">
+      <section className="ov-sekce zr-sekce" data-ov="hp">
         <div className="ov-sekce-hlava">
           <h2>{zIniciativy ? 'Bojovníci' : 'Žetony na mapě'}</h2>
           <span className="tx-stav">{seznam.length}</span>

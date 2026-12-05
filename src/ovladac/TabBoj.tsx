@@ -132,12 +132,14 @@ export default function TabBoj({ c }: { c: Ctx }) {
       <BojHp c={c} onTah={posunout} />
 
       <Sekce
+        klic="iniciativa"
+        tip="Pořadí bojovníků podle hodu na iniciativu. Po zapnutí boje se počítají kola a vždy je vidět, kdo je na tahu."
         nadpis="Iniciativa"
         extra={<span className={`tx-stav ${ini.zapnuta ? 'zap' : ''}`}>{ini.zapnuta ? `Kolo ${ini.kolo}` : 'Vypnuto'}</span>}
       >
         <div className="ov-sloupce-prepinacu">
-          <Prepinac zapnuto={ini.zapnuta} onZmena={prepnoutZapnuta} popisek="Boj zapnut" />
-          <Prepinac zapnuto={ini.ukazatNaTv} onZmena={(v) => zapis({ ...ini, ukazatNaTv: v })} popisek="Ukázat na TV" />
+          <Prepinac zapnuto={ini.zapnuta} onZmena={prepnoutZapnuta} popisek="Boj zapnut" tip="Spustí boj: začne se počítat kolo a první v pořadí je na tahu. Při vypnutí se pořadí jen schová, nic se nemaže." />
+          <Prepinac zapnuto={ini.ukazatNaTv} onZmena={(v) => zapis({ ...ini, ukazatNaTv: v })} popisek="Ukázat na TV" tip="Pořadí iniciativy se zobrazí na televizi, aby hráči viděli, kdo je na tahu. Bojovníky označené jako skryté tam neuvidí." />
         </div>
 
         {ini.polozky.length === 0 ? (
@@ -174,7 +176,7 @@ export default function TabBoj({ c }: { c: Ctx }) {
 
       <Odpocty c={c} />
 
-      <Sekce nadpis="Přidat do boje">
+      <Sekce klic="pridat" tip="Hráče přidáš ručně s jeho iniciativou. U nepřátel z dobrodružství se iniciativa hodí sama podle jejich bonusu." nadpis="Přidat do boje">
         <div className="ov-podnadpis" style={{ marginTop: 0 }}>Hráč</div>
         <form
           className="bj-pridat"
@@ -221,14 +223,14 @@ export default function TabBoj({ c }: { c: Ctx }) {
 
       <LosovaniKarta c={c} />
 
-      <Sekce nadpis="Hráči">
+      <Sekce klic="hraci-boj" nadpis="Hráči">
         <p className="ov-napoveda">Osobní odkazy hráčů, pozvánky e-mailem a nastavení pohledu hráčů na telefonu.</p>
         <button type="button" className="ov-tl siroke" style={{ marginTop: 0 }} onClick={c.otevritHrace}>
           👥 Správa hráčů a odkazů
         </button>
       </Sekce>
 
-      <Sekce nadpis="Kostky">
+      <Sekce klic="kostky" tip="Hody kostkou. „Hodit veřejně“ ukáže výsledek na TV, „Hodit skrytě“ ho uvidíš jen ty." nadpis="Kostky">
         <KostkyPanel c={c} />
       </Sekce>
     </>

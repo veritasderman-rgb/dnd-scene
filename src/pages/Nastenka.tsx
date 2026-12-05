@@ -4,6 +4,8 @@ import type { Handout, KartaNastenky, NitNastenky, Npc, Scena, Stul } from '../t
 import Deska from '../nastenka/Deska';
 import NastenkaZobrazeni from '../nastenka/NastenkaZobrazeni';
 import { Ikona } from '../mapa/Ikony';
+import HorniLista from '../spolecne/HorniLista';
+import Tip from '../spolecne/Tip';
 import { BARVY_PINU, SIRKA_DESKY, VYSKA_DESKY, korkStyl, noveId, obalkaKaret, pohledPro } from '../nastenka/konstanty';
 import '../nastenka/nastenka.css';
 
@@ -497,24 +499,26 @@ export default function Nastenka({ id }: { id: string }) {
 
   return (
     <div className="nn-stranka">
-      <header className="nn-lista nn-ovladani">
-        <a className="nn-domu" href="/" title="Všechna dobrodružství">‹</a>
-        <div className="nn-titul">
-          <strong>Nástěnka zjištění</strong>
-          <span>{stul?.nazev}</span>
-        </div>
-        <span
-          className={`nn-stav ${stavUlozeni}`}
-          role={stavUlozeni === 'chyba' ? 'button' : undefined}
-          onClick={() => stavUlozeni === 'chyba' && void ulozit()}
-          title={stavUlozeni === 'chyba' ? 'Klepni a zkus znovu' : undefined}
-        >
-          {stavText}
-        </span>
-        <div className="nn-mezera" />
-
+      <HorniLista
+        id={id}
+        nazev={stul?.nazev}
+        aktivni="nastenka"
+        vpravo={
+          <span
+            className={`nn-stav ${stavUlozeni}`}
+            role={stavUlozeni === 'chyba' ? 'button' : 'status'}
+            tabIndex={stavUlozeni === 'chyba' ? 0 : undefined}
+            onClick={() => stavUlozeni === 'chyba' && void ulozit()}
+            onKeyDown={(e) => e.key === 'Enter' && stavUlozeni === 'chyba' && void ulozit()}
+            title={stavUlozeni === 'chyba' ? 'Klepni a zkus znovu' : 'Nástěnka se ukládá sama'}
+          >
+            {stavText}
+          </span>
+        }
+      />
+      <div className="nn-lista nn-ovladani" role="group" aria-label="Nástroje nástěnky">
         <div className="nn-menu-obal">
-          <button type="button" className={`nn-tl zlate${menuPridat ? ' aktivni' : ''}`} onClick={() => setMenuPridat((v) => !v)}>
+          <button type="button" className={`nn-tl zlate${menuPridat ? ' aktivni' : ''}`} onClick={() => setMenuPridat((v) => !v)} aria-haspopup="menu" aria-expanded={menuPridat} title="Připnout na nástěnku NPC, místo, stopu, poznámku nebo obrázek">
             <Ikona jmeno="plus" velikost={16} /> <span className="nn-tl-text">Přidat ▾</span>
           </button>
           {menuPridat && (
@@ -528,26 +532,27 @@ export default function Nastenka({ id }: { id: string }) {
             </div>
           )}
         </div>
-        <button type="button" className={`nn-tl${spojovani ? ' aktivni' : ''}`} onClick={() => (spojovani ? skoncitSpojovani() : zacitSpojovani())} title="Propojit dvě karty nití">
+        <button type="button" className={`nn-tl${spojovani ? ' aktivni' : ''}`} onClick={() => (spojovani ? skoncitSpojovani() : zacitSpojovani())} title="Propojit dvě karty nití" aria-label="Propojit dvě karty nití">
           <Ikona jmeno="odkaz" velikost={16} /> <span className="nn-tl-text">Propojit</span>
         </button>
-        <button type="button" className="nn-tl" onClick={zpet} disabled={pocetHistorie === 0} title="Vrátit poslední změnu (Ctrl+Z)">
+        <Tip nadpis="Propojit">Klepni na první kartu a pak na druhou, mezi nimi se napne nit s popiskem („platí mu“, „zná ho“). Barvu niti vybereš v liště dole. Hotovo nebo Esc režim ukončí.</Tip>
+        <button type="button" className="nn-tl" onClick={zpet} disabled={pocetHistorie === 0} title="Vrátit poslední změnu (Ctrl+Z)" aria-label="Zpět (Ctrl+Z)">
           <Ikona jmeno="zpet" velikost={16} /> <span className="nn-tl-text">Zpět</span>
         </button>
         <div className="nn-skupina">
-          <button type="button" className="nn-tl" onClick={() => { const r = vpRef.current!.getBoundingClientRect(); zoomKolem(r.width / 2, r.height / 2, 1 / 1.25); }} title="Oddálit"><Ikona jmeno="minus" velikost={16} /></button>
-          <button type="button" className="nn-tl" onClick={() => { const r = vpRef.current!.getBoundingClientRect(); zoomKolem(r.width / 2, r.height / 2, 1.25); }} title="Přiblížit"><Ikona jmeno="plus" velikost={16} /></button>
-          <button type="button" className="nn-tl" onClick={prizpusobit} title="Přizpůsobit"><Ikona jmeno="prizpusobit" velikost={16} /> <span className="nn-tl-text">Přizpůsobit</span></button>
+          <button type="button" className="nn-tl" onClick={() => { const r = vpRef.current!.getBoundingClientRect(); zoomKolem(r.width / 2, r.height / 2, 1 / 1.25); }} title="Oddálit" aria-label="Oddálit"><Ikona jmeno="minus" velikost={16} /></button>
+          <button type="button" className="nn-tl" onClick={() => { const r = vpRef.current!.getBoundingClientRect(); zoomKolem(r.width / 2, r.height / 2, 1.25); }} title="Přiblížit" aria-label="Přiblížit"><Ikona jmeno="plus" velikost={16} /></button>
+          <button type="button" className="nn-tl" onClick={prizpusobit} title="Přizpůsobit celou nástěnku oknu" aria-label="Přizpůsobit nástěnku oknu"><Ikona jmeno="prizpusobit" velikost={16} /> <span className="nn-tl-text">Přizpůsobit</span></button>
         </div>
-        <button type="button" className={`nn-tl${jenVerejne ? ' aktivni' : ''}`} onClick={() => { setJenVerejne((v) => !v); setVybranaKarta(null); setVybranaNit(null); skoncitSpojovani(); }} title="Ukázat jen to, co vidí hráči">
+        <button type="button" className={`nn-tl${jenVerejne ? ' aktivni' : ''}`} onClick={() => { setJenVerejne((v) => !v); setVybranaKarta(null); setVybranaNit(null); skoncitSpojovani(); }} title="Ukázat jen to, co vidí hráči" aria-label="Jen veřejné karty (náhled pro hráče)" aria-pressed={jenVerejne}>
           <Ikona jmeno={jenVerejne ? 'oko' : 'okoPreskrtnute'} velikost={16} /> <span className="nn-tl-text">Jen veřejné</span>
         </button>
-        <button type="button" className={`nn-tl${tv ? ' tv-zapnuto' : ''}`} onClick={() => void prepnoutTv()} title="Ukázat veřejnou část nástěnky na TV">
+        <Tip nadpis="Veřejné karty">Každá karta je buď veřejná (vidí ji hráči na TV), nebo jen tvoje. Nit se hráčům ukáže, jen když jsou veřejné obě spojené karty. „Jen veřejné“ ukáže přesně to, co uvidí hráči.</Tip>
+        <button type="button" className={`nn-tl${tv ? ' tv-zapnuto' : ''}`} onClick={() => void prepnoutTv()} title="Ukázat veřejnou část nástěnky na TV" aria-label="Ukázat veřejnou část nástěnky na TV" aria-pressed={tv}>
           <Ikona jmeno="tv" velikost={16} /> <span className="nn-tl-text">{tv ? 'Na TV: ukazuje se' : 'Ukázat na TV'}</span>
         </button>
-        <a className="nn-tl" href={`/ovladac/${id}`}><Ikona jmeno="ovladac" velikost={16} /> <span className="nn-tl-text">Ovladač</span></a>
-        <a className="nn-tl" href={`/mapa/${id}`}><Ikona jmeno="mapa" velikost={16} /> <span className="nn-tl-text">Mapový editor</span></a>
-      </header>
+        <Tip nadpis="Ukázat na TV">Zobrazí veřejné karty a nitě na televizi místo aktuální scény. Dalším klepnutím nástěnku z TV schováš.</Tip>
+      </div>
 
       <div className="nn-telo">
         {jenVerejne ? (

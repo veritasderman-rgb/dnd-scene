@@ -1,3 +1,4 @@
+import Tip from '../spolecne/Tip';
 import { useState } from 'react';
 import { Sheet, haptika } from './Komponenty';
 import type { Bojovnik } from './BojHp';
@@ -95,6 +96,7 @@ export default function ZraneniSheet({ vse, vychozi, utocnici, vychoziUtocnik, n
                   className={`ov-tl maly zs-pul ${ph ? 'aktivni' : ''}`}
                   aria-pressed={ph}
                   aria-label={`Polovina zranění: ${b.nazev}`}
+                  title="Zranění se sníží na polovinu"
                   onClick={() => {
                     haptika(8);
                     setPolovina((p) => ({ ...p, [b.klic]: !p[b.klic] }));
@@ -102,6 +104,7 @@ export default function ZraneniSheet({ vse, vychozi, utocnici, vychoziUtocnik, n
                 >
                   ½ polovina
                 </button>
+                <Tip nadpis="Polovina zranění" strana="nahore">Zranění se sníží na polovinu (zaokrouhleno dolů), například když cíl uspěl v záchraně a kouzlo ho zasáhne jen napůl.</Tip>
               </li>
             );
           })}

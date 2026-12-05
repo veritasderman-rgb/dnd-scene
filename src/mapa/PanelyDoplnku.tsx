@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Tip from '../spolecne/Tip';
 import { STAVY_ZETONU } from '../types';
 import type { DoplnkyMapy, Mapa, SablonaDosahu, Token, TrasaMapy } from '../types';
 import { Ikona } from './Ikony';
@@ -80,7 +81,10 @@ export function PanelDosahu(p: PropsDosahu) {
         <Ikona jmeno="dosah" velikost={16} /> {aktivni ? 'Kladu šablony… (Esc ukončí)' : 'Klást šablony (A)'}
       </button>
 
-      <h4 className="me-podnadpis">Nová šablona</h4>
+      <h4 className="me-podnadpis">
+        Nová šablona
+        <Tip nadpis="Šablony dosahu">Barevná oblast kouzla (koule, kužel, čára, krychle) ve stopách. Ukáže, které žetony zasáhne. Klik = počátek, tažení = směr a velikost. Předvolby níže znají běžná kouzla.</Tip>
+      </h4>
       <div className="me-segment male ctyri me-tvary">
         {TVARY.map((t) => (
           <button key={t.tvar} type="button" className={!n.pevna && n.tvar === t.tvar ? 'aktivni' : ''} onClick={() => vybratTvar(t.tvar)} title={NAZVY_TVARU[t.tvar]}>
@@ -416,7 +420,10 @@ export function PanelSveta(p: PropsSveta) {
       {d.svet ? (
         <>
           <label className="me-pole radek">
-            <span>Měřítko: mil na políčko</span>
+            <span>
+              Měřítko: mil na políčko
+              <Tip nadpis="Mil na políčko">Kolik mil cesty odpovídá jednomu políčku mřížky. Podle toho pravítko spočítá vzdálenost a dny cesty.</Tip>
+            </span>
             <CisloVstup hodnota={mil} min={0.1} max={1000} krok={1} sirka={68} onZmena={(v) => v && p.onDoplnky({ ...d, milNaPole: v }, true)} />
           </label>
           <p className="me-napoveda">

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { nacistPin, ulozitPin } from '../api';
 import type { Stav, Stul } from '../types';
+import Tip from '../spolecne/Tip';
 
 export interface Ctx {
   id: string;
@@ -30,11 +31,15 @@ export function haptika(ms = 15) {
   }
 }
 
-export function Sekce({ nadpis, children, extra }: { nadpis: string; children: ReactNode; extra?: ReactNode }) {
+/** Nadpis sekce s volitelnou nápovědou „?“. `klic` = kotva pro odkazy typu #handouty a hledání. */
+export function Sekce({ nadpis, children, extra, tip, klic }: { nadpis: string; children: ReactNode; extra?: ReactNode; tip?: ReactNode; klic?: string }) {
   return (
-    <section className="ov-sekce">
-      <div className="ov-sekce-hlava">
-        <h2>{nadpis}</h2>
+    <section className="ov-sekce" data-ov={klic}>
+      <div className={`ov-sekce-hlava ${tip ? 'ov-tipbox' : ''}`}>
+        <h2>
+          {nadpis}
+          {tip && <Tip nadpis={nadpis}>{tip}</Tip>}
+        </h2>
         {extra}
       </div>
       {children}
@@ -50,6 +55,7 @@ export function Posuvnik({
   onZmena,
   popisek,
   format,
+  tip,
 }: {
   hodnota: number;
   min: number;
@@ -58,6 +64,8 @@ export function Posuvnik({
   onZmena: (v: number) => void;
   popisek: string;
   format?: (v: number) => string;
+  /** vysvětlení pod „?“ vedle popisku */
+  tip?: ReactNode;
 }) {
   const [lok, setLok] = useState<number | null>(null);
   const posledni = useRef(0);
@@ -91,9 +99,12 @@ export function Posuvnik({
   };
   const v = lok ?? hodnota;
   return (
-    <label className="ov-posuvnik">
+    <label className={`ov-posuvnik ${tip ? 'ov-tipbox' : ''}`}>
       <span className="ov-posuvnik-radek">
-        <span>{popisek}</span>
+        <span>
+          {popisek}
+          {tip && <Tip nadpis={popisek}>{tip}</Tip>}
+        </span>
         <b>{format ? format(v) : String(Math.round(v))}</b>
       </span>
       <input
@@ -119,12 +130,15 @@ export function Prepinac({
   zapnuto,
   onZmena,
   popisek,
+  tip,
 }: {
   zapnuto: boolean;
   onZmena: (v: boolean) => void;
   popisek: string;
+  /** vysvětlení pod „?“ vedle přepínače */
+  tip?: ReactNode;
 }) {
-  return (
+  const tlacitko = (
     <button
       type="button"
       role="switch"
@@ -140,6 +154,13 @@ export function Prepinac({
         <span className="ov-prepinac-palec" />
       </span>
     </button>
+  );
+  if (!tip) return tlacitko;
+  return (
+    <div className="ov-prep-wrap ov-tipbox prav">
+      {tlacitko}
+      <Tip nadpis={popisek}>{tip}</Tip>
+    </div>
   );
 }
 

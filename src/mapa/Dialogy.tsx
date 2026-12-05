@@ -305,63 +305,96 @@ function hostitel(url: string) {
 
 /* ------------------------------------------------------------------ nápověda */
 
-const ZKRATKY: [string, string][] = [
-  ['V', 'Výběr a přesun žetonů'],
-  ['R', 'Odkrýt mlhu obdélníkem'],
-  ['B', 'Odkrýt mlhu štětcem'],
-  ['P', 'Odkrýt mlhu mnohoúhelníkem (dvojklik / Enter uzavře)'],
-  ['Shift + R / B / P', 'Zakrýt mlhu obdélníkem / štětcem / mnohoúhelníkem'],
-  ['G', 'Kalibrace mřížky (táhni přes jedno políčko)'],
-  ['Mezerník + tažení', 'Posun mapy (také prostřední / pravé tlačítko)'],
-  ['Kolečko myši', 'Přiblížení kolem kurzoru'],
-  ['F', 'Přizpůsobit mapu oknu'],
-  ['+ / −', 'Přiblížit / oddálit'],
-  ['Shift + klik / rámeček', 'Přidat do výběru'],
-  ['Alt při tažení', 'Bez přichytávání k mřížce'],
-  ['Šipky', 'Posun výběru o políčko (Shift = 5 políček)'],
-  ['Delete', 'Smazat vybrané žetony, zeď, šablonu nebo zastávku trasy'],
-  ['Ctrl + D', 'Duplikovat vybrané žetony'],
-  ['Ctrl + A', 'Vybrat všechny žetony'],
-  ['H', 'Skrýt / ukázat vybrané žetony hráčům'],
-  ['K', 'Označit vybrané jako mrtvé'],
-  ['S', 'Rychlý výběr stavů vybraných žetonů'],
-  ['W', 'Kreslit zdi (Esc / Enter / dvojklik ukončí)'],
-  ['D', 'Kreslit dveře (klik v režimu výběru je otevře / zavře)'],
-  ['O', 'Kreslit okna (blokují pohyb, ne výhled)'],
-  ['A', 'Šablony dosahu kouzel (klik = počátek, tažení = směr a velikost)'],
-  ['M', 'Pravítko (na mapě světa míle a dny cesty)'],
-  ['C', 'Trasa družiny (klik přidá zastávku, táhni zastávku)'],
-  ['E', 'Efekty na mapě (runa, portál, magický kruh, oheň, mlha, záře, GIF)'],
-  ['Z', 'Zvuková zóna (klikej body, Enter uzavře)'],
-  ['N', 'Náhled hráčů – to, co vidí televize'],
-  ['] / [', 'Další / předchozí tah v iniciativě'],
-  ['Ctrl + Z', 'Zpět (žetony, mlha, zdi, šablony i trasa)'],
-  ['T', 'Ukázat tuto mapu na TV'],
-  ['Esc', 'Zrušit výběr / rozpracovaný tvar'],
-  ['?', 'Tato nápověda'],
+/** Klávesové zkratky mapového editoru, seskupené. Při změně ovládání uprav i Návod. */
+export const SKUPINY_ZKRATEK: { nazev: string; polozky: [string, string][] }[] = [
+  {
+    nazev: 'Nástroje',
+    polozky: [
+      ['V', 'Výběr a přesun žetonů'],
+      ['G', 'Kalibrace mřížky (táhni přes jedno políčko)'],
+      ['W', 'Kreslit zdi (Esc / Enter / dvojklik ukončí)'],
+      ['D', 'Kreslit dveře (klik v režimu výběru je otevře / zavře)'],
+      ['O', 'Kreslit okna (blokují pohyb, ne výhled)'],
+      ['A', 'Šablony dosahu kouzel (klik = počátek, tažení = směr a velikost)'],
+      ['M', 'Pravítko (na mapě světa míle a dny cesty)'],
+      ['C', 'Trasa družiny (klik přidá zastávku)'],
+      ['E', 'Efekty na mapě (runa, portál, oheň, GIF…)'],
+      ['Z', 'Zvuková zóna (klikej body, Enter uzavře)'],
+    ],
+  },
+  {
+    nazev: 'Mlha války',
+    polozky: [
+      ['R', 'Odkrýt mlhu obdélníkem'],
+      ['B', 'Odkrýt mlhu štětcem'],
+      ['P', 'Odkrýt mlhu mnohoúhelníkem (dvojklik / Enter uzavře)'],
+      ['Shift + R / B / P', 'Zakrýt mlhu obdélníkem / štětcem / mnohoúhelníkem'],
+    ],
+  },
+  {
+    nazev: 'Žetony',
+    polozky: [
+      ['Shift + klik / rámeček', 'Přidat do výběru'],
+      ['Ctrl + A', 'Vybrat všechny žetony'],
+      ['Šipky', 'Posun výběru o políčko (Shift = 5 políček)'],
+      ['Alt při tažení', 'Bez přichytávání k mřížce'],
+      ['H', 'Skrýt / ukázat vybrané žetony hráčům'],
+      ['K', 'Označit vybrané jako mrtvé'],
+      ['S', 'Rychlý výběr stavů vybraných žetonů'],
+      ['Ctrl + D', 'Duplikovat vybrané žetony'],
+      ['Delete', 'Smazat vybrané žetony, zeď, šablonu, efekt, zónu nebo zastávku'],
+      ['] / [', 'Další / předchozí tah v iniciativě'],
+    ],
+  },
+  {
+    nazev: 'Pohled',
+    polozky: [
+      ['Mezerník + tažení', 'Posun mapy (také prostřední / pravé tlačítko)'],
+      ['Kolečko myši', 'Přiblížení kolem kurzoru'],
+      ['+ / −', 'Přiblížit / oddálit'],
+      ['F nebo 0', 'Přizpůsobit mapu oknu'],
+      ['N', 'Náhled hráčů – to, co vidí televize'],
+      ['T', 'Ukázat tuto mapu na TV'],
+    ],
+  },
+  {
+    nazev: 'Úpravy',
+    polozky: [
+      ['Ctrl + Z', 'Zpět (žetony, mlha, zdi, šablony i trasa)'],
+      ['Esc', 'Zrušit výběr, rozpracovaný tvar a vrátit se k výběru (V)'],
+      ['?', 'Tento přehled zkratek'],
+    ],
+  },
 ];
 
 export function NapovedaDialog({ onZavrit }: { onZavrit: () => void }) {
   return (
-    <Modal titulek="Klávesové zkratky" onZavrit={onZavrit} sirka={620}>
-      <dl className="me-zkratky">
-        {ZKRATKY.map(([k, t]) => (
-          <div key={k}>
-            <dt>
-              {k.split(' + ').map((c, i) => (
-                <span key={i}>
-                  {i > 0 && ' + '}
-                  <kbd>{c}</kbd>
-                </span>
+    <Modal titulek="⌨ Klávesové zkratky" onZavrit={onZavrit} sirka={760}>
+      <div className="me-zkratky-skupiny">
+        {SKUPINY_ZKRATEK.map((g) => (
+          <section key={g.nazev} className="me-zkratky-skupina">
+            <h3>{g.nazev}</h3>
+            <dl className="me-zkratky">
+              {g.polozky.map(([k, t]) => (
+                <div key={k}>
+                  <dt>
+                    {k.split(' + ').map((c, i) => (
+                      <span key={i}>
+                        {i > 0 && ' + '}
+                        <kbd>{c}</kbd>
+                      </span>
+                    ))}
+                  </dt>
+                  <dd>{t}</dd>
+                </div>
               ))}
-            </dt>
-            <dd>{t}</dd>
-          </div>
+            </dl>
+          </section>
         ))}
-      </dl>
+      </div>
       <p className="me-napoveda-pozn">
         Žetony přetáhni z palety vlevo na mapu (nebo na ně klikni – objeví se uprostřed obrazovky). Hráči na televizi vidí jen odkryté části mapy; skryté žetony
-        vidíš jen ty.
+        vidíš jen ty. Zkratky nefungují, když píšeš do textového pole.
       </p>
     </Modal>
   );

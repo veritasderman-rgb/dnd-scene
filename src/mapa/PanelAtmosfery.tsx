@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Tip from '../spolecne/Tip';
 import { api } from '../api';
 import { denniDoba, tmaPodleHodiny } from '../harptos';
 import type { DoplnkyMapy, EfektNaMape, Mapa, PolozkaKnihovny, ZonaZvuku } from '../types';
@@ -130,14 +131,17 @@ export function PanelAtmosfery(p: PropsAtmosfery) {
   return (
     <div className="me-panel">
       {/* ---------------------------------------------------------- den a noc */}
-      <h4 className="me-podnadpis">Den a noc</h4>
+      <h4 className="me-podnadpis">
+        Den a noc
+        <Tip nadpis="Den a noc">Mapa na TV ztmavne podle herní hodiny, kterou posouváš v ovladači. Světlo žetonů a ohně pak prosvítají tmou.</Tip>
+      </h4>
       <Prepinac
         zapnuto={Boolean(d.svetloDne)}
         onZmena={(v) => p.onDoplnky({ ...d, svetloDne: v })}
         popisek="Stmívat podle herního času"
         napoveda="Mapa na TV ztmavne podle hodiny (Harptos) a světla žetonů (pochodně, lucerny) a ohně prosvítí tmu."
       />
-      <Prepinac zapnuto={d.mihotani !== false} onZmena={(v) => p.onDoplnky({ ...d, mihotani: v })} popisek="Mihotání pochodní a ohňů" />
+      <Prepinac zapnuto={d.mihotani !== false} onZmena={(v) => p.onDoplnky({ ...d, mihotani: v })} popisek="Mihotání pochodní a ohňů" napoveda="Světlo pochodní a ohňů jemně kolísá jako živý plamen. Vypni, pokud TV nebo tablet při tom sekají." />
       <p className="me-napoveda">
         {p.hodina != null ? (
           <>
@@ -151,7 +155,10 @@ export function PanelAtmosfery(p: PropsAtmosfery) {
       </p>
 
       {/* ---------------------------------------------------------- efekty */}
-      <h4 className="me-podnadpis">Efekty na mapě</h4>
+      <h4 className="me-podnadpis">
+        Efekty na mapě
+        <Tip nadpis="Efekty na mapě">Animované runy, portály, magické kruhy, oheň, mlha, záře nebo vlastní GIF. Vyber druh, klikni na mapu a efekt se objeví na TV. Skrytý efekt vidíš jen ty.</Tip>
+      </h4>
       <div className="me-nastroje jeden">{tl('efekt', 'efekt', 'Klást efekty', 'E')}</div>
       {ve ? (
         <div className="me-vybrany-efekt">
@@ -206,7 +213,10 @@ export function PanelAtmosfery(p: PropsAtmosfery) {
       )}
 
       {/* ---------------------------------------------------------- zvukové zóny */}
-      <h4 className="me-podnadpis">Zvukové zóny</h4>
+      <h4 className="me-podnadpis">
+        Zvukové zóny
+        <Tip nadpis="Zvukové zóny">Nakresli oblast na mapě a přiřaď jí zvuk nebo hudbu. Přehraje se, když do oblasti vstoupí žeton hráče (vodopád, hospoda, šepot…).</Tip>
+      </h4>
       <div className="me-nastroje jeden">{tl('zona', 'reproduktor', 'Kreslit zónu', 'Z')}</div>
       <p className="me-napoveda">
         Klikej body obrysu (dvojklik / Enter uzavře, Esc zruší). Když do zóny vstoupí žeton hráče, televize přidá její ambienci. Zóny vidíš jen ty.
@@ -342,6 +352,7 @@ function PanelPatra(p: PropsAtmosfery) {
     <div className="me-patro-nastaveni">
       <h4 className="me-podnadpis">
         <Ikona jmeno="patra" velikost={14} /> Patro budovy
+        <Tip nadpis="Patra">Mapy se stejným názvem budovy tvoří patra. Nad mapou mezi nimi přepínáš a žetony přesouváš o patro výš či níž. Číslo pořadí určuje řazení (0 = přízemí).</Tip>
       </h4>
       <p className="me-napoveda">Mapy se stejným názvem budovy jsou patra jednoho místa – nahoře nad mapou mezi nimi přepínáš a žetony přesouváš o patro výš či níž.</p>
       <label className="me-pole">

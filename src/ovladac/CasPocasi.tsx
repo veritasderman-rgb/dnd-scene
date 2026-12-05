@@ -65,7 +65,7 @@ export default function CasPocasi({ c }: { c: Ctx }) {
   const vychozi = t.svatek && !festivaly.includes(t.svatek) ? [...festivaly, t.svatek] : festivaly;
 
   return (
-    <Sekce nadpis="Čas a počasí" extra={<span className="tx-stav">{formatHodiny(t.hodina)}</span>}>
+    <Sekce klic="cas" tip="Herní datum podle kalendáře Harptos, hodina a počasí. Pomůže ti sledovat, kolik času družina strávila." nadpis="Čas a počasí" extra={<span className="tx-stav">{formatHodiny(t.hodina)}</span>}>
       <div className="cp-souhrn" aria-live="polite">
         <b>{popisData(t.rok, t.mesic, t.den, t.svatek)}</b>
         <span>
@@ -164,8 +164,8 @@ export default function CasPocasi({ c }: { c: Ctx }) {
       </div>
 
       <div className="ov-sloupce-prepinacu cp-prepinace">
-        <Prepinac zapnuto={t.automatickeSvetlo} onZmena={(v) => zapis({ ...t, automatickeSvetlo: v })} popisek="Automatické světlo podle času" />
-        <Prepinac zapnuto={t.ukazatNaTv} onZmena={(v) => zapis({ ...t, ukazatNaTv: v })} popisek="Ukázat na TV" />
+        <Prepinac zapnuto={t.automatickeSvetlo} onZmena={(v) => zapis({ ...t, automatickeSvetlo: v })} popisek="Automatické světlo podle času" tip="Tma a barevný nádech obrazu na TV se řídí herní hodinou: ve dne světlo, při svítání a soumraku teplý nádech, v noci tma s modrým nádechem." />
+        <Prepinac zapnuto={t.ukazatNaTv} onZmena={(v) => zapis({ ...t, ukazatNaTv: v })} popisek="Ukázat na TV" tip="V rohu televize se objeví herní datum, hodina a počasí." />
       </div>
     </Sekce>
   );

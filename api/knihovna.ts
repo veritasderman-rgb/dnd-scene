@@ -5,17 +5,95 @@ import {
 import type { KategorieZetonu, PolozkaKnihovny } from '../src/types.js';
 import { vychoziMrizka } from '../src/types.js';
 
-/** GET /api/knihovna?druh=mapa|zeton|animovana&q=hledany text — sdílená knihovna volně dostupných map, žetonů a animovaných map. */
+/** Bez diakritiky a malými písmeny – stejné pravidlo jako SQL funkce knihovna_hledani_text (viz scripts/migrace-knihovna-ux.ts). */
+function normalizovat(s: string) {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+const SLOUPCE = `id, druh, nazev, url, nahled, zdroj, autor, licence, stitky, mrizka, data, oblibena, pouzito_kdy AS "pouzitoKdy", kategorie`;
+
+interface Filtr {
+  druh: string | null;
+  vzory: string[];
+  stitek: string | null;
+  zdroj: string | null;
+  oblibene: boolean;
+}
+
+function cteFiltr(req: Request): Filtr {
+  const q = normalizovat((parametr(req, 'q') || '').trim());
+  return {
+    druh: parametr(req, 'druh') || null,
+    vzory: q.split(/\s+/).filter(Boolean).slice(0, 6).map((t) => `%${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`),
+    stitek: parametr(req, 'stitek') || null,
+    zdroj: parametr(req, 'zdroj') || null,
+    oblibene: parametr(req, 'oblibene') === '1',
+  };
+}
+
+/**
+ * GET /api/knihovna?druh=&q=&stitek=&zdroj=&oblibene=1&razeni=nazev|nove|oblibene|pouzite&limit=60&offset=0
+ *   → { polozky, celkem }. Bez parametru `limit` vrací starý tvar (pole, max. 1000 položek) kvůli ostatním částem aplikace.
+ * GET /api/knihovna?fasety=1&druh=…  → { celkem, stitky, zdroje, druhy: [{ druh, pocet }] } (počty podle q a oblibene) pro aktuální filtr (q, oblibene).
+ *   `stitek` a `zdroj` se do počtů druhého seznamu započítávají, každý seznam ale ignoruje vlastní filtr.
+ * razeni=pouzite vrací jen dříve použité položky, nejnovější první.
+ */
 export async function GET(req: Request) {
-  const druh = parametr(req, 'druh');
-  const q = (parametr(req, 'q') || '').trim();
-  const vzor = `%${q}%`;
-  const rows = await sql()`
-    SELECT id, druh, nazev, url, nahled, zdroj, autor, licence, stitky, mrizka, data FROM knihovna
-    WHERE (${druh}::text IS NULL OR druh = ${druh})
-      AND (${q} = '' OR nazev ILIKE ${vzor} OR array_to_string(stitky, ' ') ILIKE ${vzor} OR coalesce(autor, '') ILIKE ${vzor})
-    ORDER BY druh, nazev LIMIT 1000`;
-  return json((rows as PolozkaKnihovny[]).map((r) => ({ ...r, id: Number(r.id) })));
+  const f = cteFiltr(req);
+  const db = sql();
+  const limitParam = parametr(req, 'limit');
+
+  if (parametr(req, 'fasety')) {
+    const [stitky, zdroje, celkem, druhy] = await Promise.all([
+      db`SELECT k AS nazev, count(*)::int AS pocet FROM knihovna, unnest(kategorie) AS k
+         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND hledani ILIKE ALL(${f.vzory}::text[])
+           AND (${f.zdroj}::text IS NULL OR autor = ${f.zdroj}) AND (NOT ${f.oblibene} OR oblibena)
+         GROUP BY k ORDER BY pocet DESC, k LIMIT 60`,
+      db`SELECT coalesce(autor, 'neuvedeno') AS nazev, count(*)::int AS pocet FROM knihovna
+         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND hledani ILIKE ALL(${f.vzory}::text[])
+           AND (${f.stitek}::text IS NULL OR ${f.stitek} = ANY(kategorie)) AND (NOT ${f.oblibene} OR oblibena)
+         GROUP BY 1 ORDER BY pocet DESC, 1 LIMIT 60`,
+      db`SELECT count(*)::int AS n FROM knihovna
+         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND hledani ILIKE ALL(${f.vzory}::text[])
+           AND (${f.stitek}::text IS NULL OR ${f.stitek} = ANY(kategorie)) AND (${f.zdroj}::text IS NULL OR autor = ${f.zdroj})
+           AND (NOT ${f.oblibene} OR oblibena)`,
+      db`SELECT druh, count(*)::int AS pocet FROM knihovna
+         WHERE hledani ILIKE ALL(${f.vzory}::text[]) AND (NOT ${f.oblibene} OR oblibena) GROUP BY druh`,
+    ]);
+    return json({ celkem: Number(celkem[0].n), stitky, zdroje, druhy });
+  }
+
+  const razeni = parametr(req, 'razeni') || 'nazev';
+  const strankovat = limitParam !== null && limitParam !== undefined && limitParam !== '';
+  const limit = strankovat ? Math.min(Math.max(Number(limitParam) || 60, 1), 200) : 1000;
+  const offset = strankovat ? Math.max(Number(parametr(req, 'offset')) || 0, 0) : 0;
+  const hledano = f.vzory.length > 0;
+  const nedavne = razeni === 'pouzite';
+  const [rows, pocet] = await Promise.all([
+    db.query(
+      `SELECT ${SLOUPCE} FROM knihovna
+       WHERE ($1::text IS NULL OR druh = $1) AND hledani ILIKE ALL($2::text[])
+         AND ($3::text IS NULL OR $3 = ANY(kategorie)) AND ($4::text IS NULL OR autor = $4)
+         AND (NOT $5::boolean OR oblibena) AND (NOT $6::boolean OR pouzito_kdy IS NOT NULL)
+       ORDER BY
+         CASE WHEN $6::boolean THEN pouzito_kdy END DESC NULLS LAST,
+         CASE WHEN $7::text = 'oblibene' THEN oblibena END DESC NULLS LAST,
+         CASE WHEN $7::text = 'nove' THEN id END DESC NULLS LAST,
+         CASE WHEN $8::boolean THEN (knihovna_hledani_text(nazev) ILIKE $9) END DESC NULLS LAST,
+         ${strankovat ? 'lower(nazev), id' : 'druh, nazev, id'}
+       LIMIT $10 OFFSET $11`,
+      [f.druh, f.vzory, f.stitek, f.zdroj, f.oblibene, nedavne, razeni, hledano, hledano ? f.vzory[0] : '%', limit, offset],
+    ),
+    strankovat
+      ? db`SELECT count(*)::int AS n FROM knihovna
+           WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND hledani ILIKE ALL(${f.vzory}::text[])
+             AND (${f.stitek}::text IS NULL OR ${f.stitek} = ANY(kategorie)) AND (${f.zdroj}::text IS NULL OR autor = ${f.zdroj})
+             AND (NOT ${f.oblibene} OR oblibena) AND (NOT ${nedavne} OR pouzito_kdy IS NOT NULL)`
+      : Promise.resolve(null),
+  ]);
+  const polozky = (rows as PolozkaKnihovny[]).map((r) => ({ ...r, id: Number(r.id) }));
+  if (!strankovat) return json(polozky);
+  return json({ polozky, celkem: Number((pocet as { n: number }[])[0].n) });
 }
 
 type Cil = 'mapa' | 'scena' | 'zeton' | 'handout';
@@ -32,6 +110,24 @@ export async function POST(req: Request) {
   if (zamitnuto) return zamitnuto;
   const akce = parametr(req, 'akce');
   const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+
+  /** POST ?akce=oblibena { polozka, oblibena? } – přepne (nebo nastaví) hvězdičku. */
+  if (akce === 'oblibena') {
+    const polozka = Number(telo.polozka);
+    if (!Number.isFinite(polozka)) return chyba('Chybí položka');
+    const hodnota = typeof telo.oblibena === 'boolean' ? telo.oblibena : null;
+    const r = (await sql()`UPDATE knihovna SET oblibena = coalesce(${hodnota}::boolean, NOT oblibena) WHERE id = ${polozka} RETURNING id, oblibena`) as { id: number; oblibena: boolean }[];
+    if (!r.length) return chyba('Položka knihovny neexistuje', 404);
+    return json({ id: Number(r[0].id), oblibena: r[0].oblibena });
+  }
+  /** POST ?akce=pouzito { polozka } – jen označí položku jako naposledy použitou (hudba/ambience se pouští mimo tuto API). */
+  if (akce === 'pouzito') {
+    const polozka = Number(telo.polozka);
+    if (!Number.isFinite(polozka)) return chyba('Chybí položka');
+    await sql()`UPDATE knihovna SET pouzito_kdy = now() WHERE id = ${polozka}`;
+    return json({ ok: true });
+  }
+
   const stul = String(telo.stul || '');
   if (!stul) return chyba('Chybí dobrodružství');
   const db = sql();
@@ -44,6 +140,7 @@ export async function POST(req: Request) {
       const rows = (await db`SELECT * FROM knihovna WHERE id = ${Number(telo.polozka)}`) as PolozkaKnihovny[];
       const p = rows[0];
       if (!p) return chyba('Položka knihovny neexistuje', 404);
+      await db`UPDATE knihovna SET pouzito_kdy = now() WHERE id = ${p.id}`;
       if (p.druh === 'zvuk') {
         const { data, typ } = await stahnout(p.url);
         const pripona = ({ 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mp4': 'm4a' } as Record<string, string>)[typ]

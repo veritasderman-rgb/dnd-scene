@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, ChybaApi, nacistPin } from '../api';
+import Pruvodce from '../navod/Pruvodce';
 import { PinVyzva } from '../ovladac/Komponenty';
 import type { StulPrehled } from '../types';
 import './ovladac.css';
+import './domu.css';
+
+type Karta = StulPrehled & { upraveno?: string };
 
 function sceny(n: number) {
   if (n === 1) return '1 scéna';
@@ -18,21 +22,41 @@ function hraci(n: number) {
   return `${n} hráčů`;
 }
 
+function kdy(iso: string | undefined): string {
+  if (!iso) return '';
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return '';
+  const dny = Math.floor((Date.now() - t.getTime()) / 86400000);
+  if (dny <= 0) return 'dnes';
+  if (dny === 1) return 'včera';
+  if (dny < 7) return `před ${dny} dny`;
+  return t.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' });
+}
+
+function primoPriprava(): string | null {
+  return new URLSearchParams(location.search).get('priprava');
+}
+
 export default function Domu() {
-  const [stoly, setStoly] = useState<StulPrehled[] | null>(null);
+  const [stoly, setStoly] = useState<Karta[] | null>(null);
   const [pin, setPin] = useState(false);
   const [chyba, setChyba] = useState<string | null>(null);
   const [nazev, setNazev] = useState('');
   const [zaklada, setZaklada] = useState(false);
   const [zaloha, setZaloha] = useState<string | null>(null);
   const [obnovuje, setObnovuje] = useState(false);
-  const [poctyHracu, setPoctyHracu] = useState<Record<string, number>>({});
+  const [priprava, setPriprava] = useState<string | null>(primoPriprava);
+  const [prejmenovat, setPrejmenovat] = useState<{ id: string; text: string } | null>(null);
+  const [mazat, setMazat] = useState<Karta | null>(null);
+  const [maze, setMaze] = useState(false);
+  const [vic, setVic] = useState<string | null>(null);
   const souborVstup = useRef<HTMLInputElement>(null);
+  const novyVstup = useRef<HTMLInputElement>(null);
 
   const nacist = useCallback(async () => {
     try {
       const s = await api.seznamStolu();
-      setStoly([...s].sort((a, b) => b.vytvoreno.localeCompare(a.vytvoreno)));
+      setStoly(s as Karta[]); // API vrací nejnověji upravená dobrodružství první
       setChyba(null);
       setPin(false);
     } catch (e) {
@@ -45,25 +69,27 @@ export default function Domu() {
     nacist();
   }, [nacist]);
 
-  // počet hráčů u každého dobrodružství (pokud API nevrací pocetHracu přímo)
   useEffect(() => {
-    if (!stoly) return;
-    let zruseno = false;
-    for (const s of stoly) {
-      const primo = (s as StulPrehled & { pocetHracu?: number }).pocetHracu;
-      if (typeof primo === 'number') {
-        setPoctyHracu((p) => (p[s.id] === primo ? p : { ...p, [s.id]: primo }));
-        continue;
-      }
-      api
-        .hraci(s.id)
-        .then((h) => !zruseno && setPoctyHracu((p) => ({ ...p, [s.id]: h.length })))
-        .catch(() => undefined);
-    }
-    return () => {
-      zruseno = true;
-    };
-  }, [stoly]);
+    const f = () => setPriprava(primoPriprava());
+    window.addEventListener('popstate', f);
+    return () => window.removeEventListener('popstate', f);
+  }, []);
+
+  useEffect(() => {
+    document.title = priprava ? 'Příprava · DnD scéna' : 'DnD scéna';
+  }, [priprava]);
+
+  const otevritPripravu = (id: string | null) => {
+    history.pushState(null, '', id ? `/?priprava=${encodeURIComponent(id)}` : '/');
+    setPriprava(id);
+    window.scrollTo({ top: 0 });
+    if (!id) nacist();
+  };
+
+  const chybaApi = (err: unknown, text: string) => {
+    if (err instanceof ChybaApi && err.status === 401) setPin(true);
+    else setChyba(`${text}${err instanceof Error ? `: ${err.message}` : ''}`);
+  };
 
   const zalozit = async (e: FormEvent) => {
     e.preventDefault();
@@ -75,23 +101,40 @@ export default function Domu() {
       location.href = `/ovladac/${r.id}`;
     } catch (err) {
       setZaklada(false);
-      if (err instanceof ChybaApi && err.status === 401) setPin(true);
-      else setChyba(`Nepodařilo se založit dobrodružství${err instanceof Error ? `: ${err.message}` : ''}`);
+      chybaApi(err, 'Nepodařilo se založit dobrodružství');
     }
   };
 
-  const smazat = async (s: StulPrehled) => {
-    if (!window.confirm(`Opravdu smazat dobrodružství „${s.nazev}“ i se všemi podklady?`)) return;
+  const ulozitPrejmenovani = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!prejmenovat) return;
+    const n = prejmenovat.text.trim();
+    const id = prejmenovat.id;
+    if (!n) return;
     try {
-      await api.smazatStul(s.id);
-      setStoly((l) => l && l.filter((x) => x.id !== s.id));
+      await api.prejmenovatStul(id, n);
+      setStoly((l) => l && l.map((x) => (x.id === id ? { ...x, nazev: n } : x)));
+      setPrejmenovat(null);
     } catch (err) {
-      if (err instanceof ChybaApi && err.status === 401) setPin(true);
-      else setChyba(`Nepodařilo se smazat dobrodružství${err instanceof Error ? `: ${err.message}` : ''}`);
+      chybaApi(err, 'Nepodařilo se přejmenovat dobrodružství');
     }
   };
 
-  const stahnout = async (s: StulPrehled) => {
+  const smazat = async () => {
+    if (!mazat) return;
+    setMaze(true);
+    try {
+      await api.smazatStul(mazat.id);
+      setStoly((l) => l && l.filter((x) => x.id !== mazat.id));
+      setMazat(null);
+    } catch (err) {
+      chybaApi(err, 'Nepodařilo se smazat dobrodružství');
+      setMazat(null);
+    }
+    setMaze(false);
+  };
+
+  const stahnout = async (s: Karta) => {
     setZaloha(s.id);
     try {
       const res = await fetch(`/api/export?id=${encodeURIComponent(s.id)}`, { headers: { 'x-pin': nacistPin() }, cache: 'no-store' });
@@ -139,86 +182,219 @@ export default function Domu() {
     );
   }
 
+  const prazdno = stoly !== null && stoly.length === 0;
+
+  const formularNovy = (
+    <form className="dm-novy" onSubmit={zalozit}>
+      <input ref={novyVstup} type="text" placeholder="Název nového dobrodružství" value={nazev} onChange={(e) => setNazev(e.target.value)} maxLength={80} aria-label="Název nového dobrodružství" />
+      <button type="submit" className="dm-tl zlate" disabled={zaklada || !nazev.trim()}>
+        {zaklada ? 'Zakládám…' : 'Založit dobrodružství'}
+      </button>
+    </form>
+  );
+
   return (
-    <div className="dom">
-      <header className="dom-hlava">
-        <h1>DnD scéna</h1>
-        <p>Obrazy, hudba a efekty na televizi pro tvou herní družinu.</p>
-      </header>
+    <div className="dm">
+      <nav className="dm-horni" aria-label="Hlavní navigace">
+        <a href="/" className="dm-logo">
+          <span aria-hidden>✦</span> DnD scéna
+        </a>
+        <a href="/navod" className="dm-navod">
+          Návod
+        </a>
+      </nav>
 
       {chyba && (
-        <button className="ov-toast chyba dom-chyba" onClick={() => setChyba(null)}>
-          {chyba}
+        <button className="dm-toast" onClick={() => setChyba(null)}>
+          {chyba} <small>(klepnutím skryješ)</small>
         </button>
       )}
 
-      <form className="dom-novy" onSubmit={zalozit}>
-        <input
-          type="text"
-          placeholder="Název nového dobrodružství"
-          value={nazev}
-          onChange={(e) => setNazev(e.target.value)}
-          maxLength={80}
+      {priprava ? (
+        <Pruvodce
+          id={priprava}
+          onZpet={() => otevritPripravu(null)}
+          onPrejmenovano={(n) => setStoly((l) => l && l.map((x) => (x.id === priprava ? { ...x, nazev: n } : x)))}
         />
-        <button type="submit" className="ov-tl zlate" disabled={zaklada || !nazev.trim()}>
-          {zaklada ? 'Zakládám…' : 'Založit dobrodružství'}
-        </button>
-      </form>
+      ) : (
+        <>
+          <header className="dm-hlava">
+            <h1>DnD scéna</h1>
+            <p>Obrazy, hudba a efekty na televizi pro tvou herní družinu.</p>
+          </header>
 
-      <section className="ov-sekce">
-        <div className="ov-sekce-hlava">
-          <h2>Dobrodružství</h2>
-        </div>
-        {stoly === null && !chyba && <p className="ov-prazdno">Načítám…</p>}
-        {stoly && stoly.length === 0 && <p className="ov-prazdno">Zatím tu není žádné dobrodružství. Založ první.</p>}
-        <ul className="dom-seznam">
-          {stoly?.map((s) => (
-            <li key={s.id} className="dom-karta">
-              <div className="dom-karta-text">
-                <b>{s.nazev}</b>
-                <span>
-                  {sceny(s.pocetScen)}
-                  {poctyHracu[s.id] != null ? ` · ${hraci(poctyHracu[s.id])}` : ''}
-                </span>
-              </div>
-              <div className="dom-karta-tl">
-                <a className="ov-tl zlate" href={`/ovladac/${s.id}`}>
-                  Ovladač
-                </a>
-                <a className="ov-tl" href={`/tv/${s.id}`} target="_blank" rel="noreferrer">
-                  Televize
-                </a>
-                <a className="ov-tl" href={`/knihovna/${s.id}`}>
-                  Knihovna
-                </a>
-                <a className="ov-tl" href={`/bestiar/${s.id}`}>
-                  Bestiář
-                </a>
-                <a className="ov-tl" href={`/mapa/${s.id}`} target="_blank" rel="noreferrer">
-                  Mapový editor
-                </a>
-                <button type="button" className="ov-tl" disabled={zaloha === s.id} onClick={() => stahnout(s)} title="Stáhnout zálohu dobrodružství jako JSON">
-                  {zaloha === s.id ? 'Stahuji…' : 'Záloha'}
-                </button>
-                <button type="button" className="ov-tl maly nebezpecne" aria-label={`Smazat dobrodružství ${s.nazev}`} onClick={() => smazat(s)}>
-                  🗑
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <input ref={souborVstup} type="file" accept="application/json,.json" hidden onChange={(e) => obnovit(e.target.files?.[0])} />
-        <button type="button" className="ov-tl siroke" disabled={obnovuje} onClick={() => souborVstup.current?.click()}>
-          {obnovuje ? 'Obnovuji…' : 'Obnovit ze zálohy'}
-        </button>
-      </section>
+          {stoly === null && !chyba && <p className="dm-tlumene dm-stred">Načítám…</p>}
 
-      <section className="ov-sekce dom-napoveda">
-        <div className="ov-sekce-hlava">
-          <h2>Jak promítat</h2>
+          {prazdno && (
+            <section className="dm-panel dm-uvitani">
+              <h2>Vítej, vypravěči</h2>
+              <p className="dm-kniha">Stůl je prázdný. Pojďme připravit první dobrodružství.</p>
+              <ol className="dm-kroky">
+                <li>
+                  <span className="dm-cislo">1</span>
+                  <div>
+                    <b>Založ dobrodružství</b>
+                    <span>Pojmenuj kampaň nebo jednu hru. Otevře se ovladač.</span>
+                  </div>
+                </li>
+                <li>
+                  <span className="dm-cislo">2</span>
+                  <div>
+                    <b>Nahraj scény, mapy a hudbu</b>
+                    <span>Nebo si vyber z knihovny. Průvodce přípravou ukáže, co ještě chybí.</span>
+                  </div>
+                </li>
+                <li>
+                  <span className="dm-cislo">3</span>
+                  <div>
+                    <b>Pošli obraz na televizi</b>
+                    <span>V Chromu otevři televizi a pošli ji na Chromecast. Hraješ z telefonu.</span>
+                  </div>
+                </li>
+              </ol>
+              {formularNovy}
+              <p className="dm-tlumene dm-pozn">
+                Nejdřív si můžeš přečíst <a href="/navod">návod</a>. Rychlý start zabere pět minut.
+              </p>
+            </section>
+          )}
+
+          {stoly && stoly.length > 0 && (
+            <>
+              <section className="dm-panel dm-novy-panel">
+                <h2>Nové dobrodružství</h2>
+                {formularNovy}
+              </section>
+
+              <section className="dm-sekce">
+                <div className="dm-sekce-hlava">
+                  <h2>Tvoje dobrodružství</h2>
+                  <span className="dm-tlumene">{stoly.length}</span>
+                </div>
+                <ul className="dm-seznam">
+                  {stoly.map((s) => (
+                    <li key={s.id} className="dm-karta">
+                      <div className="dm-karta-hlava">
+                        {prejmenovat?.id === s.id ? (
+                          <form className="dm-prejmenovat" onSubmit={ulozitPrejmenovani}>
+                            <input
+                              autoFocus
+                              type="text"
+                              value={prejmenovat.text}
+                              maxLength={80}
+                              aria-label={`Nový název dobrodružství ${s.nazev}`}
+                              onChange={(e) => setPrejmenovat({ id: s.id, text: e.target.value })}
+                              onKeyDown={(e) => e.key === 'Escape' && setPrejmenovat(null)}
+                            />
+                            <button type="submit" className="dm-tl zlate maly" disabled={!prejmenovat.text.trim()}>
+                              Uložit
+                            </button>
+                            <button type="button" className="dm-tl maly" onClick={() => setPrejmenovat(null)}>
+                              Zrušit
+                            </button>
+                          </form>
+                        ) : (
+                          <>
+                            <h3 title={s.nazev}>{s.nazev}</h3>
+                            <button type="button" className="dm-vic" aria-label={`Další možnosti: ${s.nazev}`} aria-expanded={vic === s.id} onClick={() => setVic(vic === s.id ? null : s.id)}>
+                              ⋯
+                            </button>
+                          </>
+                        )}
+                      </div>
+                      <div className="dm-cipy">
+                        <span>{sceny(s.pocetScen)}</span>
+                        <span>{hraci(s.pocetHracu ?? 0)}</span>
+                        <span className="dm-cip-cas">{s.upraveno ? `upraveno ${kdy(s.upraveno)}` : `založeno ${kdy(s.vytvoreno)}`}</span>
+                      </div>
+                      <div className="dm-tlacitka">
+                        <a className="dm-tl zlate" href={`/ovladac/${s.id}`}>
+                          Ovladač
+                        </a>
+                        <a className="dm-tl" href={`/mapa/${s.id}`}>
+                          Mapy
+                        </a>
+                        <a className="dm-tl" href={`/tv/${s.id}`} target="_blank" rel="noreferrer">
+                          TV
+                        </a>
+                        <a
+                          className="dm-tl"
+                          href={`/?priprava=${encodeURIComponent(s.id)}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            otevritPripravu(s.id);
+                          }}
+                        >
+                          Příprava
+                        </a>
+                      </div>
+                      {vic === s.id && (
+                        <div className="dm-vic-menu">
+                          <a className="dm-tl maly" href={`/knihovna/${s.id}`}>
+                            Knihovna
+                          </a>
+                          <a className="dm-tl maly" href={`/bestiar/${s.id}`}>
+                            Bestiář
+                          </a>
+                          <button type="button" className="dm-tl maly" onClick={() => { setVic(null); setPrejmenovat({ id: s.id, text: s.nazev }); }}>
+                            Přejmenovat
+                          </button>
+                          <button type="button" className="dm-tl maly" disabled={zaloha === s.id} onClick={() => stahnout(s)} title="Stáhnout zálohu dobrodružství jako soubor JSON">
+                            {zaloha === s.id ? 'Stahuji…' : 'Záloha'}
+                          </button>
+                          <button type="button" className="dm-tl maly nebezpecne" onClick={() => { setVic(null); setMazat(s); }}>
+                            Smazat
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </>
+          )}
+
+          {stoly !== null && (
+            <section className="dm-dole">
+              <input ref={souborVstup} type="file" accept="application/json,.json" hidden onChange={(e) => obnovit(e.target.files?.[0])} />
+              <button type="button" className="dm-tl" disabled={obnovuje} onClick={() => souborVstup.current?.click()}>
+                {obnovuje ? 'Obnovuji…' : 'Obnovit ze zálohy'}
+              </button>
+              <a className="dm-tl" href="/navod">
+                Návod
+              </a>
+            </section>
+          )}
+
+          {stoly && stoly.length > 0 && (
+            <section className="dm-panel dm-napoveda">
+              <h2>Jak promítat</h2>
+              <p>
+                Na počítači otevři TV v Chromu, klepni na ⋮ → Odeslat… → Chromecast → Odeslat kartu a stiskni <kbd>F</kbd>. Hraješ z telefonu přes Ovladač. Podrobnosti najdeš v <a href="/navod#pred-hrou">návodu</a>.
+              </p>
+            </section>
+          )}
+        </>
+      )}
+
+      {mazat && (
+        <div className="dm-zavesa" role="presentation" onClick={() => !maze && setMazat(null)}>
+          <div className="dm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dm-mazat-nadpis" onClick={(e) => e.stopPropagation()}>
+            <h3 id="dm-mazat-nadpis">Smazat dobrodružství?</h3>
+            <p>
+              Dobrodružství <b>„{mazat.nazev}“</b> zmizí i se všemi scénami, mapami, hráči a nahranými soubory. Nejde to vrátit. Můžeš si předtím stáhnout zálohu.
+            </p>
+            <div className="dm-dialog-tl">
+              <button type="button" className="dm-tl" disabled={maze} onClick={() => setMazat(null)} autoFocus>
+                Ponechat
+              </button>
+              <button type="button" className="dm-tl nebezpecne" disabled={maze} onClick={smazat}>
+                {maze ? 'Mažu…' : 'Smazat navždy'}
+              </button>
+            </div>
+          </div>
         </div>
-        <p>Na počítači otevři Televizi v Chromu → ⋮ → Odeslat… → Chromecast. Ovládej z iPhonu přes Ovladač.</p>
-      </section>
+      )}
     </div>
   );
 }

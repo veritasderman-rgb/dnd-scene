@@ -282,7 +282,7 @@ function Galerie({ c, zavritNadrazene }: { c: Ctx; zavritNadrazene?: () => void 
 
 export function NpcSekce({ c }: { c: Ctx }) {
   return (
-    <Sekce nadpis="Postavy (NPC)" extra={c.stav.npc.viditelny ? <span className="tx-stav zap">Na TV</span> : undefined}>
+    <Sekce klic="npc" tip="Galerie postav, které potkává družina. Klepnutím postavu ukážeš na TV, řekneš její repliku nebo upravíš vztah k družině." nadpis="Postavy (NPC)" extra={c.stav.npc.viditelny ? <span className="tx-stav zap">Na TV</span> : undefined}>
       <Galerie c={c} />
     </Sekce>
   );

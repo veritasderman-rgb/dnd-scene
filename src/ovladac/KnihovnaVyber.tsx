@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api } from '../api';
+import { knihovnaPouzito } from '../api';
+import type { PolozkaKn } from '../api';
 import type { DruhKnihovny, PolozkaKnihovny } from '../types';
+import { Chipy, Dolni, Hvezda, Kostry, Prazdno } from '../knihovna/Prvky';
+import { useKatalog } from '../knihovna/useKatalog';
 import { Sheet } from './Komponenty';
+import '../knihovna/knihovna.css';
 
 export interface RychlaKategorie {
   popisek: string;
@@ -33,11 +37,6 @@ export function normalizovat(s: string) {
 export function kategoriePolozky(p: PolozkaKnihovny): string[] {
   const k = p.data?.kategorie;
   return [...new Set([...(typeof k === 'string' ? [k] : []), ...(p.stitky ?? [])])];
-}
-
-function odpovida(p: PolozkaKnihovny, hledat: string[]) {
-  const sada = kategoriePolozky(p).map(normalizovat);
-  return hledat.some((h) => sada.some((s) => s.includes(normalizovat(h))));
 }
 
 export function videoId(url: string): string | null {
@@ -92,6 +91,46 @@ export function usePrehravac() {
   return { hraje, prepni, zastavit };
 }
 
+/** Popisek rychlé kategorie -> štítek v knihovně (jinak platí popisek sám). */
+const RYCHLA_NA_STITEK: Record<string, string> = { Taverna: 'Hospoda', Průzkum: 'Cestování' };
+
+function Radek({ p, druh, akce, onVyber, onHvezda }: { p: PolozkaKn; druh: DruhKnihovny; akce: (p: PolozkaKnihovny) => ReactNode; onVyber?: (p: PolozkaKnihovny) => void; onHvezda: (p: PolozkaKn) => void }) {
+  const nahled = druh === 'zeton' || druh === 'mapa' ? (p.nahled ?? p.url) : nahledPolozky(p);
+  const oznacit = () => knihovnaPouzito(p.id).catch(() => undefined);
+  return (
+    <li className="kv-polozka">
+      <button
+        type="button"
+        className="kv-nahled"
+        onClick={() => {
+          oznacit();
+          onVyber?.(p);
+        }}
+        disabled={!onVyber}
+        aria-label={p.nazev}
+      >
+        {nahled ? <img src={nahled} alt="" loading="lazy" draggable={false} /> : <span className="kv-bez">{druh === 'zvuk' ? '🔊' : '♪'}</span>}
+      </button>
+      <div className="kv-text">
+        <b title={p.nazev}>{p.nazev}</b>
+        <small>{[...p.kategorie.slice(0, 3), p.autor].filter(Boolean).join(' · ')}</small>
+      </div>
+      <Hvezda aktivni={p.oblibena} onKlik={() => onHvezda(p)} />
+      <div
+        className="kv-akce"
+        onClick={(e) => {
+          // náhled zvuku (▶/■) se za použití nepočítá, ostatní tlačítka ano
+          const tl = (e.target as HTMLElement).closest('button');
+          if (!tl || /náhled/i.test(tl.getAttribute('aria-label') ?? '') || /^[▶■]$/.test((tl.textContent ?? '').trim())) return;
+          oznacit();
+        }}
+      >
+        {akce(p)}
+      </div>
+    </li>
+  );
+}
+
 export default function KnihovnaVyber({
   druh,
   nadpis,
@@ -113,87 +152,90 @@ export default function KnihovnaVyber({
   onVyber?: (p: PolozkaKnihovny) => void;
   prazdno?: string;
 }) {
-  const [hledej, setHledej] = useState('');
-  const [q, setQ] = useState('');
-  const [polozky, setPolozky] = useState<PolozkaKnihovny[] | null>(null);
-  const [chyba, setChyba] = useState<string | null>(null);
-  const [kat, setKat] = useState<string | null>(pocatecni ?? null);
-  const [stitek, setStitek] = useState<string | null>(null);
+  const mapovat = (x: string) => RYCHLA_NA_STITEK[x] ?? x;
+  const [chyba401, setChyba401] = useState(false);
+  const k = useKatalog(druh, { stitek: pocatecni ? mapovat(pocatecni) : null, strana: 40, radek: 6, radkyVzdy: true, onChyba: () => setChyba401(true) });
+  const hvezda = useCallback((p: PolozkaKn) => void k.prepnoutOblibenou(p), [k]);
 
-  useEffect(() => {
-    const t = setTimeout(() => setQ(hledej.trim()), 300);
-    return () => clearTimeout(t);
-  }, [hledej]);
+  // rychlé kategorie dostanou přednost před ostatními štítky
+  const stitky = (() => {
+    const vse = k.fasety?.stitky ?? [];
+    const prednost = rychle.map((r) => mapovat(r.popisek));
+    const vybrane = prednost.map((n) => vse.find((s) => s.nazev === n)).filter((x): x is { nazev: string; pocet: number } => Boolean(x));
+    return [...vybrane, ...vse.filter((s) => !prednost.includes(s.nazev))];
+  })();
 
-  useEffect(() => {
-    let zruseno = false;
-    setPolozky(null);
-    setChyba(null);
-    api
-      .knihovna(druh, q)
-      .then((r) => !zruseno && setPolozky(r))
-      .catch((e) => !zruseno && setChyba(`Nepodařilo se načíst knihovnu${e instanceof Error && e.message ? `: ${e.message}` : ''}`));
-    return () => {
-      zruseno = true;
-    };
-  }, [druh, q]);
-
-  const stitky = useMemo(() => {
-    const pocty = new Map<string, number>();
-    for (const p of polozky ?? []) for (const s of new Set(kategoriePolozky(p))) pocty.set(s, (pocty.get(s) ?? 0) + 1);
-    return [...pocty.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'cs')).slice(0, 30);
-  }, [polozky]);
-
-  const zobrazene = useMemo(() => {
-    const r = rychle.find((x) => x.popisek === kat);
-    return (polozky ?? []).filter((p) => (!r || odpovida(p, r.hledat)) && (!stitek || kategoriePolozky(p).includes(stitek)));
-  }, [polozky, kat, stitek, rychle]);
+  const radky = k.radky && !k.chyba;
+  const nenalezeno = !k.nacitam && k.polozky.length === 0 && !k.chyba;
 
   return (
     <Sheet nadpis={nadpis} siroky plny onZavrit={onZavrit}>
       <div className="kv">
-        <input type="search" className="kv-hledani" placeholder="Hledat…" value={hledej} onChange={(e) => setHledej(e.target.value)} />
-        <div className="kv-chipy" aria-label="Kategorie">
-          <button type="button" className={`kn-stitek ${!kat && !stitek ? 'zrusit' : ''}`} onClick={() => { setKat(null); setStitek(null); }}>
-            Vše
-          </button>
-          {rychle.map((r) => (
-            <button key={r.popisek} type="button" className={`kn-stitek ${kat === r.popisek ? 'zrusit' : ''}`} onClick={() => setKat(kat === r.popisek ? null : r.popisek)}>
-              {r.popisek}
-            </button>
-          ))}
+        <div className="kv-hledani-obal">
+          <input type="search" className="kv-hledani" placeholder="Hledat (diakritika nevadí)…" aria-label="Hledat v knihovně" value={k.hledej} onChange={(e) => k.setHledej(e.target.value)} />
         </div>
-        {stitky.length > 0 && (
-          <div className="kv-chipy" aria-label="Štítky">
-            {stitky.map(([s, n]) => (
-              <button key={s} type="button" className={`kn-stitek ${stitek === s ? 'zrusit' : ''}`} onClick={() => setStitek(stitek === s ? null : s)}>
-                {s} <small>{n}</small>
-              </button>
+        <div className="kv-chipy" aria-label="Filtr">
+          <button type="button" className={`kn-stitek ${k.oblibene ? 'zrusit' : ''}`} aria-pressed={k.oblibene} onClick={() => k.setOblibene(!k.oblibene)}>
+            {k.oblibene ? '★' : '☆'} Oblíbené
+          </button>
+        </div>
+        <Chipy popisek="Kategorie" polozky={stitky} vybrany={k.stitek} onVyber={k.setStitek} kolik={10} seznam />
+        {k.fasety && k.fasety.zdroje.length > 1 && (
+          <select className="kv-hledani" value={k.zdroj ?? ''} onChange={(e) => k.setZdroj(e.target.value || null)} aria-label="Autor nebo balíček">
+            <option value="">Všichni autoři</option>
+            {k.zdroj && !k.fasety.zdroje.some((z) => z.nazev === k.zdroj) && <option value={k.zdroj}>{k.zdroj}</option>}
+            {k.fasety.zdroje.map((z) => (
+              <option key={z.nazev} value={z.nazev}>
+                {z.nazev} ({z.pocet})
+              </option>
             ))}
-          </div>
+          </select>
         )}
-        {chyba && <p className="kn-chyba">{chyba}</p>}
-        {polozky === null && !chyba && <p className="ov-prazdno">Načítám…</p>}
-        {polozky && zobrazene.length === 0 && (
-          <p className="ov-prazdno">{polozky.length === 0 && !q ? (prazdno ?? 'Knihovna je zatím prázdná.') : 'Nic nenalezeno. Zkus jinou kategorii nebo hledání.'}</p>
+        {(chyba401 || k.chyba) && (
+          <p className="kn-chyba">
+            {k.chyba ?? 'Je potřeba PIN. Načti ovladač znovu a zadej ho.'} <button type="button" className="ov-tl maly" onClick={() => { setChyba401(false); k.obnovit(); }}>Zkusit znovu</button>
+          </p>
         )}
-        <ul className="kv-seznam">
-          {zobrazene.map((p) => {
-            const nahled = nahledPolozky(p);
-            return (
-              <li key={p.id} className="kv-polozka">
-                <button type="button" className="kv-nahled" onClick={() => onVyber?.(p)} disabled={!onVyber} aria-label={p.nazev}>
-                  {nahled ? <img src={nahled} alt="" loading="lazy" draggable={false} /> : <span className="kv-bez">{druh === 'zvuk' ? '🔊' : '♪'}</span>}
-                </button>
-                <div className="kv-text">
-                  <b title={p.nazev}>{p.nazev}</b>
-                  <small>{kategoriePolozky(p).slice(0, 4).join(' · ') || p.autor || ''}</small>
-                </div>
-                <div className="kv-akce">{akce(p)}</div>
-              </li>
-            );
-          })}
-        </ul>
+
+        {radky && k.oblibeneRadek.length > 0 && (
+          <>
+            <p className="kv-radek-nadpis">★ Oblíbené</p>
+            <ul className="kv-seznam">
+              {k.oblibeneRadek.map((p) => (
+                <Radek key={`o${p.id}`} p={p} druh={druh} akce={akce} onVyber={onVyber} onHvezda={hvezda} />
+              ))}
+            </ul>
+          </>
+        )}
+        {radky && k.nedavneRadek.length > 0 && (
+          <>
+            <p className="kv-radek-nadpis">Naposledy použité</p>
+            <ul className="kv-seznam">
+              {k.nedavneRadek.map((p) => (
+                <Radek key={`n${p.id}`} p={p} druh={druh} akce={akce} onVyber={onVyber} onHvezda={hvezda} />
+              ))}
+            </ul>
+          </>
+        )}
+        {radky && (k.oblibeneRadek.length > 0 || k.nedavneRadek.length > 0) && <p className="kv-radek-nadpis">Všechny</p>}
+
+        {k.nacitam && <Kostry pocet={6} seznam />}
+        {nenalezeno &&
+          (k.filtrAktivni ? (
+            <Prazdno nadpis={k.q ? `Nic jsme nenašli pro „${k.q}“` : k.oblibene ? 'Zatím žádné oblíbené' : 'Tomuto filtru nic neodpovídá'} text={k.oblibene && !k.q ? 'Hvězdičkou ☆ u položky si ji uložíte sem.' : 'Zkuste jiné slovo nebo zrušte filtr.'}>
+              <button type="button" className="ov-tl" onClick={k.zrusitFiltry}>Zrušit filtry</button>
+            </Prazdno>
+          ) : (
+            <p className="ov-prazdno">{prazdno ?? 'Knihovna je zatím prázdná.'}</p>
+          ))}
+        {!k.nacitam && k.polozky.length > 0 && (
+          <ul className="kv-seznam">
+            {k.polozky.map((p) => (
+              <Radek key={p.id} p={p} druh={druh} akce={akce} onVyber={onVyber} onHvezda={hvezda} />
+            ))}
+          </ul>
+        )}
+        {!k.nacitam && <Dolni zobrazeno={k.polozky.length} celkem={k.celkem} nacita={k.dalsiNacita} onDalsi={k.dalsi} />}
       </div>
     </Sheet>
   );

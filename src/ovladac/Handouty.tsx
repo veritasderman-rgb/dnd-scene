@@ -112,6 +112,8 @@ export default function Handouty({ c }: { c: Ctx }) {
 
   return (
     <Sekce
+      klic="handouty"
+      tip="Dopisy, mapy pokladů a nápisy pro hráče. „Ukázat hráčům“ obrázek zobrazí na TV, „Skrýt“ ho zase schová."
       nadpis="Handouty"
       extra={stav.handout.viditelny ? <span className="tx-stav zap">Na TV</span> : undefined}
     >

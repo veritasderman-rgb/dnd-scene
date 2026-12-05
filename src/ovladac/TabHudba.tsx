@@ -66,7 +66,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
 
   return (
     <>
-      <Sekce nadpis="Hudba">
+      <Sekce klic="hudba-zdroj" tip="Hudba hraje na TV z YouTube playlistu nebo videa. Odkaz vlož, ťukni na Nastavit a pak na Přehrát. Hotové skladby najdeš i v knihovně." nadpis="Hudba">
         <div className="hu-stav">
           <span className={`hu-ikona ${h.prehravat ? 'hraje' : ''}`}>♪</span>
           <span className="hu-skladba">{stav.info.skladba || (h.zdroj ? 'Zdroj nastaven' : 'Žádný zdroj')}</span>
@@ -134,6 +134,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
           zapnuto={h.nahodne}
           onZmena={(v) => c.zmenit({ hudba: { ...h, nahodne: v } })}
           popisek="Náhodné pořadí"
+          tip="Skladby z playlistu se pustí v náhodném pořadí."
         />
         <Posuvnik
           popisek="Hlasitost hudby"
@@ -147,7 +148,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
 
       <Ambience c={c} />
 
-      <Sekce nadpis="Oblíbené playlisty">
+      <Sekce klic="playlisty" tip="Uložené odkazy na playlisty, které používáš často. Klepnutím na název hudbu hned pustíš." nadpis="Oblíbené playlisty">
         {oblibene.length === 0 && <p className="ov-prazdno">Zatím žádné. Vlož odkaz výše a ulož ho.</p>}
         <ul className="hu-oblibene">
           {oblibene.map((o) => (

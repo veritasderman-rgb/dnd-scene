@@ -302,7 +302,7 @@ function Seznam({ c }: { c: Ctx }) {
 export function ZahadyKarta({ c }: { c: Ctx }) {
   const zive = c.stav.zahada.viditelna && c.stul.zahady.some((z) => z.id === c.stav.zahada.id);
   return (
-    <Zbalitelna nadpis="Pasti a hádanky" napoveda="Svitek na TV s postupně odhalovanými nápovědami." extra={zive ? <span className="tx-stav zap">Na TV</span> : undefined}>
+    <Zbalitelna klic="zahady" nadpis="Pasti a hádanky" napoveda="Svitek na TV s postupně odhalovanými nápovědami." extra={zive ? <span className="tx-stav zap">Na TV</span> : undefined}>
       <Seznam c={c} />
     </Zbalitelna>
   );

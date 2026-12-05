@@ -292,3 +292,51 @@ export function odkazHrace(id: string) {
 export function odkazMapy(id: string, mapaId?: number) {
   return `${location.origin}/mapa/${id}${mapaId ? `/${mapaId}` : ''}`;
 }
+
+/* ---------------------------------------------------------------- knihovna: stránkování, fasety, oblíbené */
+export interface FiltrKnihovny {
+  druh?: DruhKnihovny;
+  q?: string;
+  stitek?: string | null;
+  zdroj?: string | null;
+  oblibene?: boolean;
+  razeni?: 'nazev' | 'nove' | 'oblibene' | 'pouzite';
+}
+export type PolozkaKn = PolozkaKnihovny & { oblibena: boolean; kategorie: string[]; pouzitoKdy: string | null };
+export interface FasetyKnihovny {
+  celkem: number;
+  stitky: { nazev: string; pocet: number }[];
+  zdroje: { nazev: string; pocet: number }[];
+  druhy: { druh: DruhKnihovny; pocet: number }[];
+}
+function dotazKnihovny(f: FiltrKnihovny) {
+  const p = new URLSearchParams();
+  if (f.druh) p.set('druh', f.druh);
+  if (f.q) p.set('q', f.q);
+  if (f.stitek) p.set('stitek', f.stitek);
+  if (f.zdroj) p.set('zdroj', f.zdroj);
+  if (f.oblibene) p.set('oblibene', '1');
+  if (f.razeni) p.set('razeni', f.razeni);
+  return p;
+}
+/** Stránkovaný výpis knihovny (`celkem` = počet odpovídajících filtru). */
+export function knihovnaStrana(f: FiltrKnihovny, offset = 0, limit = 60) {
+  const p = dotazKnihovny(f);
+  p.set('limit', String(limit));
+  p.set('offset', String(offset));
+  return volat<{ polozky: PolozkaKn[]; celkem: number }>(`/api/knihovna?${p}`);
+}
+/** Počty štítků a autorů pro chipy (podle aktuálního filtru). */
+export function knihovnaFasety(f: FiltrKnihovny) {
+  const p = dotazKnihovny(f);
+  p.set('fasety', '1');
+  return volat<FasetyKnihovny>(`/api/knihovna?${p}`);
+}
+/** Přepne (nebo nastaví) hvězdičku u položky. */
+export function knihovnaOblibena(polozka: number, oblibena?: boolean) {
+  return volat<{ id: number; oblibena: boolean }>(`/api/knihovna?akce=oblibena`, { method: 'POST', body: JSON.stringify({ polozka, oblibena }) });
+}
+/** Označí položku jako naposledy použitou (pro hudbu a ambience, které se pouští mimo API knihovny). */
+export function knihovnaPouzito(polozka: number) {
+  return volat<{ ok: true }>(`/api/knihovna?akce=pouzito`, { method: 'POST', body: JSON.stringify({ polozka }) });
+}

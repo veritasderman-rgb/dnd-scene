@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ChybaApi, odkazTv } from '../api';
+import HorniLista from '../spolecne/HorniLista';
+import Hledani from '../ovladac/Hledani';
 import { Listek, PinVyzva, Sheet } from '../ovladac/Komponenty';
+import { HASHE, POLOZKY, SKUPINY_MENU, TABY } from '../ovladac/katalog';
+import type { Cil, List, Polozka, Tab } from '../ovladac/katalog';
+import { UDALOST_SEKCE } from '../ovladac/Zbalitelna';
 import type { Ctx } from '../ovladac/Komponenty';
 import Denik from '../ovladac/Denik';
 import Hraci from '../ovladac/Hraci';
-import { LosovaniSheet } from '../ovladac/Losovani';
 import { NpcSheet } from '../ovladac/Npc';
 import Statistiky from '../ovladac/Statistiky';
 import { KostkyPlovouci } from '../ovladac/KostkyPanel';
@@ -19,26 +23,45 @@ import { ZahadySheet } from '../ovladac/Zahady';
 import Zapisnik from '../ovladac/Zapisnik';
 import './ovladac.css';
 
-type Tab = 'sceny' | 'mapy' | 'boj' | 'efekty' | 'hudba' | 'text';
-const TABY: { klic: Tab; popisek: string; ikona: string }[] = [
-  { klic: 'sceny', popisek: 'Scény', ikona: '🖼' },
-  { klic: 'mapy', popisek: 'Mapy', ikona: '🗺' },
-  { klic: 'boj', popisek: 'Boj', ikona: '⚔' },
-  { klic: 'efekty', popisek: 'Efekty', ikona: '⚡' },
-  { klic: 'hudba', popisek: 'Hudba', ikona: '♪' },
-  { klic: 'text', popisek: 'Text', ikona: '✎' },
-];
-
-function useSirokeOkno() {
-  const dotaz = '(min-width: 900px)';
+function useSirokeOkno(dotaz = '(min-width: 900px)') {
   const [siroke, setSiroke] = useState(() => window.matchMedia(dotaz).matches);
   useEffect(() => {
     const m = window.matchMedia(dotaz);
     const f = () => setSiroke(m.matches);
     m.addEventListener('change', f);
     return () => m.removeEventListener('change', f);
-  }, []);
+  }, [dotaz]);
   return siroke;
+}
+
+function jeTextovePole(el: EventTarget | null) {
+  if (!(el instanceof HTMLElement)) return false;
+  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
+}
+
+function hashZAdresy(): string {
+  return decodeURIComponent(window.location.hash.replace(/^#/, '')).toLowerCase();
+}
+
+/** Počká na vykreslení záložky a pak posune obrazovku k sekci (a otevře ji, je-li sbalená). */
+function ukazatSekci(sekce: string | undefined, tab: Tab) {
+  let pokus = 0;
+  const hledej = () => {
+    const el = sekce ? document.querySelector<HTMLElement>(`[data-ov="${sekce}"]`) : document.querySelector<HTMLElement>(`[data-ov-tab="${tab}"]`);
+    if (!el) {
+      if (++pokus < 15) setTimeout(hledej, 60);
+      return;
+    }
+    if (sekce) window.dispatchEvent(new CustomEvent(UDALOST_SEKCE, { detail: sekce }));
+    setTimeout(() => {
+      el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (sekce) {
+        el.classList.add('ov-zvyrazni');
+        setTimeout(() => el.classList.remove('ov-zvyrazni'), 1600);
+      }
+    }, sekce ? 60 : 0);
+  };
+  requestAnimationFrame(hledej);
 }
 
 async function zkopirovat(text: string): Promise<boolean> {
@@ -65,21 +88,46 @@ async function zkopirovat(text: string): Promise<boolean> {
 
 export default function Ovladac({ id }: { id: string }) {
   const { stul, faze, online, zmenitStav, upravit, obnovit, opakovat, nastavitChybu } = useStul(id);
-  const [tab, setTab] = useState<Tab>('sceny');
+  const [tab, setTabStav] = useState<Tab>(() => {
+    const h = HASHE[hashZAdresy()];
+    return h && h.druh === 'tab' ? h.tab : 'sceny';
+  });
   const [toasty, setToasty] = useState<{ id: number; text: string; druh: 'chyba' | 'info' }[]>([]);
   const [odkaz, setOdkaz] = useState<null | boolean>(null);
   const [pinPotreba, setPinPotreba] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [denik, setDenik] = useState(false);
-  const [hraci, setHraci] = useState(false);
-  const [npc, setNpc] = useState(false);
-  const [statistiky, setStatistiky] = useState(false);
-  const [zahady, setZahady] = useState(false);
-  const [losovani, setLosovani] = useState(false);
-  const [zapisnik, setZapisnik] = useState(false);
+  const [hledani, setHledani] = useState(false);
+  const [list, setListStav] = useState<List | null>(null);
   const [predvolba, setPredvolba] = useState<{ jmeno: string; n: number } | null>(null);
   const cislo = useRef(0);
   const siroke = useSirokeOkno();
+  const velke = useSirokeOkno('(min-width: 1000px)');
+  const naTabu = useRef<Tab>(tab);
+  naTabu.current = tab;
+  const nacteno = stul != null;
+
+  const zapsatHash = useCallback((h: string) => {
+    try {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${h}`);
+    } catch {
+      /* ignoruj */
+    }
+  }, []);
+  const setTab = useCallback(
+    (t: Tab, hash?: string) => {
+      setTabStav(t);
+      naTabu.current = t;
+      zapsatHash(hash ?? t);
+    },
+    [zapsatHash],
+  );
+  const otevritList = useCallback(
+    (l: List | null) => {
+      setListStav(l);
+      zapsatHash(l ?? naTabu.current);
+    },
+    [zapsatHash],
+  );
 
   const pridat = useCallback((text: string, druh: 'chyba' | 'info') => {
     const tid = ++cislo.current;
@@ -109,6 +157,66 @@ export default function Ovladac({ id }: { id: string }) {
     },
     [zmenitStav, chyba],
   );
+
+  const idiRef = useRef<(cil: Cil) => void>(() => undefined);
+
+  /* titulek (tooltip) u každého tlačítka s aria-label, ať si ho jde přečíst i myší */
+  useEffect(() => {
+    if (!nacteno) return;
+    const koren = document.querySelector('.ov');
+    if (!koren) return;
+    const nastav = (el: Element) => {
+      if ((el.tagName === 'BUTTON' || el.tagName === 'A') && !el.hasAttribute('title') && !el.classList.contains('tip-tlacitko')) {
+        const a = el.getAttribute('aria-label');
+        if (a) el.setAttribute('title', a);
+      }
+    };
+    const projit = (n: ParentNode) => n.querySelectorAll('[aria-label]').forEach(nastav);
+    projit(koren);
+    const mo = new MutationObserver((zaznamy) => {
+      for (const z of zaznamy) {
+        if (z.type === 'attributes') nastav(z.target as Element);
+        z.addedNodes.forEach((n) => {
+          if (n instanceof Element) {
+            nastav(n);
+            projit(n);
+          }
+        });
+      }
+    });
+    mo.observe(koren, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+    return () => mo.disconnect();
+  }, [nacteno]);
+
+  /* klávesové zkratky: „/“ nebo Ctrl/⌘+K otevře hledání */
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if ((k === 'k' && (e.ctrlKey || e.metaKey)) || (k === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !jeTextovePole(e.target))) {
+        e.preventDefault();
+        setHledani(true);
+      }
+    };
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
+
+  /* #hash v adrese: po načtení dobrodružství a při každé změně */
+  const prvniHash = useRef(true);
+  useEffect(() => {
+    if (!nacteno) return;
+    const zpracuj = () => {
+      const h = HASHE[hashZAdresy()];
+      if (h) idiRef.current(h);
+    };
+    if (prvniHash.current) {
+      prvniHash.current = false;
+      zpracuj();
+    }
+    const f = () => zpracuj();
+    window.addEventListener('hashchange', f);
+    return () => window.removeEventListener('hashchange', f);
+  }, [nacteno]);
 
   if (pinPotreba || faze === 'pin') {
     return (
@@ -167,7 +275,8 @@ export default function Ovladac({ id }: { id: string }) {
     },
     otevritHrace: () => {
       setMenu(false);
-      setHraci(true);
+      setHledani(false);
+      otevritList('hraci');
     },
     mluvi: (jmeno) => {
       setTab('text');
@@ -196,8 +305,50 @@ export default function Ovladac({ id }: { id: string }) {
     setOdkaz(ok);
   };
 
+  /** Provede cíl z hledání, menu nebo hashe. */
+  const idi = (cil: Cil) => {
+    setMenu(false);
+    setHledani(false);
+    if (cil.druh === 'tab') {
+      setListStav(null);
+      const hashKlic = cil.sekce && HASHE[cil.sekce] ? cil.sekce : cil.tab;
+      setTab(cil.tab, hashKlic);
+      if (cil.tab !== 'text') setPredvolba(null);
+      ukazatSekci(cil.sekce, cil.tab);
+    } else if (cil.druh === 'list') {
+      otevritList(cil.list);
+    } else if (cil.druh === 'odkaz') {
+      const href = cil.href(id);
+      if (cil.noveOkno) window.open(href, '_blank', 'noopener');
+      else window.location.href = href;
+    } else if (cil.akce === 'odkazTv') {
+      void odkazTvKlik();
+    } else if (cil.akce === 'prejmenovat') {
+      void prejmenovat();
+    } else if (cil.akce === 'skrytObraz') {
+      zmenit({ scena: null });
+      pridat('Obraz na TV skryt', 'info');
+    }
+  };
+  idiRef.current = idi;
+
+  const vyberPolozku = (p: Polozka) => idi(p.cil);
+
   return (
     <div className="ov">
+      {velke && (
+        <HorniLista
+          id={id}
+          nazev={stul.nazev}
+          aktivni="ovladac"
+          vpravo={
+            <button type="button" className="ov-tl maly ov-hledat" onClick={() => setHledani(true)} title="Hledat sekci nebo akci (klávesa /)">
+              <span aria-hidden="true">🔍</span> Hledat…
+              <kbd>/</kbd>
+            </button>
+          }
+        />
+      )}
       <header className="ov-hlava">
         <div className="ov-hlava-text">
           <button type="button" className="ov-nazev" onClick={prejmenovat} title="Přejmenovat dobrodružství">
@@ -213,10 +364,16 @@ export default function Ovladac({ id }: { id: string }) {
         <span className={`ov-pilulka ${stul.stav.rezim === 'mapa' ? 'mapa' : ''}`} title="Co právě ukazuje televize">
           {naTv}
         </span>
-        <button type="button" className="ov-tl maly" onClick={odkazTvKlik}>
+        <button type="button" className="ov-tl maly ov-jen-siroke" onClick={odkazTvKlik} title="Zkopírovat odkaz na televizi">
           Odkaz na TV
         </button>
-        <button type="button" className="ov-tl maly" aria-label="Další možnosti" onClick={() => setMenu(true)}>
+        {!velke && (
+          <button type="button" className="ov-tl maly ov-hledat" aria-label="Hledat sekci nebo akci" title="Hledat sekci nebo akci" onClick={() => setHledani(true)}>
+            <span aria-hidden="true">🔍</span>
+            <span className="ov-hledat-text"> Hledat…</span>
+          </button>
+        )}
+        <button type="button" className="ov-tl maly" aria-label="Menu: příprava, hráči, záznamy a další stránky" onClick={() => setMenu(true)}>
           ⋯
         </button>
       </header>
@@ -226,25 +383,39 @@ export default function Ovladac({ id }: { id: string }) {
       {siroke ? (
         <main className="ov-obsah siroky">
           <div className="ov-sloupec">
-            <TabSceny c={c} />
-            <TabMapy c={c} />
+            <div data-ov-tab="sceny">
+              <TabSceny c={c} />
+            </div>
+            <div data-ov-tab="mapy">
+              <TabMapy c={c} />
+            </div>
           </div>
           <div className="ov-sloupec">
-            <TabBoj c={c} />
-            <TabEfekty c={c} />
-            <TabHudba c={c} />
-            <TabText c={c} />
+            <div data-ov-tab="boj">
+              <TabBoj c={c} />
+            </div>
+            <div data-ov-tab="efekty">
+              <TabEfekty c={c} />
+            </div>
+            <div data-ov-tab="hudba">
+              <TabHudba c={c} />
+            </div>
+            <div data-ov-tab="text">
+              <TabText c={c} />
+            </div>
           </div>
         </main>
       ) : (
         <>
           <main className="ov-obsah">
-            {tab === 'sceny' && <TabSceny c={c} />}
-            {tab === 'mapy' && <TabMapy c={c} />}
-            {tab === 'boj' && <TabBoj c={c} />}
-            {tab === 'efekty' && <TabEfekty c={c} />}
-            {tab === 'hudba' && <TabHudba c={c} />}
-            {tab === 'text' && <TabText c={c} />}
+            <div data-ov-tab={tab}>
+              {tab === 'sceny' && <TabSceny c={c} />}
+              {tab === 'mapy' && <TabMapy c={c} />}
+              {tab === 'boj' && <TabBoj c={c} />}
+              {tab === 'efekty' && <TabEfekty c={c} />}
+              {tab === 'hudba' && <TabHudba c={c} />}
+              {tab === 'text' && <TabText c={c} />}
+            </div>
           </main>
           <nav className="ov-nav" aria-label="Sekce">
             {TABY.map((t) => (
@@ -252,8 +423,10 @@ export default function Ovladac({ id }: { id: string }) {
                 key={t.klic}
                 type="button"
                 className={tab === t.klic ? 'aktivni' : ''}
+                aria-current={tab === t.klic ? 'page' : undefined}
                 onClick={() => {
                   setTab(t.klic);
+                  document.querySelector('.ov-obsah')?.scrollTo({ top: 0 });
                   if (t.klic !== 'text') setPredvolba(null);
                 }}
               >
@@ -268,48 +441,54 @@ export default function Ovladac({ id }: { id: string }) {
       <KostkyPlovouci c={c} />
 
       {menu && (
-        <Sheet nadpis="Menu" onZavrit={() => setMenu(false)}>
-          <div className="ov-menu-seznam">
-            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setDenik(true); }}>
-              📖 Deník sezení
-            </button>
-            <button type="button" className="ov-tl" onClick={c.otevritHrace}>
-              👥 Hráči
-            </button>
-            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setNpc(true); }}>
-              🎭 Postavy (NPC)
-            </button>
-            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setZahady(true); }}>
-              🧩 Pasti a hádanky
-            </button>
-            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setLosovani(true); }}>
-              🎰 Losování
-            </button>
-            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setZapisnik(true); }}>
-              📓 Zápisník družiny
-            </button>
-            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setStatistiky(true); }}>
-              📊 Statistiky
-            </button>
-            <a className="ov-tl" href={`/bestiar/${id}`}>
-              🐲 Bestiář
-            </a>
-            <a className="ov-tl" href={`/knihovna/${id}`}>
-              📚 Knihovna
-            </a>
-            <a className="ov-tl" href="/">
-              ← Všechna dobrodružství
-            </a>
-          </div>
+        <Sheet nadpis="Menu" onZavrit={() => setMenu(false)} plny siroky>
+          <button type="button" className="ov-tl siroke ov-menu-hledat" style={{ marginTop: 0 }} onClick={() => { setMenu(false); setHledani(true); }}>
+            🔍 Hledat sekci nebo akci…
+          </button>
+          {SKUPINY_MENU.map((sk) => {
+            const pol = POLOZKY.filter((p) => p.menu === sk);
+            if (!pol.length) return null;
+            return (
+              <section key={sk} className="ov-menu-skupina" aria-label={sk}>
+                <div className="ov-podnadpis">{sk}</div>
+                <ul className="ov-menu-seznam">
+                  {pol.map((p) => {
+                    const obsah = (
+                      <>
+                        <span className="ov-menu-ikona" aria-hidden="true">{p.ikona}</span>
+                        <span className="ov-menu-text">
+                          <b>{p.nazev}</b>
+                          <small>{p.popis}</small>
+                        </span>
+                      </>
+                    );
+                    return (
+                      <li key={p.id}>
+                        {p.cil.druh === 'odkaz' ? (
+                          <a className="ov-menu-pol" href={p.cil.href(id)} target={p.cil.noveOkno ? '_blank' : undefined} rel={p.cil.noveOkno ? 'noopener' : undefined} onClick={() => setMenu(false)}>
+                            {obsah}
+                          </a>
+                        ) : (
+                          <button type="button" className="ov-menu-pol" onClick={() => vyberPolozku(p)}>
+                            {obsah}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
         </Sheet>
       )}
-      {denik && <Denik c={c} onZavrit={() => setDenik(false)} />}
-      {hraci && <Hraci c={c} onZavrit={() => setHraci(false)} />}
-      {npc && <NpcSheet c={c} onZavrit={() => setNpc(false)} />}
-      {zahady && <ZahadySheet c={c} onZavrit={() => setZahady(false)} />}
-      {losovani && <LosovaniSheet c={c} onZavrit={() => setLosovani(false)} />}
-      {zapisnik && <Zapisnik c={c} onZavrit={() => setZapisnik(false)} />}
-      {statistiky && <Statistiky c={c} onZavrit={() => setStatistiky(false)} />}
+      {hledani && <Hledani polozky={POLOZKY} onVyber={vyberPolozku} onZavrit={() => setHledani(false)} />}
+      {list === 'denik' && <Denik c={c} onZavrit={() => otevritList(null)} />}
+      {list === 'hraci' && <Hraci c={c} onZavrit={() => otevritList(null)} />}
+      {list === 'npc' && <NpcSheet c={c} onZavrit={() => otevritList(null)} />}
+      {list === 'zahady' && <ZahadySheet c={c} onZavrit={() => otevritList(null)} />}
+      {list === 'zapisnik' && <Zapisnik c={c} onZavrit={() => otevritList(null)} />}
+      {list === 'statistiky' && <Statistiky c={c} onZavrit={() => otevritList(null)} />}
 
       {odkaz !== null && (
         <div className="ov-zaves" onClick={() => setOdkaz(null)}>

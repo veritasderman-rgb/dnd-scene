@@ -3,6 +3,7 @@ import { api } from '../api';
 import { zmensitObrazek } from '../obrazky';
 import type { Scena } from '../types';
 import { haptika, Prepinac, Sekce } from './Komponenty';
+import { bezDiakritiky } from './katalog';
 import type { Ctx } from './Komponenty';
 import UrlFormular from './UrlFormular';
 import Presety from './Presety';
@@ -14,11 +15,20 @@ function Dlazdice({
   aktivni,
   onVyber,
   onMenu,
+  radit,
+  onPosun,
+  prvni,
+  posledni,
 }: {
   s: Scena;
   aktivni: boolean;
   onVyber: () => void;
   onMenu: () => void;
+  /** režim řazení: místo výběru scény ukazuje šipky doleva/doprava */
+  radit?: boolean;
+  onPosun?: (smer: -1 | 1) => void;
+  prvni?: boolean;
+  posledni?: boolean;
 }) {
   const casovac = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dlouhe = useRef(false);
@@ -33,10 +43,11 @@ function Dlazdice({
   };
   const zrusit = () => clearTimeout(casovac.current);
   return (
-    <div className={`sc-dl ${aktivni ? 'aktivni' : ''}`}>
+    <div className={`sc-dl ${aktivni ? 'aktivni' : ''} ${radit ? 'radit' : ''}`}>
       <button
         type="button"
         className="sc-dl-obr"
+        disabled={radit}
         onPointerDown={start}
         onPointerUp={zrusit}
         onPointerLeave={zrusit}
@@ -55,9 +66,20 @@ function Dlazdice({
         {s.typ === 'youtube' && <span className="sc-dl-video">▶ video</span>}
         <span className="sc-dl-nazev">{s.nazev}</span>
       </button>
-      <button type="button" className="sc-dl-menu" aria-label={`Možnosti: ${s.nazev}`} onClick={onMenu}>
-        ⋯
-      </button>
+      {radit ? (
+        <div className="sc-dl-posun">
+          <button type="button" className="ov-tl maly" aria-label={`Posunout doleva: ${s.nazev}`} disabled={prvni} onClick={() => onPosun?.(-1)}>
+            ◀
+          </button>
+          <button type="button" className="ov-tl maly" aria-label={`Posunout doprava: ${s.nazev}`} disabled={posledni} onClick={() => onPosun?.(1)}>
+            ▶
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="sc-dl-menu" aria-label={`Možnosti: ${s.nazev}`} onClick={onMenu}>
+          ⋯
+        </button>
+      )}
     </div>
   );
 }
@@ -70,6 +92,12 @@ export default function TabSceny({ c }: { c: Ctx }) {
   const vstup = useRef<HTMLInputElement>(null);
   const [formular, setFormular] = useState<null | 'video' | 'odkaz'>(null);
   const [pracuje, setPracuje] = useState(false);
+  const [pridatOtevreno, setPridatOtevreno] = useState(false);
+  const [radit, setRadit] = useState(false);
+  const [hledat, setHledat] = useState('');
+  const dotaz = bezDiakritiky(hledat.trim());
+  const viditelne = dotaz ? sceny.filter((s) => bezDiakritiky(s.nazev).includes(dotaz)) : sceny;
+  const mocScen = sceny.length > 8;
 
   const pridatZOdkazu = async (url: string, nazev: string) => {
     setPracuje(true);
@@ -164,68 +192,123 @@ export default function TabSceny({ c }: { c: Ctx }) {
 
   return (
     <>
-      <Presety c={c} />
-
-      <Cutsceny c={c} />
-
-      <Sekce nadpis="Scény">
+      <Sekce
+        klic="sceny-seznam"
+        nadpis="Scény"
+        tip="Obrázky pro televizi. Klepnutím scénu ukážeš na TV, podržením nebo tečkami ⋯ ji přejmenuješ, přesuneš či smažeš."
+        extra={sceny.length ? <span className="tx-stav">{sceny.length}</span> : undefined}
+      >
         <div className="sc-ovladani">
-          <button type="button" className="ov-tl" onClick={() => jdi(-1)} disabled={!sceny.length}>
+          <button type="button" className="ov-tl" onClick={() => jdi(-1)} disabled={!sceny.length} title="Předchozí scéna na TV">
             ◀ Předchozí
           </button>
-          <button type="button" className="ov-tl" onClick={() => jdi(1)} disabled={!sceny.length}>
+          <button type="button" className="ov-tl" onClick={() => jdi(1)} disabled={!sceny.length} title="Další scéna na TV">
             Další ▶
           </button>
           <button
             type="button"
             className={`ov-tl ${stav.scena === null ? 'aktivni' : ''}`}
             onClick={() => c.zmenit({ scena: null })}
+            title="TV zčerná, dokud nevybereš scénu"
           >
             Skrýt obraz
           </button>
         </div>
 
-        {sceny.length === 0 ? (
-          <p className="ov-prazdno">Zatím tu nejsou žádné scény. Nahraj první obrázky.</p>
-        ) : (
-          <div className="sc-mrizka">
-            {sceny.map((s) => (
-              <Dlazdice
-                key={s.id}
-                s={s}
-                aktivni={stav.scena === s.id}
-                onVyber={() => c.zmenit({ scena: s.id, rezim: 'scena' })}
-                onMenu={() => setMenu(s)}
-              />
-            ))}
+        {mocScen && (
+          <div className="sc-hledat">
+            <input
+              type="search"
+              value={hledat}
+              onChange={(e) => setHledat(e.target.value)}
+              placeholder={`Hledat mezi ${sceny.length} scénami…`}
+              aria-label="Hledat scénu podle názvu"
+              autoCapitalize="off"
+              autoCorrect="off"
+            />
+            {dotaz && (
+              <small aria-live="polite">
+                Zobrazeno {viditelne.length} z {sceny.length}
+              </small>
+            )}
           </div>
         )}
 
-        <input
-          ref={vstup}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(e) => nahrat(e.target.files)}
-        />
-        <button
-          type="button"
-          className="ov-tl zlate siroke"
-          disabled={!!nahrava}
-          onClick={() => vstup.current?.click()}
-        >
-          {nahrava ?? 'Nahrát obrázky'}
-        </button>
-        <div className="ov-dva sc-pridat">
-          <button type="button" className={`ov-tl ${formular === 'video' ? 'aktivni' : ''}`} onClick={() => setFormular(formular === 'video' ? null : 'video')}>
-            Animovaná scéna z YouTube
+        {sceny.length === 0 ? (
+          <div className="sc-prazdno">
+            <p className="ov-prazdno">Zatím žádné scény – nahraj obrázek nebo vyber z knihovny.</p>
+            <div className="ov-dva">
+              <button type="button" className="ov-tl zlate" disabled={!!nahrava} onClick={() => vstup.current?.click()}>
+                {nahrava ?? 'Nahrát obrázky'}
+              </button>
+              <a className="ov-tl" href={`/knihovna/${id}`}>
+                Vybrat z knihovny
+              </a>
+            </div>
+          </div>
+        ) : viditelne.length === 0 ? (
+          <p className="ov-prazdno">Žádná scéna neodpovídá „{hledat.trim()}“. Zkus kratší název.</p>
+        ) : (
+          <div className="sc-mrizka">
+            {viditelne.map((s) => {
+              const i = sceny.findIndex((x) => x.id === s.id);
+              return (
+                <Dlazdice
+                  key={s.id}
+                  s={s}
+                  aktivni={stav.scena === s.id}
+                  onVyber={() => c.zmenit({ scena: s.id, rezim: 'scena' })}
+                  onMenu={() => setMenu(s)}
+                  radit={radit && !dotaz}
+                  onPosun={(smer) => presunout(s, smer)}
+                  prvni={i === 0}
+                  posledni={i === sceny.length - 1}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        <input ref={vstup} type="file" accept="image/*" multiple hidden onChange={(e) => nahrat(e.target.files)} />
+        <div className="sc-nastroje">
+          <button
+            type="button"
+            className={`ov-tl zlate ${pridatOtevreno ? 'aktivni' : ''}`}
+            aria-expanded={pridatOtevreno}
+            onClick={() => setPridatOtevreno(!pridatOtevreno)}
+          >
+            {nahrava ?? '＋ Přidat scénu'}
           </button>
-          <button type="button" className={`ov-tl ${formular === 'odkaz' ? 'aktivni' : ''}`} onClick={() => setFormular(formular === 'odkaz' ? null : 'odkaz')}>
-            Z odkazu
-          </button>
+          {sceny.length > 1 && (
+            <button
+              type="button"
+              className={`ov-tl ${radit ? 'aktivni' : ''}`}
+              aria-pressed={radit}
+              onClick={() => setRadit(!radit)}
+              title="Šipkami u náhledů změníš pořadí scén"
+              disabled={!!dotaz}
+            >
+              ⇅ {radit ? 'Hotovo' : 'Řadit'}
+            </button>
+          )}
         </div>
-        {formular && (
+        {pridatOtevreno && (
+          <div className="sc-pridat-menu" role="group" aria-label="Způsoby přidání scény">
+            <button type="button" className="ov-tl" disabled={!!nahrava} onClick={() => vstup.current?.click()}>
+              🖼 Nahrát obrázky
+            </button>
+            <a className="ov-tl" href={`/knihovna/${id}`}>
+              📚 Z knihovny
+            </a>
+            <button type="button" className={`ov-tl ${formular === 'video' ? 'aktivni' : ''}`} onClick={() => setFormular(formular === 'video' ? null : 'video')}>
+              ▶ Animovaná z YouTube
+            </button>
+            <button type="button" className={`ov-tl ${formular === 'odkaz' ? 'aktivni' : ''}`} onClick={() => setFormular(formular === 'odkaz' ? null : 'odkaz')}>
+              🔗 Z odkazu na obrázek
+            </button>
+          </div>
+        )}
+        {pridatOtevreno && formular && (
           <UrlFormular
             key={formular}
             popisekTlacitka={formular === 'video' ? 'Přidat animovanou scénu' : 'Přidat obrázek jako scénu'}
@@ -236,23 +319,26 @@ export default function TabSceny({ c }: { c: Ctx }) {
             onZavrit={() => setFormular(null)}
           />
         )}
-        <a className="ov-tl siroke" href={`/knihovna/${id}`}>
-          Knihovna map a žetonů
-        </a>
       </Sekce>
 
-      <Sekce nadpis="Zobrazení">
+      <Presety c={c} />
+
+      <Cutsceny c={c} />
+
+      <Sekce klic="zobrazeni" nadpis="Zobrazení" tip="Jak se scény ukazují na televizi: celý obrázek, pomalý pohyb nebo automatické střídání.">
         <div className="ov-sloupce-prepinacu">
           <Prepinac
             zapnuto={stav.prizpusobeni === 'cely'}
             onZmena={(v) => c.zmenit({ prizpusobeni: v ? 'cely' : 'vyplnit' })}
             popisek={stav.prizpusobeni === 'cely' ? 'Celý obrázek' : 'Vyplnit obrazovku'}
+            tip="Celý obrázek ukáže celý snímek a po stranách mohou zůstat černé pruhy. Vyplnit obrazovku obraz přiblíží přes celou TV, ale okraje se mohou oříznout."
           />
-          <Prepinac zapnuto={stav.kenBurns} onZmena={(v) => c.zmenit({ kenBurns: v })} popisek="Pomalý pohyb" />
+          <Prepinac zapnuto={stav.kenBurns} onZmena={(v) => c.zmenit({ kenBurns: v })} popisek="Pomalý pohyb" tip="Ken Burns: obraz se na TV velmi pomalu přibližuje a posouvá, aby nepůsobil jako statická fotka." />
           <Prepinac
             zapnuto={stav.prezentace.zapnuto}
             onZmena={(v) => c.zmenit({ prezentace: { ...stav.prezentace, zapnuto: v } })}
             popisek="Prezentace"
+            tip="Scény se na TV samy střídají po zvoleném intervalu. Hodí se jako úvodní smyčka nebo při vyprávění cesty."
           />
           <label className="ov-pole-radek">
             <span>Interval prezentace</span>

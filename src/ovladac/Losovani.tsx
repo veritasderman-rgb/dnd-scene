@@ -98,7 +98,7 @@ export function LosovaniPanel({ c }: { c: Ctx }) {
 
 export function LosovaniKarta({ c }: { c: Ctx }) {
   return (
-    <Zbalitelna nadpis="Losování" napoveda="Kolo štěstí na TV: koho si drak vyhlédne?">
+    <Zbalitelna klic="losovani" nadpis="Losování" napoveda="Kolo štěstí na TV: koho si drak vyhlédne?">
       <LosovaniPanel c={c} />
     </Zbalitelna>
   );

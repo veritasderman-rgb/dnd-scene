@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import Tip from '../spolecne/Tip';
 import type { KategorieZetonu, MapaPrehled, Nepritel, SadaNepratel, Zeton } from '../types';
 import { crText } from '../bestiar';
 import { Ikona } from './Ikony';
@@ -8,6 +9,8 @@ import { pocetVSade, popisSady } from './Sady';
 
 interface Props {
   mapy: MapaPrehled[];
+  /** skupina pater (budova) podle id mapy – pro seskupení dlouhého seznamu */
+  skupinyMap?: Record<number, string>;
   mapaId: number | null;
   naTvId: number | null;
   zetony: Zeton[];
@@ -32,6 +35,7 @@ interface Props {
   onNahodneHp: (v: boolean) => void;
   onPolozitNepritele: (n: Nepritel) => void;
   odkazBestiar: string;
+  odkazGenerator: string;
   /* sady nepřátel (nepovinné – bez nich se sekce neukáže) */
   sady?: SadaNepratel[];
   onNovaSada?: () => void;
@@ -40,14 +44,32 @@ interface Props {
   onPolozitSadu?: (s: SadaNepratel) => void;
 }
 
+const bezDiakritiky = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 export default function LevyPanel(p: Props) {
   const souborMapy = useRef<HTMLInputElement>(null);
   const souborZetonu = useRef<HTMLInputElement>(null);
   const [kategorie, setKategorie] = useState<KategorieZetonu>('nepritel');
   const [hledat, setHledat] = useState('');
-  const q = hledat.trim().toLowerCase();
-  const zetony = q ? p.zetony.filter((z) => z.nazev.toLowerCase().includes(q)) : p.zetony;
-  const nepratele = q ? p.nepratele.filter((n) => n.nazev.toLowerCase().includes(q)) : p.nepratele;
+  const [hledatMapu, setHledatMapu] = useState('');
+  const [filtr, setFiltr] = useState<KategorieZetonu | 'vse'>('vse');
+  const q = bezDiakritiky(hledat.trim());
+  const zetonyFiltr = filtr === 'vse' ? p.zetony : p.zetony.filter((z) => z.kategorie === filtr);
+  const zetony = q ? zetonyFiltr.filter((z) => bezDiakritiky(z.nazev).includes(q)) : zetonyFiltr;
+  const nepratele = filtr !== 'vse' && filtr !== 'nepritel' ? [] : q ? p.nepratele.filter((n) => bezDiakritiky(n.nazev).includes(q)) : p.nepratele;
+  const mnohoZetonu = p.zetony.length + p.nepratele.length > 8;
+  const qm = bezDiakritiky(hledatMapu.trim());
+  const dlouhySeznam = p.mapy.length > 6;
+  const skupinyMapSeznam = useMemo(() => {
+    const filtrovane = qm ? p.mapy.filter((m) => bezDiakritiky(m.nazev).includes(qm) || bezDiakritiky(p.skupinyMap?.[m.id] ?? '').includes(qm)) : p.mapy;
+    const mapaSkupin = new Map<string, MapaPrehled[]>();
+    for (const m of filtrovane) {
+      const g = dlouhySeznam ? p.skupinyMap?.[m.id] ?? '' : '';
+      mapaSkupin.set(g, [...(mapaSkupin.get(g) ?? []), m]);
+    }
+    // skupiny pater (budovy) seřazené abecedně, samostatné mapy nakonec
+    return [...mapaSkupin.entries()].sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'cs')));
+  }, [p.mapy, p.skupinyMap, qm, dlouhySeznam]);
 
   return (
     <aside className="me-levy">
@@ -55,20 +77,23 @@ export default function LevyPanel(p: Props) {
         <div className="me-sekce-hlava">
           <h2>
             <Ikona jmeno="mapa" velikost={15} /> Mapy
+            <Tip nadpis="Mapy dobrodružství" strana="dole">
+              Každá mapa má vlastní mřížku, mlhu války a žetony. Klikem mapu otevřeš v editoru. Mapy se stejným názvem budovy (záložka Efekty, Patro) se spojí do pater a seskupí se zde.
+            </Tip>
           </h2>
           <span className="me-pocet">{p.mapy.length}</span>
         </div>
         <div className="me-pridat-radek">
-          <button type="button" className="me-tl male zlate" onClick={() => souborMapy.current?.click()} title="Nahrát obrázek mapy z počítače">
+          <button type="button" className="me-tl male zlate" onClick={() => souborMapy.current?.click()} title="Nahrát obrázek mapy z počítače" aria-label="Nahrát mapu z počítače">
             <Ikona jmeno="nahrat" velikost={15} /> Nahrát
           </button>
-          <button type="button" className="me-tl male" onClick={p.onMapaYoutube} title="Animovaná mapa z YouTube">
+          <button type="button" className="me-tl male" onClick={p.onMapaYoutube} title="Animovaná mapa z YouTube (smyčka videa jako podklad)" aria-label="Přidat animovanou mapu z YouTube">
             <Ikona jmeno="youtube" velikost={15} />
           </button>
-          <button type="button" className="me-tl male" onClick={p.onMapaOdkaz} title="Mapa z odkazu na obrázek">
+          <button type="button" className="me-tl male" onClick={p.onMapaOdkaz} title="Mapa z odkazu na obrázek" aria-label="Přidat mapu z odkazu">
             <Ikona jmeno="odkaz" velikost={15} />
           </button>
-          <button type="button" className="me-tl male" onClick={p.onMapaKnihovna} title="Mapa z knihovny">
+          <button type="button" className="me-tl male" onClick={p.onMapaKnihovna} title="Mapa z knihovny (volně dostupné bojové mapy)" aria-label="Přidat mapu z knihovny">
             <Ikona jmeno="kniha" velikost={15} /> Knihovna
           </button>
           <input
@@ -84,15 +109,27 @@ export default function LevyPanel(p: Props) {
           />
         </div>
         {p.nahravam && <div className="me-nahravam">{p.nahravam}</div>}
+        {dlouhySeznam && (
+          <label className="me-kn-hledat male">
+            <Ikona jmeno="hledat" velikost={14} />
+            <input value={hledatMapu} onChange={(e) => setHledatMapu(e.target.value)} placeholder="Hledat mapu…" aria-label="Hledat mapu" />
+          </label>
+        )}
         <div className="me-seznam-map">
-          {!p.mapy.length && <p className="me-prazdno">Zatím žádná mapa. Nahraj obrázek nebo si vyber z knihovny.</p>}
-          {p.mapy.map((m) => (
+          {dlouhySeznam && qm && !skupinyMapSeznam.length && <p className="me-prazdno">Žádná mapa neodpovídá hledání.</p>}
+          {!p.mapy.length && <p className="me-prazdno">Zatím žádná mapa. Nahraj obrázek, vyber z knihovny, nebo si ji vygeneruj v <a href={p.odkazGenerator}>generátoru</a>.</p>}
+          {skupinyMapSeznam.map(([skupina, mapyVSkupine]) => (
+            <div key={skupina || '_'} className="me-skupina-map">
+              {dlouhySeznam && skupina && <h3 className="me-skupina-map-nazev"><Ikona jmeno="patra" velikost={12} /> {skupina}</h3>}
+              {mapyVSkupine.map((m) => (
             <div
               key={m.id}
               className={`me-mapa-polozka ${m.id === p.mapaId ? 'aktivni' : ''}`}
               onClick={() => p.onVybratMapu(m.id)}
               role="button"
               tabIndex={0}
+              aria-label={`Otevřít mapu ${m.nazev}`}
+              aria-current={m.id === p.mapaId ? 'true' : undefined}
               onKeyDown={(e) => e.key === 'Enter' && p.onVybratMapu(m.id)}
             >
               <div className="me-mapa-nahled">
@@ -106,16 +143,18 @@ export default function LevyPanel(p: Props) {
                 </small>
               </div>
               <div className="me-mapa-akce" onClick={(e) => e.stopPropagation()}>
-                <button type="button" title="Přejmenovat" onClick={() => p.onPrejmenovatMapu(m)}>
+                <button type="button" title="Přejmenovat mapu" aria-label="Přejmenovat mapu" onClick={() => p.onPrejmenovatMapu(m)}>
                   <Ikona jmeno="tuzka" velikost={14} />
                 </button>
-                <button type="button" title="Duplikovat" onClick={() => p.onDuplikovatMapu(m)}>
+                <button type="button" title="Duplikovat mapu" aria-label="Duplikovat mapu" onClick={() => p.onDuplikovatMapu(m)}>
                   <Ikona jmeno="kopie" velikost={14} />
                 </button>
-                <button type="button" title="Smazat" className="nebezpecne" onClick={() => p.onSmazatMapu(m)}>
+                <button type="button" title="Smazat mapu" aria-label="Smazat mapu" className="nebezpecne" onClick={() => p.onSmazatMapu(m)}>
                   <Ikona jmeno="kos" velikost={14} />
                 </button>
               </div>
+            </div>
+              ))}
             </div>
           ))}
         </div>
@@ -125,6 +164,9 @@ export default function LevyPanel(p: Props) {
         <div className="me-sekce-hlava">
           <h2>
             <Ikona jmeno="zeton" velikost={15} /> Žetony
+            <Tip nadpis="Paleta žetonů">
+              Žeton přetáhni na mapu, nebo na něj klikni a objeví se uprostřed. Kategorie (hráči, nepřátelé, NPC, objekty) určuje barvu rámečku. Nepřátele z bestiáře a jejich sady najdeš v paletě níže.
+            </Tip>
           </h2>
           <span className="me-pocet">{p.zetony.length}</span>
         </div>
@@ -132,13 +174,13 @@ export default function LevyPanel(p: Props) {
           <button type="button" className="me-tl male zlate" onClick={() => souborZetonu.current?.click()} title={`Nahrát obrázek žetonu (kategorie: ${NAZVY_KATEGORII_JEDN[kategorie]})`}>
             <Ikona jmeno="nahrat" velikost={15} /> Nahrát
           </button>
-          <button type="button" className="me-tl male" onClick={() => p.onZetonOdkaz(kategorie)} title="Žeton z odkazu na obrázek">
+          <button type="button" className="me-tl male" onClick={() => p.onZetonOdkaz(kategorie)} title="Žeton z odkazu na obrázek" aria-label="Přidat žeton z odkazu">
             <Ikona jmeno="odkaz" velikost={15} />
           </button>
-          <button type="button" className="me-tl male" onClick={p.onZetonKnihovna} title="Žetony z knihovny">
+          <button type="button" className="me-tl male" onClick={p.onZetonKnihovna} title="Žetony z knihovny" aria-label="Přidat žetony z knihovny">
             <Ikona jmeno="kniha" velikost={15} />
           </button>
-          <button type="button" className="me-tl male" onClick={p.onRychlyZeton} title="Rychlý žeton bez obrázku (jméno + barva)">
+          <button type="button" className="me-tl male" onClick={p.onRychlyZeton} title="Rychlý žeton bez obrázku (jméno + barva)" aria-label="Vytvořit rychlý žeton">
             <Ikona jmeno="plus" velikost={15} /> Rychlý
           </button>
           <input
@@ -153,7 +195,8 @@ export default function LevyPanel(p: Props) {
             }}
           />
         </div>
-        <div className="me-kategorie-volba" title="Kategorie pro nově nahrané žetony">
+        <small className="me-mini-popisek">Nahrávat jako:</small>
+        <div className="me-kategorie-volba" role="group" aria-label="Kategorie pro nově nahrané žetony" title="Kategorie pro nově nahrané žetony">
           {KATEGORIE.map((k) => (
             <button key={k} type="button" className={kategorie === k ? 'aktivni' : ''} onClick={() => setKategorie(k)}>
               <i style={{ background: BARVY_KATEGORII[k] }} />
@@ -161,17 +204,34 @@ export default function LevyPanel(p: Props) {
             </button>
           ))}
         </div>
-        {p.zetony.length + p.nepratele.length > 8 && (
-          <label className="me-kn-hledat male">
-            <Ikona jmeno="hledat" velikost={14} />
-            <input value={hledat} onChange={(e) => setHledat(e.target.value)} placeholder="Hledat žeton…" />
-          </label>
+        {mnohoZetonu && (
+          <>
+            <label className="me-kn-hledat male">
+              <Ikona jmeno="hledat" velikost={14} />
+              <input value={hledat} onChange={(e) => setHledat(e.target.value)} placeholder="Hledat žeton…" aria-label="Hledat žeton" />
+            </label>
+            <small className="me-mini-popisek">Zobrazit v paletě:</small>
+            <div className="me-filtr-kategorii" role="group" aria-label="Filtr podle kategorie">
+              <button type="button" className={filtr === 'vse' ? 'aktivni' : ''} onClick={() => setFiltr('vse')} title="Ukázat všechny žetony">
+                Vše
+              </button>
+              {KATEGORIE.map((k) => (
+                <button key={k} type="button" className={filtr === k ? 'aktivni' : ''} onClick={() => setFiltr(filtr === k ? 'vse' : k)} title={`Jen kategorie: ${NAZVY_KATEGORII[k]}`}>
+                  <i style={{ background: BARVY_KATEGORII[k] }} />
+                  {NAZVY_KATEGORII[k]}
+                </button>
+              ))}
+            </div>
+          </>
         )}
         <div className="me-paleta">
           <div className="me-paleta-skupina me-nepratele-skupina">
             <h3>
               <i style={{ background: BARVY_KATEGORII.nepritel }} />
               Nepřátelé dobrodružství
+              <Tip nadpis="Nepřátelé dobrodružství">
+                Nepřátelé, které jsi přidal v bestiáři (SRD, varianty, vlastní). Přetažením na mapu vznikne žeton se jejich životy a obranou. „Náhodné HP“ hodí životy podle vzorce.
+              </Tip>
               <a className="me-odkaz-bestiar" href={p.odkazBestiar} title="Otevřít bestiář – přidat nepřátele ze SRD nebo vlastní">
                 <Ikona jmeno="bestiar" velikost={13} /> Bestiář
               </a>
@@ -183,7 +243,7 @@ export default function LevyPanel(p: Props) {
             )}
             {!p.nepratele.length ? (
               <p className="me-prazdno">
-                Zatím žádní. V <a href={p.odkazBestiar}>bestiáři</a> přidej nestvůry ze SRD, jejich slabší či silnější varianty, nebo vlastní nepřátele.
+                Zatím žádní. V <a href={p.odkazBestiar}>bestiáři</a> přidej nestvůry ze SRD, jejich slabší či silnější varianty, nebo vlastní nepřátele. Objeví se tady a přetáhneš je na mapu.
               </p>
             ) : (
               <div className="me-paleta-mrizka">
@@ -216,6 +276,7 @@ export default function LevyPanel(p: Props) {
               <h3>
                 <Ikona jmeno="skupina" velikost={13} />
                 Sady nepřátel
+                <Tip nadpis="Sady nepřátel">Předpřipravená skupina (např. 4 goblini a šéf). Jedním přetažením na mapu se celá rozestaví kolem místa puštění.</Tip>
                 <button type="button" className="me-odkaz-bestiar" onClick={p.onNovaSada} disabled={!p.nepratele.length} title={p.nepratele.length ? 'Poskládat novou sadu z nepřátel dobrodružství' : 'Nejdřív přidej nepřátele v bestiáři'}>
                   <Ikona jmeno="plus" velikost={12} /> Nová
                 </button>

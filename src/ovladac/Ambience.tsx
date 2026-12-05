@@ -23,7 +23,7 @@ export default function Ambience({ c }: { c: Ctx }) {
   const upravit = (i: number, z: Partial<VrstvaAmbience>) => zapis(vrstvy.map((v, k) => (k === i ? { ...v, ...z } : v)));
 
   return (
-    <Sekce nadpis="Ambience" extra={<span className="tx-stav">{vrstvy.length} / {MAX_AMBIENCE}</span>}>
+    <Sekce klic="ambience" tip="Až tři vrstvy zvuků prostředí (déšť, oheň, hluk taverny) hrají současně s hudbou, každá má vlastní hlasitost." nadpis="Ambience" extra={<span className="tx-stav">{vrstvy.length} / {MAX_AMBIENCE}</span>}>
       {vrstvy.length === 0 ? (
         <p className="ov-prazdno">Namíchej si až 3 vrstvy zvuků prostředí: déšť, oheň, hluk taverny…</p>
       ) : (

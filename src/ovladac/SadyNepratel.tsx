@@ -103,7 +103,7 @@ export function SadyNepratelKarta({ c }: { c: Ctx }) {
   };
 
   return (
-    <Zbalitelna nadpis="Sady nepřátel" napoveda="Celá skupina nepřátel do boje jedním ťuknutím." extra={sady.length ? <span className="tx-stav">{sady.length}</span> : undefined}>
+    <Zbalitelna klic="sady" nadpis="Sady nepřátel" napoveda="Celá skupina nepřátel do boje jedním ťuknutím." extra={sady.length ? <span className="tx-stav">{sady.length}</span> : undefined}>
       {sady.length === 0 && !forma && <p className="ov-prazdno">Zatím žádné sady. Vytvoř ji z nepřátel dobrodružství, např. „3 goblini a šaman“.</p>}
       <ul className="sn-seznam">
         {sady.map((s) =>

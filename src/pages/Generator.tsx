@@ -11,6 +11,8 @@ import type { StylId, VelikostDungeonu } from '../generator/styly';
 import { ANGLICKY_OBTIZNOSTI, MIXY, NAZVY_OBTIZNOSTI, ROZPOCET_XP, naplanovatStretnuti, popisStretnuti, sestavitKandidaty } from '../generator/stretnuti';
 import type { MixObtiznosti, ParametryStretnuti } from '../generator/stretnuti';
 import { stahnoutPng, vytvoritMapu } from '../generator/vytvoreni';
+import HorniLista from '../spolecne/HorniLista';
+import Tip from '../spolecne/Tip';
 import Nahled from '../generator/Nahled';
 import type { VrstvyNahledu } from '../generator/Nahled';
 
@@ -233,28 +235,21 @@ export default function Generator({ id }: { id: string }) {
 
   return (
     <div className="gd">
-      <header className="gd-lista">
-        <div className="gd-titul">
-          <span className="gd-runa" aria-hidden>
-            ⬢
+      <HorniLista
+        id={id}
+        nazev={stul.nazev}
+        aktivni="generator"
+        vpravo={
+          <span className="gd-vpravo">
+            <button type="button" className="gd-tl" onClick={znovu} title="Vygenerovat nový dungeon s novým semínkem" aria-label="Nový náhodný dungeon">
+              ↻ Nový dungeon
+            </button>
+            <Tip nadpis="Generátor dungeonu">
+              Vyber styl a rozměr, doladíš chodby a výbavu a vpravo vidíš hotový náhled. Stejné semínko dá vždy stejný dungeon. Tlačítkem „Vytvořit mapu v dobrodružství“ se mapa uloží i se zdmi, dveřmi a žetony.
+            </Tip>
           </span>
-          <div>
-            <h1>Generátor dungeonu</h1>
-            <p>{stul.nazev}</p>
-          </div>
-        </div>
-        <nav className="gd-odkazy">
-          <a className="gd-tl" href={`/ovladac/${id}`}>
-            Ovladač
-          </a>
-          <a className="gd-tl" href={`/mapa/${id}`}>
-            Mapy
-          </a>
-          <a className="gd-tl" href={`/bestiar/${id}`}>
-            Bestiář
-          </a>
-        </nav>
-      </header>
+        }
+      />
 
       <div className="gd-telo">
         {/* ------------------------------------------------------------ parametry */}
@@ -305,9 +300,12 @@ export default function Generator({ id }: { id: string }) {
 
           <section className="gd-sekce">
             <h2>Chodby a výbava</h2>
-            <Posuvnik nazev="Smyčky chodeb" hodnota={d.hustota} onZmena={(v) => zmenit({ hustota: v })} text={d.hustota < 0.15 ? 'jen kostra' : d.hustota < 0.5 ? 'pár smyček' : 'bludiště'} />
+            <Posuvnik nazev="Smyčky chodeb" hodnota={d.hustota} onZmena={(v) => zmenit({ hustota: v })} text={d.hustota < 0.15 ? 'jen kostra' : d.hustota < 0.5 ? 'pár smyček' : 'bludiště'} tip="Kolik dalších propojek přibude navíc k základní kostře chodeb. Nízká hodnota = lineární dungeon se slepými rameny, vysoká = okruhy a obchozí cesty, kde se družina může ztratit nebo nepřítele obejít." />
             <div className="gd-pole">
-              <span>Šířka chodeb</span>
+              <span>
+                Šířka chodeb
+                <Tip nadpis="Šířka chodeb">Kolik políček jsou chodby široké. Jedno políčko je úzký tunel (bojuje se v řadě), širší chodby dovolí manévrovat. Jeskyně mají vlastní nepravidelný tvar.</Tip>
+              </span>
               <div className="gd-segment male">
                 {([0, 1, 2, 3] as const).map((w) => (
                   <button key={w} type="button" className={d.sirkaChodby === w ? 'aktivni' : ''} onClick={() => zmenit({ sirkaChodby: w })} disabled={d.styl === 'jeskyne' && w > 0}>
@@ -316,9 +314,9 @@ export default function Generator({ id }: { id: string }) {
                 ))}
               </div>
             </div>
-            <Posuvnik nazev="Dveře v průchodech" hodnota={d.dvere} onZmena={(v) => zmenit({ dvere: v })} text={`${Math.round(d.dvere * 100)} %`} vypnuto={d.styl === 'jeskyne'} />
+            <Posuvnik nazev="Dveře v průchodech" hodnota={d.dvere} onZmena={(v) => zmenit({ dvere: v })} text={`${Math.round(d.dvere * 100)} %`} vypnuto={d.styl === 'jeskyne'} tip="V kolika průchodech mezi chodbou a místností budou dveře. Dveře blokují výhled při dynamické mlze, takže hráči nevidí do místnosti, dokud je neotevřou." />
             <div className="gd-mrizka2">
-              <Pocitadlo nazev="Tajné dveře" hodnota={d.tajneDvere} min={0} max={4} onZmena={(v) => zmenit({ tajneDvere: v })} vypnuto={d.styl === 'jeskyne'} />
+              <Pocitadlo nazev="Tajné dveře" hodnota={d.tajneDvere} min={0} max={4} onZmena={(v) => zmenit({ tajneDvere: v })} vypnuto={d.styl === 'jeskyne'} tip="Skryté průchody do místností. Na mapě pro hráče vypadají jako zeď, vidíš je jen ty (fialově v náhledu). Hráči je najdou prohledáváním." />
               <Pocitadlo nazev="Pasti" hodnota={d.pasti} min={0} max={10} onZmena={(v) => zmenit({ pasti: v })} />
               <Pocitadlo nazev="Truhly" hodnota={d.poklady} min={0} max={8} onZmena={(v) => zmenit({ poklady: v })} />
               <label className="gd-zaskrt">
@@ -330,7 +328,12 @@ export default function Generator({ id }: { id: string }) {
 
           <section className="gd-sekce">
             <h2 className="gd-h2-prepinac">
-              Nepřátelé
+              <span>
+                Nepřátelé
+                <Tip nadpis="XP rozpočet a obtížnost">
+                  Každá obsazená místnost dostane XP rozpočet podle počtu a úrovně postav (tabulka DMG 2024). Obtížnost dungeonu určuje, kolik místností bude lehkých, středních a vysokých. Nepřátelé se vyberou ze zdrojů níže a na mapě budou skrytí.
+                </Tip>
+              </span>
               <label className="gd-prepinac">
                 <input type="checkbox" checked={s.zapnuto} onChange={(e) => zmenitS({ zapnuto: e.target.checked })} />
                 <i />
@@ -552,21 +555,32 @@ export default function Generator({ id }: { id: string }) {
 
 /* ================================================================== drobné ovládací prvky */
 
-function Posuvnik({ nazev, hodnota, onZmena, text, min = 0, vypnuto }: { nazev: string; hodnota: number; onZmena: (v: number) => void; text: string; min?: number; vypnuto?: boolean }) {
+function Posuvnik({ nazev, hodnota, onZmena, text, min = 0, vypnuto, tip }: { nazev: string; hodnota: number; onZmena: (v: number) => void; text: string; min?: number; vypnuto?: boolean; tip?: string }) {
   return (
     <label className={`gd-pole${vypnuto ? ' vypnuto' : ''}`}>
       <span>
-        {nazev} <b>{text}</b>
+        {tip ? (
+          <>
+            {nazev}
+            <Tip nadpis={nazev}>{tip}</Tip>
+          </>
+        ) : (
+          nazev
+        )}{' '}
+        <b>{text}</b>
       </span>
       <input type="range" min={min} max={1} step={0.05} value={hodnota} disabled={vypnuto} onChange={(e) => onZmena(Number(e.target.value))} />
     </label>
   );
 }
 
-function Pocitadlo({ nazev, hodnota, min, max, onZmena, vypnuto }: { nazev: string; hodnota: number; min: number; max: number; onZmena: (v: number) => void; vypnuto?: boolean }) {
+function Pocitadlo({ nazev, hodnota, min, max, onZmena, vypnuto, tip }: { nazev: string; hodnota: number; min: number; max: number; onZmena: (v: number) => void; vypnuto?: boolean; tip?: string }) {
   return (
     <div className={`gd-pocitadlo${vypnuto ? ' vypnuto' : ''}`}>
-      <span>{nazev}</span>
+      <span>
+        {nazev}
+        {tip && <Tip nadpis={nazev}>{tip}</Tip>}
+      </span>
       <div>
         <button type="button" onClick={() => onZmena(Math.max(min, hodnota - 1))} disabled={vypnuto || hodnota <= min} aria-label={`${nazev} méně`}>
           −

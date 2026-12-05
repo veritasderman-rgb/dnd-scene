@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { api } from '../api';
 import type { Atmosfera, Nadech, Udalost } from '../types';
 import { haptika, Posuvnik, Sekce, Segment } from './Komponenty';
+import Tip from '../spolecne/Tip';
 import type { Ctx } from './Komponenty';
 import CasPocasi from './CasPocasi';
 import KnihovnaVyber, { usePrehravac, ZVUKY_RYCHLE } from './KnihovnaVyber';
@@ -104,7 +105,7 @@ export default function TabEfekty({ c }: { c: Ctx }) {
 
   return (
     <>
-      <Sekce nadpis="Okamžité efekty">
+      <Sekce klic="okamzite" tip="Jedním klepnutím spustíš krátký efekt přes obraz na TV, třeba blesk při bouřce nebo otřes při výbuchu." nadpis="Okamžité efekty">
         <div className="ef-mrizka">
           {EFEKTY.map((e) => (
             <button
@@ -121,7 +122,7 @@ export default function TabEfekty({ c }: { c: Ctx }) {
         </div>
       </Sekce>
 
-      <Sekce nadpis="Atmosféra">
+      <Sekce klic="atmosfera" tip="Neustálý efekt počasí nebo prostředí přes celý obraz (sníh, déšť, mlha, jiskry…). Vypneš ho volbou Nic." nadpis="Atmosféra">
         <Segment
           mrizka
           hodnoty={ATMOSFERY}
@@ -130,6 +131,7 @@ export default function TabEfekty({ c }: { c: Ctx }) {
         />
         <Posuvnik
           popisek="Intenzita"
+          tip="Síla atmosféry na TV: nízká znamená jemné vločky nebo drobný déšť, vysoká vánici nebo průtrž."
           hodnota={stav.intenzita}
           min={0.3}
           max={1.5}
@@ -139,9 +141,10 @@ export default function TabEfekty({ c }: { c: Ctx }) {
         />
       </Sekce>
 
-      <Sekce nadpis="Tma a nádech">
+      <Sekce klic="tma" tip="Ztmavení obrazu a barevný filtr přes celou televizi. Hodí se pro noc, jeskyni nebo zlou předzvěst." nadpis="Tma a nádech">
         <Posuvnik
           popisek="Tma"
+          tip="Ztmaví obraz na TV. 0 % je beze změny, 100 % je skoro černo. Při zapnutém automatickém světle v Čase a počasí se tma řídí hodinou."
           hodnota={stav.tma}
           min={0}
           max={0.9}
@@ -165,11 +168,14 @@ export default function TabEfekty({ c }: { c: Ctx }) {
             </button>
           ))}
         </div>
-        <div className="ov-podnadpis">Nádech</div>
+        <div className="ov-podnadpis ov-tipbox">
+          Nádech
+          <Tip nadpis="Nádech">Barevný filtr přes obraz: krev je červený, mráz modrý, jed zelený, zlato teplý a noc tmavě modrý.</Tip>
+        </div>
         <Segment mrizka hodnoty={NADECHY} vybrano={stav.nadech} onVyber={(k) => c.zmenit({ nadech: k })} />
       </Sekce>
 
-      <Sekce nadpis="Zvuky">
+      <Sekce klic="zvuky" tip="Zvukové efekty pro TV: vestavěné syntetické zvuky nebo vlastní nahrané soubory a zvuky z knihovny (do 4 MB)." nadpis="Zvuky">
         <div className="zv-mrizka">
           {SYNTH.map((z) => (
             <button

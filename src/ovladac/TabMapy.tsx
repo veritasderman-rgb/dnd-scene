@@ -126,7 +126,7 @@ export default function TabMapy({ c }: { c: Ctx }) {
   };
 
   return (
-    <Sekce nadpis="Mapy">
+    <Sekce klic="mapy-seznam" nadpis="Mapy" tip="Klepnutím na mapu ji pustíš na TV. Žetony, mřížku a mlhu války upravuješ v mapovém editoru na počítači.">
       <p className="ov-napoveda">Žetony, mřížku a mlhu upravuj v mapovém editoru na počítači.</p>
       <div className="ov-dva">
         <button type="button" className={`ov-tl ${!naMape ? 'aktivni' : ''}`} onClick={() => c.zmenit({ rezim: 'scena' })}>
@@ -177,8 +177,8 @@ export default function TabMapy({ c }: { c: Ctx }) {
       </a>
 
       <div className="ov-podnadpis">Na TV a nástroje</div>
-      <Prepinac zapnuto={stav.kameraSleduje} onZmena={(v) => c.zmenit({ kameraSleduje: v })} popisek="Kamera sleduje tah" />
-      <Prepinac zapnuto={stav.nastenka.viditelna} onZmena={(v) => c.zmenit({ nastenka: { viditelna: v } })} popisek="Nástěnka na TV" />
+      <Prepinac zapnuto={stav.kameraSleduje} onZmena={(v) => c.zmenit({ kameraSleduje: v })} popisek="Kamera sleduje tah" tip="Když se změní kolo nebo tah, kamera na TV sama najede na žeton postavy, která je na řadě." />
+      <Prepinac zapnuto={stav.nastenka.viditelna} onZmena={(v) => c.zmenit({ nastenka: { viditelna: v } })} popisek="Nástěnka na TV" tip="Ukáže na TV nástěnku zjištění: stopy, postavy a nitě mezi nimi." />
       <div className="ov-dva" style={{ marginTop: 12 }}>
         <a className="ov-tl" href={`/nastenka/${id}`}>
           🧵 Nástěnka zjištění

@@ -254,3 +254,11 @@
 .gd-pole { min-width: 0; }
 .gd-semeno .gd-pole input { width: 100%; min-width: 0; }
 .gd-semeno .gd-tl { flex-shrink: 0; }
+
+/* ---- sjednocená horní lišta ---------------------------------------------------------- */
+.gd-vpravo { display: inline-flex; align-items: center; }
+.gd .horni-lista .gd-tl { padding: 6px 12px; font-size: 13px; }
+.gd-sekce .tip, .gd-pole .tip, .gd-pocitadlo .tip { margin-left: 5px; }
+.gd-sekce .tip-bublina { left: 0; transform: none; }
+.gd :focus-visible { outline: 2px solid var(--zlato); outline-offset: 2px; }
+.gd .horni-lista .tip-bublina { left: auto; right: -4px; transform: none; }

@@ -133,7 +133,7 @@ export default function Presety({ c }: { c: Ctx }) {
   };
 
   return (
-    <Sekce nadpis="Připravené scény">
+    <Sekce klic="presety" nadpis="Připravené scény" tip="Uloží najednou obraz nebo mapu, hudbu, ambienci, atmosféru, světlo a text. Jedním ťuknutím pak celou náladu zase obnovíš.">
       {presety.length === 0 ? (
         <p className="ov-prazdno">Zatím žádné. Nastav obraz, hudbu a atmosféru a ulož je jako scénu jedním ťuknutím.</p>
       ) : (

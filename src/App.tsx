@@ -1,23 +1,34 @@
+import { lazy, Suspense } from 'react';
 import Domu from './pages/Domu';
-import Tv from './pages/Tv';
-import Ovladac from './pages/Ovladac';
-import MapovyEditor from './pages/MapovyEditor';
-import Knihovna from './pages/Knihovna';
-import Bestiar from './pages/Bestiar';
-import Hrac from './pages/Hrac';
-import Generator from './pages/Generator';
-import Nastenka from './pages/Nastenka';
 
-/** Jednoduchý router podle cesty: /, /tv/:id, /ovladac/:id, /mapa/:id[/:mapaId], /knihovna/:id, /bestiar/:id, /hrac/:id?k=…, /generator/:id, /nastenka/:id */
+// Stránky se načítají až když jsou potřeba – TV, hráč i ovladač tak startují rychleji.
+const Tv = lazy(() => import('./pages/Tv'));
+const Ovladac = lazy(() => import('./pages/Ovladac'));
+const MapovyEditor = lazy(() => import('./pages/MapovyEditor'));
+const Knihovna = lazy(() => import('./pages/Knihovna'));
+const Bestiar = lazy(() => import('./pages/Bestiar'));
+const Hrac = lazy(() => import('./pages/Hrac'));
+const Generator = lazy(() => import('./pages/Generator'));
+const Nastenka = lazy(() => import('./pages/Nastenka'));
+const Navod = lazy(() => import('./pages/Navod'));
+
+function Nacitani() {
+  return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--zlato)', fontSize: 28 }}>✦</div>;
+}
+
+/** Jednoduchý router podle cesty: /, /navod, /tv/:id, /ovladac/:id, /mapa/:id[/:mapaId], /knihovna/:id, /bestiar/:id, /hrac/:id?k=…, /generator/:id, /nastenka/:id */
 export default function App() {
   const casti = location.pathname.split('/').filter(Boolean);
-  if (casti[0] === 'tv' && casti[1]) return <Tv id={casti[1]} />;
-  if (casti[0] === 'ovladac' && casti[1]) return <Ovladac id={casti[1]} />;
-  if (casti[0] === 'mapa' && casti[1]) return <MapovyEditor id={casti[1]} mapaId={casti[2] ? Number(casti[2]) : null} />;
-  if (casti[0] === 'knihovna' && casti[1]) return <Knihovna id={casti[1]} />;
-  if (casti[0] === 'bestiar' && casti[1]) return <Bestiar id={casti[1]} />;
-  if (casti[0] === 'hrac' && casti[1]) return <Hrac id={casti[1]} />;
-  if (casti[0] === 'generator' && casti[1]) return <Generator id={casti[1]} />;
-  if (casti[0] === 'nastenka' && casti[1]) return <Nastenka id={casti[1]} />;
-  return <Domu />;
+  let stranka: React.ReactNode = null;
+  if (casti[0] === 'tv' && casti[1]) stranka = <Tv id={casti[1]} />;
+  else if (casti[0] === 'ovladac' && casti[1]) stranka = <Ovladac id={casti[1]} />;
+  else if (casti[0] === 'mapa' && casti[1]) stranka = <MapovyEditor id={casti[1]} mapaId={casti[2] ? Number(casti[2]) : null} />;
+  else if (casti[0] === 'knihovna' && casti[1]) stranka = <Knihovna id={casti[1]} />;
+  else if (casti[0] === 'bestiar' && casti[1]) stranka = <Bestiar id={casti[1]} />;
+  else if (casti[0] === 'hrac' && casti[1]) stranka = <Hrac id={casti[1]} />;
+  else if (casti[0] === 'generator' && casti[1]) stranka = <Generator id={casti[1]} />;
+  else if (casti[0] === 'nastenka' && casti[1]) stranka = <Nastenka id={casti[1]} />;
+  else if (casti[0] === 'navod') stranka = <Navod />;
+  if (!stranka) return <Domu />;
+  return <Suspense fallback={<Nacitani />}>{stranka}</Suspense>;
 }

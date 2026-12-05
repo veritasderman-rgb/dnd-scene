@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Tip from '../spolecne/Tip';
 
 /* ------------------------------------------------------------------ drobné ovládací prvky */
 
@@ -55,7 +56,7 @@ export function Posuvnik({ hodnota, min, max, krok, onZmena }: { hodnota: number
 }
 
 export function Prepinac({ zapnuto, onZmena, popisek, napoveda }: { zapnuto: boolean; onZmena: (v: boolean) => void; popisek: string; napoveda?: string }) {
-  return (
+  const tl = (
     <button type="button" role="switch" aria-checked={zapnuto} className={`me-prepinac ${zapnuto ? 'zap' : ''}`} onClick={() => onZmena(!zapnuto)} title={napoveda}>
       <span>{popisek}</span>
       <i>
@@ -63,5 +64,13 @@ export function Prepinac({ zapnuto, onZmena, popisek, napoveda }: { zapnuto: boo
       </i>
     </button>
   );
+  if (!napoveda) return tl;
+  return (
+    <div className="me-prepinac-obal">
+      {tl}
+      <Tip nadpis={popisek} strana="dole">
+        {napoveda}
+      </Tip>
+    </div>
+  );
 }
-

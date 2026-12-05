@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Tip from '../spolecne/Tip';
 import { CisloVstup, Posuvnik, Prepinac } from './Ovladani';
 import { STAVY_ZETONU } from '../types';
 import type { Dynamika, KategorieZetonu, Mapa, Mrizka, Nepritel, Odpocet, PolozkaStatbloku, Stena, Token, Ucastnik, Zeton } from '../types';
@@ -221,7 +222,12 @@ function PanelZetonu(p: Props) {
       </div>
 
       <div className="me-pole">
-        <span>Patří hráči</span>
+        <span>
+          Patří hráči
+          <Tip nadpis="Hráč přiřazený k žetonu">
+            Hráč, který se přihlásil na svém telefonu, může hýbat jen svým žetonem a vidí jeho výhled. Jeden hráč může mít víc žetonů (družiníci, zvířecí společník).
+          </Tip>
+        </span>
         <select
           className="me-vstup"
           value={t.hrac ?? ''}
@@ -321,7 +327,7 @@ function PanelZetonu(p: Props) {
             <Ikona jmeno="lebka" velikost={16} /> Označit jako mrtvý
           </button>
         )}
-        <Prepinac zapnuto={t.hpVerejne} onZmena={(v) => u({ hpVerejne: v })} popisek="HP vidí hráči" napoveda="Zobrazit lištu životů i na televizi" />
+        <Prepinac zapnuto={t.hpVerejne} onZmena={(v) => u({ hpVerejne: v })} popisek="HP vidí hráči" napoveda="Lišta životů se ukáže i na televizi a hráčům. U nepřátel to většinou nechceš: hráči by znali jejich zdraví přesně." />
         <label className="me-pole radek">
           <span>
             <Ikona jmeno="stit" velikost={14} /> Obranné číslo
@@ -468,7 +474,12 @@ function SvetloVolba({ tokeny, onUpravit }: { tokeny: Token[]; onUpravit: Props[
   const temnoStejne = tokeny.every((x) => (x.videniVeTme ?? 0) === (t.videniVeTme ?? 0));
   return (
     <div className="me-svetlo">
-      <h4 className="me-podnadpis">Světlo a vidění</h4>
+      <h4 className="me-podnadpis">
+        Světlo a vidění
+        <Tip nadpis="Světlo a vidění">
+          Světlo žetonu (pochodeň, lucerna…) osvětlí okolí a při dynamické mlze hráčům odkryje výhled. Vidění ve tmě určuje, jak daleko postava vidí i bez světla (ve stopách).
+        </Tip>
+      </h4>
       <div className="me-segment male svetla">
         {SVETLA.map((x, i) => (
           <button key={x.nazev} type="button" className={aktivni === i ? 'aktivni' : ''} onClick={() => onUpravit((z) => ({ ...z, svetlo: x.svetlo }))} title={x.svetlo ? `${x.svetlo.jasne} ft jasné + ${x.svetlo.sere} ft šeré` : 'Bez světla'}>
@@ -583,6 +594,9 @@ function PanelMrizky(p: Props) {
       <div className="me-kalibrace">
         <button type="button" className={`me-tl siroke ${kalibruji ? 'aktivni' : 'zlate'}`} onClick={() => p.onNastroj(kalibruji ? 'vyber' : 'kalibrace')}>
           <Ikona jmeno="kalibrace" velikost={16} /> {kalibruji ? 'Kalibruji… (Esc zruší)' : 'Kalibrovat podle mapy (G)'}
+          <Tip nadpis="Kalibrace mřížky">
+            Mapy z internetu mají vlastní čtvercovou mřížku. Táhni rámeček přesně přes jedno její políčko (nebo víc políček a zadej jejich počet) a editor si velikost i posun mřížky dopočítá. Pak sedí pravítko, šablony dosahu i přichytávání žetonů.
+          </Tip>
         </button>
         <p className="me-napoveda">
           {kalibruji ? 'Přibliž si mapu a táhni rámeček přesně přes ' : 'Táhni rámeček přesně přes '}
@@ -746,7 +760,13 @@ function PanelVyhledu(p: Props) {
 
       <div className="me-pole">
         <span className="me-pole-hlava">
-          Okolní světlo <b>{popisSvetla}</b>
+          <span>
+            Okolní světlo
+            <Tip nadpis="Okolní světlo">
+              Jak je na mapě světlo bez pochodní. Tma: hráči vidí jen ve světle žetonů. Šero: jen osvětlená místa. Den: vše v dohledu postav.
+            </Tip>
+          </span>
+          <b>{popisSvetla}</b>
         </span>
         <Posuvnik hodnota={svetlo} min={0} max={1} krok={0.05} onZmena={(v) => z({ okolniSvetlo: v })} />
       </div>
@@ -761,7 +781,12 @@ function PanelVyhledu(p: Props) {
       )}
       <Prepinac zapnuto={p.nahledHracu} onZmena={p.onNahledHracu} popisek="Náhled hráčů (N)" napoveda="Editor ukáže přesně to, co vidí televize." />
 
-      <h4 className="me-podnadpis">Zdi a dveře</h4>
+      <h4 className="me-podnadpis">
+        Zdi a dveře
+        <Tip nadpis="Zdi, dveře a okna">
+          Zdi a zavřené dveře blokují výhled i pohyb při dynamické mlze. Okna blokují pohyb, ale ne výhled. Dveře otevřeš nebo zavřeš klikem v režimu výběru (V). Čáry se přichytávají k mřížce a koncům zdí, Alt = volně.
+        </Tip>
+      </h4>
       <div className="me-nastroje">
         {tl('zdi', 'zed', 'Zdi', 'W')}
         {tl('dvere', 'dvere', 'Dveře', 'D')}

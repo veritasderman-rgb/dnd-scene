@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './mapovy-editor.css';
 import './bestiar.css';
 import { api, ChybaApi, spustitPolling, ulozitPin } from '../api';
-import type { Bestie, BestiePrehled, KategorieZetonu, Nepritel, PolozkaKnihovny, Statblok as StatblokTyp, Stul, UpravaNepritele } from '../types';
+import type { Bestie, BestiePrehled, KategorieZetonu, Nepritel, PolozkaKnihovny, SadaNepratel, Statblok as StatblokTyp, Stul, UpravaNepritele } from '../types';
 import Statblok from '../bestiar/Statblok';
 import FormularStatbloku from '../bestiar/FormularStatbloku';
 import { CR_ZEBRICEK, crText, normalizovatStatblok, porovnatStatbloky, prazdnyStatblok, vytvoritVariaci } from '../bestiar';
 import type { SmerVariace } from '../bestiar';
 import { Ikona } from '../mapa/Ikony';
+import HorniLista from '../spolecne/HorniLista';
+import Tip from '../spolecne/Tip';
+import { SadaDialog, pocetVSade, popisSady } from '../mapa/Sady';
 import { KnihovnaDialog } from '../mapa/Dialogy';
 import { BARVY_KATEGORII, KATEGORIE, NAZVY_KATEGORII_JEDN, inicialy } from '../mapa/tokeny';
 import { nazevZeSouboru, pripravitObrazekZetonu } from '../mapa/soubory';
@@ -41,6 +44,10 @@ type Rezim =
   | { typ: 'varianta'; zdroj: Zdroj; uprava: SmerVariace; sila: 1 | 2 }
   | { typ: 'formular'; nahled: boolean };
 
+const bezDiakritiky = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+type Zalozka = 'srd' | 'nepratele' | 'sady';
+
 const NAZVY_UPRAV: Record<UpravaNepritele, string> = { zaklad: 'SRD', slabsi: 'slabší', silnejsi: 'silnější', vlastni: 'vlastní' };
 
 export default function Bestiar({ id }: { id: string }) {
@@ -53,8 +60,11 @@ export default function Bestiar({ id }: { id: string }) {
   const [typ, setTyp] = useState('');
   const [crOd, setCrOd] = useState<number | ''>('');
   const [crDo, setCrDo] = useState<number | ''>('');
-  const [vysledky, setVysledky] = useState<BestiePrehled[] | null>(null);
-  const [typy, setTypy] = useState<string[]>([]);
+  const [velikost, setVelikost] = useState('');
+  const [vse, setVse] = useState<BestiePrehled[] | null>(null);
+  const [zalozka, setZalozka] = useState<Zalozka>('srd');
+  const [hledatNepratele, setHledatNepratele] = useState('');
+  const [sadaDialog, setSadaDialog] = useState<{ sada: SadaNepratel | null } | null>(null);
   const [chybaHledani, setChybaHledani] = useState('');
   const [vybranaKlic, setVybranaKlic] = useState<string | null>(null);
 
@@ -134,33 +144,35 @@ export default function Bestiar({ id }: { id: string }) {
 
   /* ------------------------------------------------------------------ hledání v SRD */
   useEffect(() => {
-    // jednorázově: seznam typů pro filtr
+    // celý seznam SRD se načte jednou, hledání a filtry běží na klientovi (bez ohledu na diakritiku)
     api
       .bestiar('')
-      .then((v) => setTypy([...new Set(v.map((b) => b.typ).filter((t): t is string => !!t))].sort((a, b) => a.localeCompare(b, 'cs'))))
-      .catch(() => {});
+      .then((v) => {
+        setVse(v);
+        setChybaHledani('');
+      })
+      .catch((e) => setChybaHledani(e instanceof Error ? e.message : String(e)));
   }, []);
 
-  useEffect(() => {
-    let zruseno = false;
-    const t = window.setTimeout(
-      () => {
-        api
-          .bestiar(q.trim(), { typ: typ || undefined, crOd: crOd === '' ? undefined : crOd, crDo: crDo === '' ? undefined : crDo })
-          .then((v) => {
-            if (zruseno) return;
-            setVysledky(v);
-            setChybaHledani('');
-          })
-          .catch((e) => !zruseno && setChybaHledani(e instanceof Error ? e.message : String(e)));
-      },
-      q ? 220 : 0,
+  const typy = useMemo(() => [...new Set((vse ?? []).map((b) => b.typ).filter((t): t is string => !!t))].sort((a, b) => a.localeCompare(b, 'cs')), [vse]);
+  const velikosti = useMemo(() => {
+    const poradi = ['Drobná', 'Malá', 'Střední', 'Velká', 'Obrovská', 'Gigantická'];
+    const v = [...new Set((vse ?? []).map((b) => b.velikost).filter((t): t is string => !!t))];
+    return v.sort((a, b) => (poradi.indexOf(a) < 0 ? 99 : poradi.indexOf(a)) - (poradi.indexOf(b) < 0 ? 99 : poradi.indexOf(b)) || a.localeCompare(b, 'cs'));
+  }, [vse]);
+  const vysledky = useMemo(() => {
+    if (!vse) return null;
+    const hledany = bezDiakritiky(q.trim());
+    return vse.filter(
+      (b) =>
+        (!hledany || bezDiakritiky(`${b.nazevCz ?? ''} ${b.nazev}`).includes(hledany)) &&
+        (!typ || b.typ === typ) &&
+        (!velikost || b.velikost === velikost) &&
+        (crOd === '' || (b.cr ?? 0) >= crOd) &&
+        (crDo === '' || (b.cr ?? 0) <= crDo),
     );
-    return () => {
-      zruseno = true;
-      window.clearTimeout(t);
-    };
-  }, [q, typ, crOd, crDo]);
+  }, [vse, q, typ, velikost, crOd, crDo]);
+  const filtruji = Boolean(q.trim() || typ || velikost || crOd !== '' || crDo !== '');
 
   const vybratBestii = useCallback(
     async (klic: string) => {
@@ -324,6 +336,30 @@ export default function Bestiar({ id }: { id: string }) {
     }
   };
 
+  /* ------------------------------------------------------------------ sady nepřátel */
+  const ulozitSadu = async (sa: Omit<SadaNepratel, 'id'> & { id?: number }) => {
+    try {
+      const r = await api.ulozitSadu(id, sa);
+      const nova: SadaNepratel = { id: r.id ?? sa.id!, nazev: sa.nazev, polozky: sa.polozky };
+      setStul((x) => (x ? { ...x, sadyNepratel: [...(x.sadyNepratel ?? []).filter((q) => q.id !== nova.id), nova].sort((a, b) => a.id - b.id) } : x));
+      pollRef.current?.obnovit();
+      hlaska(sa.id ? `Sada „${sa.nazev}“ uložena` : `Sada „${sa.nazev}“ vytvořena`);
+    } catch (e) {
+      chyba('Sadu se nepodařilo uložit', e);
+      throw e;
+    }
+  };
+  const smazatSadu = async (sa: SadaNepratel) => {
+    if (!window.confirm(`Smazat sadu „${sa.nazev}“? Nepřátelé v bestiáři i žetony na mapách zůstanou.`)) return;
+    setStul((x) => (x ? { ...x, sadyNepratel: (x.sadyNepratel ?? []).filter((q) => q.id !== sa.id) } : x));
+    try {
+      await api.smazatSadu(id, sa.id);
+    } catch (e) {
+      chyba('Sadu se nepodařilo smazat', e);
+    }
+    pollRef.current?.obnovit();
+  };
+
   /* ------------------------------------------------------------------ vykreslení */
   const nepratele = useMemo(() => [...(stul?.nepratele ?? [])].sort((a, b) => a.nazev.localeCompare(b.nazev, 'cs')), [stul?.nepratele]);
   const rozdil = useMemo(() => (rezim.typ === 'varianta' && koncept ? porovnatStatbloky(rezim.zdroj.staty, koncept.staty) : []), [rezim, koncept]);
@@ -369,86 +405,259 @@ export default function Bestiar({ id }: { id: string }) {
 
   return (
     <div className="bs">
-      <header className="bs-lista">
-        <a className="me-domu" href="/" title="Všechna dobrodružství">
-          ◆
-        </a>
-        <div className="bs-titul">
-          <b>Bestiář</b>
-          <span title={stul.nazev}>{stul.nazev}</span>
-        </div>
-        <div className="bs-lista-akce">
-          <button type="button" className="me-tl zlate" onClick={() => vlastni()}>
-            <Ikona jmeno="plus" velikost={16} /> Vlastní nepřítel
-          </button>
-          <a className="me-tl" href={`/mapa/${id}`}>
-            <Ikona jmeno="mapa" velikost={16} /> <span className="bs-tl-text">Mapový editor</span>
-          </a>
-          <a className="me-tl" href={`/ovladac/${id}`}>
-            <Ikona jmeno="ovladac" velikost={16} /> <span className="bs-tl-text">Ovladač</span>
-          </a>
-        </div>
-      </header>
+      <HorniLista
+        id={id}
+        nazev={stul.nazev}
+        aktivni="bestiar"
+        vpravo={
+          <span className="bs-vpravo">
+            <button type="button" className="me-tl male zlate" onClick={() => vlastni()} title="Vytvořit nepřítele od nuly ve formuláři statbloku" aria-label="Vlastní nepřítel">
+              <Ikona jmeno="plus" velikost={15} /> Vlastní nepřítel
+            </button>
+            <Tip nadpis="Vlastní nepřítel">
+              Vlastní nepřítel je statblok, který si napíšeš sám (nebo upravíš z SRD): životy, obrana, útoky, schopnosti. Uloží se do dobrodružství a objeví se v paletě mapového editoru.
+            </Tip>
+          </span>
+        }
+      />
 
-      {/* ------------------------------------------------ levý sloupec: SRD */}
+      {/* ------------------------------------------------ levý sloupec: záložky */}
       <aside className="bs-levy">
-        <div className="bs-hledani">
-          <label className="me-kn-hledat">
-            <Ikona jmeno="hledat" velikost={15} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hledat nestvůru (goblin, dragon…)" autoFocus />
-          </label>
-          <div className="bs-filtry">
-            <select className="bs-vstup" value={typ} onChange={(e) => setTyp(e.target.value)} aria-label="Typ">
-              <option value="">Všechny typy</option>
-              {typy.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-            <span className="bs-cr-filtr">
-              <span>CR</span>
-              <select className="bs-vstup" value={crOd === '' ? '' : String(crOd)} onChange={(e) => setCrOd(e.target.value === '' ? '' : Number(e.target.value))} aria-label="CR od">
-                <option value="">od</option>
-                {CR_ZEBRICEK.map((c) => (
-                  <option key={c} value={String(c)}>
-                    {crText(c)}
-                  </option>
-                ))}
-              </select>
-              <span>–</span>
-              <select className="bs-vstup" value={crDo === '' ? '' : String(crDo)} onChange={(e) => setCrDo(e.target.value === '' ? '' : Number(e.target.value))} aria-label="CR do">
-                <option value="">do</option>
-                {CR_ZEBRICEK.map((c) => (
-                  <option key={c} value={String(c)}>
-                    {crText(c)}
-                  </option>
-                ))}
-              </select>
-            </span>
-          </div>
-          <small className="bs-pocet">{vysledky ? `${vysledky.length} ${vysledky.length === 1 ? 'nestvůra' : vysledky.length >= 2 && vysledky.length <= 4 ? 'nestvůry' : 'nestvůr'} · SRD 5.2 (CC BY 4.0)` : 'Načítám…'}</small>
-        </div>
-        <div className="bs-vysledky">
-          {chybaHledani && <p className="me-chyba-text">{chybaHledani}</p>}
-          {vysledky?.map((b) => (
-            <button key={b.klic} type="button" className={`bs-bestie ${vybranaKlic === b.klic ? 'aktivni' : ''}`} onClick={() => void vybratBestii(b.klic)}>
-              <span className="bs-cr">{crText(b.cr)}</span>
-              <span className="bs-bestie-text">
-                <b>{b.nazevCz || b.nazev}</b>
-                <small>
-                  {[b.velikost, b.typ].filter(Boolean).join(' · ')}
-                  {b.nazevCz ? ` · ${b.nazev}` : ''}
-                </small>
-              </span>
-              <span className="bs-bestie-cisla">
-                <span title="Životy">♥ {b.hp ?? '—'}</span>
-                <span title="Obranné číslo">⛨ {b.ac ?? '—'}</span>
-              </span>
+        <div className="bs-zalozky" role="tablist" aria-label="Část bestiáře">
+          {([
+            ['srd', 'Bestiář SRD', vse ? String(vse.length) : '', 'Všechny nestvůry ze SRD 5.2: vyber, uprav a přidej do dobrodružství'],
+            ['nepratele', 'Nepřátelé dobrodružství', String(nepratele.length), 'Nepřátelé uložení v tomto dobrodružství, které najdeš v paletě mapového editoru'],
+            ['sady', 'Sady', String((stul.sadyNepratel ?? []).length), 'Skupiny nepřátel, které rozestavíš na mapu jedním přetažením'],
+          ] as [Zalozka, string, string, string][]).map(([k, t, n, popis]) => (
+            <button key={k} type="button" role="tab" aria-selected={zalozka === k} className={zalozka === k ? 'aktivni' : ''} onClick={() => setZalozka(k)} title={popis}>
+              <span className="bs-zalozka-text">{t}</span>
+              {n !== '' && <span className="me-pocet">{n}</span>}
             </button>
           ))}
-          {vysledky && !vysledky.length && <p className="me-prazdno">Nic nenalezeno. Zkus jiný název nebo zruš filtry.</p>}
         </div>
+
+        {zalozka === 'srd' && (
+          <>
+            <div className="bs-hledani">
+              <label className="me-kn-hledat">
+                <Ikona jmeno="hledat" velikost={15} />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hledat česky i anglicky (goblin, drak, dragon…)" aria-label="Hledat nestvůru" autoFocus />
+              </label>
+              <div className="bs-filtry">
+                <select className="bs-vstup" value={typ} onChange={(e) => setTyp(e.target.value)} aria-label="Typ nestvůry" title="Typ nestvůry">
+                  <option value="">Všechny typy</option>
+                  {typy.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                <select className="bs-vstup" value={velikost} onChange={(e) => setVelikost(e.target.value)} aria-label="Velikost" title="Velikost nestvůry">
+                  <option value="">Všechny velikosti</option>
+                  {velikosti.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                <span className="bs-cr-filtr">
+                  <span>CR</span>
+                  <Tip nadpis="CR (úroveň výzvy)">
+                    Challenge Rating: hrubé číslo obtížnosti nestvůry. Družina 4 postav úrovně N si typicky poradí s nestvůrou CR kolem N (méně než 1 = slabý tvor, ½ a ¼ jsou běžní goblini a vlci). Součet XP z CR pak porovnáš s rozpočtem střetnutí v generátoru.
+                  </Tip>
+                  <select className="bs-vstup" value={crOd === '' ? '' : String(crOd)} onChange={(e) => setCrOd(e.target.value === '' ? '' : Number(e.target.value))} aria-label="CR od">
+                    <option value="">od</option>
+                    {CR_ZEBRICEK.map((c) => (
+                      <option key={c} value={String(c)}>
+                        {crText(c)}
+                      </option>
+                    ))}
+                  </select>
+                  <span>–</span>
+                  <select className="bs-vstup" value={crDo === '' ? '' : String(crDo)} onChange={(e) => setCrDo(e.target.value === '' ? '' : Number(e.target.value))} aria-label="CR do">
+                    <option value="">do</option>
+                    {CR_ZEBRICEK.map((c) => (
+                      <option key={c} value={String(c)}>
+                        {crText(c)}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </div>
+              <div className="bs-pocet-radek">
+                <small className="bs-pocet">{vysledky ? `${vysledky.length} ${vysledky.length === 1 ? 'nestvůra' : vysledky.length >= 2 && vysledky.length <= 4 ? 'nestvůry' : 'nestvůr'} · SRD 5.2 (CC BY 4.0)` : 'Načítám…'}</small>
+                {filtruji && (
+                  <button
+                    type="button"
+                    className="bs-zrusit-filtry"
+                    onClick={() => {
+                      setQ('');
+                      setTyp('');
+                      setVelikost('');
+                      setCrOd('');
+                      setCrDo('');
+                    }}
+                  >
+                    Zrušit filtry
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="bs-vysledky">
+              {chybaHledani && <p className="me-chyba-text">{chybaHledani}</p>}
+              {vysledky?.map((b) => (
+                <button key={b.klic} type="button" className={`bs-bestie ${vybranaKlic === b.klic ? 'aktivni' : ''}`} onClick={() => void vybratBestii(b.klic)}>
+                  <span className="bs-cr" title="CR – úroveň výzvy">{crText(b.cr)}</span>
+                  <span className="bs-bestie-text">
+                    <b>{b.nazevCz || b.nazev}</b>
+                    <small>
+                      {[b.velikost, b.typ].filter(Boolean).join(' · ')}
+                      {b.nazevCz ? ` · ${b.nazev}` : ''}
+                    </small>
+                  </span>
+                  <span className="bs-bestie-cisla">
+                    <span title="Životy">♥ {b.hp ?? '—'}</span>
+                    <span title="Obranné číslo">⛨ {b.ac ?? '—'}</span>
+                  </span>
+                </button>
+              ))}
+              {vysledky && !vysledky.length && (
+                <div className="bs-prazdno">
+                  <p>Nic nenalezeno. Zkus jiný název (česky nebo anglicky, diakritika nevadí), nebo zruš filtry.</p>
+                  {filtruji && (
+                    <button
+                      type="button"
+                      className="me-tl male"
+                      onClick={() => {
+                        setQ('');
+                        setTyp('');
+                        setVelikost('');
+                        setCrOd('');
+                        setCrDo('');
+                      }}
+                    >
+                      Zrušit filtry
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {zalozka === 'nepratele' && (
+          <>
+            <div className="bs-hledani">
+              <p className="bs-vysvetleni">
+                Tihle nepřátelé jsou uložení v tomto dobrodružství. V mapovém editoru je přetáhneš z palety na mapu.
+                <Tip nadpis="Jak dostat nepřítele na mapu">
+                  Tři cesty: 1) v mapovém editoru přetáhni nepřítele z palety vlevo na mapu, 2) složte je do sady a přetáhni celou sadu, 3) generátor dungeonů je rozmístí po místnostech sám.
+                </Tip>
+              </p>
+              {nepratele.length > 5 && (
+                <label className="me-kn-hledat">
+                  <Ikona jmeno="hledat" velikost={15} />
+                  <input value={hledatNepratele} onChange={(e) => setHledatNepratele(e.target.value)} placeholder="Hledat mezi nepřáteli…" aria-label="Hledat mezi nepřáteli dobrodružství" />
+                </label>
+              )}
+            </div>
+            <div className="bs-vysledky bs-nepratele">
+              {!nepratele.length && (
+                <div className="bs-prazdno">
+                  <p>Zatím tu nejsou žádní nepřátelé. Vyber nestvůru v záložce Bestiář SRD a přidej ji, nebo si vytvoř vlastního.</p>
+                  <div className="bs-prazdno-tl">
+                    <button type="button" className="me-tl male zlate" onClick={() => setZalozka('srd')}>
+                      Procházet bestiář SRD
+                    </button>
+                    <button type="button" className="me-tl male" onClick={() => vlastni()}>
+                      Vlastní nepřítel
+                    </button>
+                  </div>
+                </div>
+              )}
+              {nepratele
+                .filter((n) => !hledatNepratele.trim() || bezDiakritiky(n.nazev).includes(bezDiakritiky(hledatNepratele.trim())))
+                .map((n) => {
+                  const aktivni = (rezim.typ === 'nahled' && rezim.zdroj.nepritel?.id === n.id) || koncept?.id === n.id;
+                  return (
+                    <div key={n.id} className={`bs-nepritel ${aktivni ? 'aktivni' : ''}`} onClick={() => ukazatNepritele(n)} role="button" tabIndex={0} aria-label={`Ukázat statblok: ${n.nazev}`} onKeyDown={(e) => e.key === 'Enter' && ukazatNepritele(n)}>
+                      <span className="bs-zeton" style={{ borderColor: BARVY_KATEGORII[n.kategorie], background: n.obrazek ? '#1d1913' : BARVY_KATEGORII[n.kategorie] }}>
+                        {n.obrazek ? <img src={n.obrazek} alt="" /> : <b>{inicialy(n.nazev)}</b>}
+                      </span>
+                      <span className="bs-nepritel-text">
+                        <b title={n.nazev}>{n.nazev}</b>
+                        <small>
+                          <span className={`bs-uprava ${n.uprava}`}>{NAZVY_UPRAV[n.uprava]}</span> CR {crText(n.staty.cr)} · ♥ {n.staty.hp} · ⛨ {n.staty.ac}
+                        </small>
+                      </span>
+                      <span className="bs-nepritel-akce" onClick={(e) => e.stopPropagation()}>
+                        <button type="button" title="Upravit" aria-label={`Upravit ${n.nazev}`} onClick={() => upravitNepritele(n)}>
+                          <Ikona jmeno="tuzka" velikost={14} />
+                        </button>
+                        <button type="button" title="Duplikovat" aria-label={`Duplikovat ${n.nazev}`} onClick={() => void duplikovat(n)}>
+                          <Ikona jmeno="kopie" velikost={14} />
+                        </button>
+                        <button type="button" title={mazani === n.id ? 'Klikni znovu pro smazání' : 'Smazat'} aria-label={`Smazat ${n.nazev}`} className={`nebezpecne ${mazani === n.id ? 'potvrdit' : ''}`} onClick={() => void smazat(n)}>
+                          {mazani === n.id ? 'Smazat?' : <Ikona jmeno="kos" velikost={14} />}
+                        </button>
+                      </span>
+                    </div>
+                  );
+                })}
+            </div>
+            <p className="bs-pravy-pozn">
+              Na mapu je dostaneš v <a href={`/mapa/${id}`}>mapovém editoru</a>, v paletě vlevo, sekce „Nepřátelé dobrodružství“.
+            </p>
+          </>
+        )}
+
+        {zalozka === 'sady' && (
+          <>
+            <div className="bs-hledani">
+              <p className="bs-vysvetleni">
+                Sada je skupina nepřátel (např. 4 goblini a šéf).
+                <Tip nadpis="Sady nepřátel">
+                  Sadu přetáhneš na mapu jedním tahem a nepřátelé se sami rozestaví kolem místa puštění, očíslovaní a se životy. Sestavuje se z nepřátel dobrodružství, takže je nejdřív přidej.
+                </Tip>
+              </p>
+              <button type="button" className="me-tl male zlate" disabled={!nepratele.length} onClick={() => setSadaDialog({ sada: null })} title={nepratele.length ? 'Poskládat novou sadu' : 'Nejdřív přidej nepřátele do dobrodružství'}>
+                <Ikona jmeno="plus" velikost={14} /> Nová sada
+              </button>
+            </div>
+            <div className="bs-vysledky">
+              {!(stul.sadyNepratel ?? []).length && (
+                <div className="bs-prazdno">
+                  <p>{nepratele.length ? 'Zatím žádná sada. Poskládej první, např. „Goblinská hlídka“.' : 'Sady se skládají z nepřátel dobrodružství. Nejdřív nějaké přidej.'}</p>
+                  {!nepratele.length && (
+                    <button type="button" className="me-tl male zlate" onClick={() => setZalozka('srd')}>
+                      Procházet bestiář SRD
+                    </button>
+                  )}
+                </div>
+              )}
+              {(stul.sadyNepratel ?? []).map((sa) => (
+                <div key={sa.id} className="bs-nepritel">
+                  <span className="me-sada-odznak" title="Počet nepřátel v sadě">{pocetVSade(sa)}</span>
+                  <span className="bs-nepritel-text">
+                    <b title={sa.nazev}>{sa.nazev}</b>
+                    <small>{popisSady(sa, nepratele) || 'prázdná sada'}</small>
+                  </span>
+                  <span className="bs-nepritel-akce" style={{ opacity: 1 }}>
+                    <button type="button" title="Upravit sadu" aria-label={`Upravit sadu ${sa.nazev}`} onClick={() => setSadaDialog({ sada: sa })}>
+                      <Ikona jmeno="tuzka" velikost={14} />
+                    </button>
+                    <button type="button" title="Smazat sadu" aria-label={`Smazat sadu ${sa.nazev}`} className="nebezpecne" onClick={() => void smazatSadu(sa)}>
+                      <Ikona jmeno="kos" velikost={14} />
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="bs-pravy-pozn">
+              Sady rozestavíš na mapu v <a href={`/mapa/${id}`}>mapovém editoru</a>, v palete vlevo, sekce „Sady nepřátel“.
+            </p>
+          </>
+        )}
       </aside>
 
       {/* ------------------------------------------------ střed */}
@@ -459,7 +668,9 @@ export default function Bestiar({ id }: { id: string }) {
             <Ikona jmeno="bestiar" velikost={44} />
             <h2>Nepřátelé pro tvé dobrodružství</h2>
             <p>Vyber vlevo nestvůru ze SRD 5.2 a přidej ji do dobrodružství – tak jak je, nebo jako slabší či silnější variantu. Můžeš si vytvořit i úplně vlastního nepřítele.</p>
-            <p>Uložené nepřátele pak najdeš v mapovém editoru v paletě „Nepřátelé dobrodružství“ – přetáhni je na mapu a máš i statblok a rychlé hody.</p>
+            <p>
+              Uložené nepřátele najdeš v záložce „Nepřátelé dobrodružství“. Na mapu se dostanou třemi cestami: přetažením z palety v <a href={`/mapa/${id}`}>mapovém editoru</a>, jako sada (skupina nepřátel najednou), nebo je do dungeonu rozmístí <a href={`/generator/${id}`}>generátor</a>.
+            </p>
             <button type="button" className="me-tl zlate" onClick={() => vlastni()}>
               <Ikona jmeno="plus" velikost={16} /> Vytvořit vlastního nepřítele
             </button>
@@ -489,6 +700,9 @@ export default function Bestiar({ id }: { id: string }) {
             <button type="button" className={`me-tl ${rezim.typ === 'varianta' && rezim.uprava === 'silnejsi' ? 'aktivni' : ''}`} onClick={() => varianta(zdroj, 'silnejsi', rezim.typ === 'varianta' ? rezim.sila : 1)}>
               <span className="bs-sipka nahoru">▲</span> Silnější varianta
             </button>
+            <Tip nadpis="Slabší a silnější varianta">
+              Přepočítá životy, obranu, útoky a CR nestvůry nahoru či dolů, aby seděla družině (mírně = zhruba o stupeň, výrazně = o víc). Původní statblok se nemění, vznikne nový nepřítel s rozdílem vypsaným v tabulce.
+            </Tip>
             <button type="button" className="me-tl" onClick={() => vlastni(zdroj)} title="Otevřít statblok ve formuláři a upravit cokoli">
               <Ikona jmeno="tuzka" velikost={15} /> {zdroj.nepritel ? 'Jako nový vlastní' : 'Upravit jako vlastní'}
             </button>
@@ -589,50 +803,8 @@ export default function Bestiar({ id }: { id: string }) {
         )}
       </main>
 
-      {/* ------------------------------------------------ pravý sloupec: nepřátelé dobrodružství */}
-      <aside className="bs-pravy">
-        <div className="me-sekce-hlava bs-pravy-hlava">
-          <h2>
-            <Ikona jmeno="mec" velikost={15} /> V dobrodružství
-          </h2>
-          <span className="me-pocet">{nepratele.length}</span>
-        </div>
-        <div className="bs-nepratele">
-          {!nepratele.length && <p className="me-prazdno">Zatím žádní nepřátelé. Přidej nestvůru ze seznamu vlevo nebo vytvoř vlastní.</p>}
-          {nepratele.map((n) => {
-            const aktivni = (rezim.typ === 'nahled' && rezim.zdroj.nepritel?.id === n.id) || koncept?.id === n.id;
-            return (
-              <div key={n.id} className={`bs-nepritel ${aktivni ? 'aktivni' : ''}`} onClick={() => ukazatNepritele(n)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && ukazatNepritele(n)}>
-                <span className="bs-zeton" style={{ borderColor: BARVY_KATEGORII[n.kategorie], background: n.obrazek ? '#1d1913' : BARVY_KATEGORII[n.kategorie] }}>
-                  {n.obrazek ? <img src={n.obrazek} alt="" /> : <b>{inicialy(n.nazev)}</b>}
-                </span>
-                <span className="bs-nepritel-text">
-                  <b title={n.nazev}>{n.nazev}</b>
-                  <small>
-                    <span className={`bs-uprava ${n.uprava}`}>{NAZVY_UPRAV[n.uprava]}</span> CR {crText(n.staty.cr)} · ♥ {n.staty.hp} · ⛨ {n.staty.ac}
-                  </small>
-                </span>
-                <span className="bs-nepritel-akce" onClick={(e) => e.stopPropagation()}>
-                  <button type="button" title="Upravit" onClick={() => upravitNepritele(n)}>
-                    <Ikona jmeno="tuzka" velikost={14} />
-                  </button>
-                  <button type="button" title="Duplikovat" onClick={() => void duplikovat(n)}>
-                    <Ikona jmeno="kopie" velikost={14} />
-                  </button>
-                  <button type="button" title={mazani === n.id ? 'Klikni znovu pro smazání' : 'Smazat'} className={`nebezpecne ${mazani === n.id ? 'potvrdit' : ''}`} onClick={() => void smazat(n)}>
-                    {mazani === n.id ? 'Smazat?' : <Ikona jmeno="kos" velikost={14} />}
-                  </button>
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        <p className="bs-pravy-pozn">
-          Na mapu je dostaneš v <a href={`/mapa/${id}`}>mapovém editoru</a> – paleta vlevo, sekce „Nepřátelé dobrodružství“.
-        </p>
-      </aside>
-
       {knihovna && <KnihovnaDialog titulek="Žeton z knihovny" druhy={['zeton']} sKategorii onPridat={zKnihovny} onZavrit={() => setKnihovna(false)} />}
+      {sadaDialog && <SadaDialog sada={sadaDialog.sada} nepratele={nepratele} onUlozit={ulozitSadu} onZavrit={() => setSadaDialog(null)} />}
       {toast && <div className={`bs-toast ${toast.chyba ? 'chyba' : ''}`}>{toast.text}</div>}
     </div>
   );

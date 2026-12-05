@@ -174,7 +174,7 @@ function KrokEditor({ c, krok, zmenit, vybratHudbu }: { c: Ctx; krok: KrokCutsce
           <ZdrojObrazu stul={c.stul} url={krok.url} onUrl={(url) => zmenit({ ...krok, url })} />
           {krok.url && <img className="cs-nahled" src={krok.url} alt="" />}
           <Stepper popisek="Trvání (s)" hodnota={krok.trvani} min={1} max={120} onZmena={(trvani) => zmenit({ ...krok, trvani })} />
-          <Prepinac zapnuto={!!krok.kenBurns} onZmena={(kenBurns) => zmenit({ ...krok, kenBurns })} popisek="Pomalý pohyb obrazu (Ken Burns)" />
+          <Prepinac zapnuto={!!krok.kenBurns} onZmena={(kenBurns) => zmenit({ ...krok, kenBurns })} popisek="Pomalý pohyb obrazu (Ken Burns)" tip="Obraz se během kroku velmi pomalu přibližuje a posouvá, takže nepůsobí jako statická fotka." />
         </>
       );
     case 'klip':
@@ -533,7 +533,7 @@ export default function Cutsceny({ c }: { c: Ctx }) {
   };
 
   return (
-    <Sekce nadpis="Cut-scény">
+    <Sekce klic="cutsceny" nadpis="Cut-scény" tip="Krátký film pro TV. Kroky (obraz, klip, text, efekt, zvuk, pauza) se přehrají za sebou, ty jen ťukneš na spuštění.">
       {seznam.length === 0 ? (
         <>
           <p className="ov-prazdno">Cut-scéna je krátký film pro TV: obraz, text, efekty a zvuky za sebou. Začni šablonou.</p>

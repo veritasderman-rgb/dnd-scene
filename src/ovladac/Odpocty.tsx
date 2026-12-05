@@ -62,7 +62,7 @@ export default function Odpocty({ c }: { c: Ctx }) {
   const prepnoutVerejny = (o: Odpocet) => c.zmenit({ odpocty: odpocty.map((x) => (x.id === o.id ? { ...x, verejny: !x.verejny } : x)) });
 
   return (
-    <Sekce nadpis="Odpočty" extra={<span className="tx-stav">{odpocty.length ? `Aktivní: ${odpocty.length}` : 'Žádné'}</span>}>
+    <Sekce klic="odpocty" tip="Odpočet se zkracuje o 1 s každým novým kolem boje. Hodí se pro trvání kouzel, jedů a dalších efektů. Když vyprší, může z žetonu sám zmizet přiřazený stav." nadpis="Odpočty" extra={<span className="tx-stav">{odpocty.length ? `Aktivní: ${odpocty.length}` : 'Žádné'}</span>}>
       {odpocty.length === 0 ? (
         <p className="ov-prazdno">Žádné odpočty. Přidej třeba kouzlo na 10 kol nebo jed na 3 kola.</p>
       ) : (
@@ -147,7 +147,7 @@ export default function Odpocty({ c }: { c: Ctx }) {
               </select>
             </label>
           )}
-          <Prepinac zapnuto={verejny} onZmena={setVerejny} popisek="Ukázat hráčům" />
+          <Prepinac zapnuto={verejny} onZmena={setVerejny} popisek="Ukázat hráčům" tip="Zapnuto: odpočet uvidí hráči na TV. Vypnuto: vidíš ho jen ty na ovladači." />
           <div className="ov-dva">
             <button type="button" className="ov-tl" onClick={() => setOtevrene(false)}>
               Zrušit
