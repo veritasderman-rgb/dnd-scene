@@ -45,7 +45,7 @@ export function ProfilEditor({ c, jmeno, barva, profil, onZmena }: { c: Ctx; jme
     setNahrava(true);
     try {
       const { blob } = await zmensitObrazek(file, 1024);
-      const z = await api.nahratZeton(c.id, blob, jmeno.trim() || file.name.replace(/\.[^.]+$/, '') || 'Hráč', 'hrac');
+      const z = await api.nahratZeton(c.id, blob, jmeno.trim() || file.name.replace(/\.[^.]+$/, '') || 'Hráč', 'postava');
       onZmena({ ...profil, portret: z.url });
       c.obnovit();
     } catch (e) {

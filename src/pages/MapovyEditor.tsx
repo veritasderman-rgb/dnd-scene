@@ -27,6 +27,7 @@ import { Ikona } from '../mapa/Ikony';
 import { Ukladac } from '../mapa/ukladani';
 import type { KlicMapy, Planovani } from '../mapa/ukladani';
 import { BARVY_KATEGORII, dalsiJmeno, normalizovatMapu, normalizovatToken, prichytit } from '../mapa/tokeny';
+import { nazevZetonuHrace, zakladZetonuHrace } from '../mapa/zetonyHracu';
 import { nazevZeSouboru, noveId, pripravitObrazekZetonu } from '../mapa/soubory';
 import { polozkaNaTahu, prepnoutStav, serazenaIniciativa, vycistitPotlaceni } from '../mapa/stavy';
 import { VYCHOZI_MIL_NA_POLE, normalizovatPatro, zasazeneTokeny } from '../mapa/doplnky';
@@ -293,6 +294,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
   useEffect(() => {
     if (faze === 'ok') nacistHrace();
   }, [faze, nacistHrace]);
+  const hraciNaMape = useMemo(() => new Set((mapa?.tokeny ?? []).map((t) => String(t.hrac ?? '')).filter(Boolean)), [mapa?.tokeny]);
   const barvyHracu = useMemo(() => new Map(hraci.map((h) => [String(h.id), h.barva])), [hraci]);
 
   useEffect(() => {
@@ -642,7 +644,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       setVybrane([t.id]);
       setZalozka('zeton');
       setNastroj('vyber');
-      if (t.kategorie === 'hrac') void nabidnoutHrace(t);
+      if (t.kategorie === 'hrac' && !t.hrac) void nabidnoutHrace(t);
     },
     [zmenit, setVybrane, setNastroj, nabidnoutHrace],
   );
@@ -655,6 +657,28 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         y,
       ),
     [polozitToken],
+  );
+
+  /** Hráč z palety: nový žeton propojený s hráčem; kdo už na mapě je, toho klik vybere a přetažení přesune. */
+  const polozitHrace = useCallback(
+    (h: Ucastnik, x?: number, y?: number) => {
+      const m = mapaRef.current;
+      if (!m) return;
+      const jmeno = nazevZetonuHrace(h);
+      const ma = m.tokeny.find((t) => String(t.hrac ?? '') === String(h.id));
+      if (ma) {
+        if (x != null && y != null) {
+          const [px, py] = prichytit(x, y, ma.velikost, m.mrizka);
+          zmenit('tokeny', m.tokeny.map((t) => (t.id === ma.id ? { ...t, x: px, y: py } : t)), { historie: true });
+          toast(`Žeton ${jmeno} přesunut`);
+        } else toast(`Žeton ${jmeno} už na mapě je`);
+        setVybrane([ma.id]);
+        setZalozka('zeton');
+        return;
+      }
+      polozitToken(zakladZetonuHrace(h), x, y);
+    },
+    [polozitToken, zmenit, toast, setVybrane],
   );
 
   const nahodneHpRef = useRef(nahodneHp);
@@ -692,7 +716,12 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
   const onDrop = useCallback(
     (data: string, x: number, y: number) => {
       try {
-        const d = JSON.parse(data) as { zeton?: number; nepritel?: number; sada?: number };
+        const d = JSON.parse(data) as { zeton?: number; nepritel?: number; sada?: number; hrac?: number };
+        if (d.hrac != null) {
+          const h = hraciRef.current.find((q) => q.id === d.hrac);
+          if (h) polozitHrace(h, x, y);
+          return;
+        }
         if (d.sada != null) {
           const sada = (stulRef.current?.sadyNepratel ?? []).find((q) => q.id === d.sada);
           if (sada) polozitSaduRef.current(sada, x, y);
@@ -709,7 +738,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         /* cizí data */
       }
     },
-    [polozitZeton, polozitNepritele],
+    [polozitZeton, polozitNepritele, polozitHrace],
   );
 
 
@@ -1874,6 +1903,9 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         nepratele={stul.nepratele ?? []}
         nahodneHp={nahodneHp}
         onNahodneHp={setNahodneHp}
+        hraci={hraci}
+        hraciNaMape={hraciNaMape}
+        onPolozitHrace={(h) => polozitHrace(h as Ucastnik)}
         onPolozitNepritele={(n) => polozitNepritele(n)}
         odkazBestiar={`/bestiar/${id}`}
         odkazGenerator={`/generator/${id}`}

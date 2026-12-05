@@ -8,7 +8,7 @@ interface Zaloha {
   stul: Omit<Stul, 'aktivniMapa' | 'mapy' | 'verze' | 'hraci'> & { mapy: Mapa[] };
   denik: { cas: string; typ: string; text: string; data: unknown }[];
   /** od verze 2: hráči včetně e-mailů (klíče odkazů se při obnovení vygenerují nové), nástěnka, zápisník */
-  ucastnici?: { id: number; jmeno: string; postava: string; email: string | null; barva: string; portret: string | null; citat: string; popis: string; bonusy: Record<string, number>; kouzla: string[] }[];
+  ucastnici?: { id: number; jmeno: string; postava: string; email: string | null; barva: string; portret: string | null; zeton?: string | null; citat: string; popis: string; bonusy: Record<string, number>; kouzla: string[] }[];
   nastenka?: { karty: unknown[]; nite: unknown[] } | null;
   zapisky?: { autor: string; ucastnikId: number | null; text: string; vytvoreno: string }[];
 }
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   const mapy = await Promise.all(stul.mapy.map((m) => nacistMapu(m.id)));
   const denik = await sql()`SELECT cas, typ, text, data FROM denik WHERE stul_id = ${id} ORDER BY cas`;
   const db = sql();
-  const ucastnici = (await db`SELECT id, jmeno, postava, email, barva, portret, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${id} ORDER BY id`) as NonNullable<Zaloha['ucastnici']>;
+  const ucastnici = (await db`SELECT id, jmeno, postava, email, barva, portret, zeton, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${id} ORDER BY id`) as NonNullable<Zaloha['ucastnici']>;
   const nastenkaR = (await db`SELECT data FROM nastenky WHERE stul_id = ${id}`) as { data: { karty: unknown[]; nite: unknown[] } }[];
   const zapisky = (await db`SELECT autor, ucastnik_id AS "ucastnikId", text, vytvoreno FROM zapisky WHERE stul_id = ${id} ORDER BY vytvoreno`) as NonNullable<Zaloha['zapisky']>;
   const { aktivniMapa: _a, mapy: _m, verze: _v, hraci: _h, ...zbytek } = stul;
@@ -78,9 +78,9 @@ export async function POST(req: Request) {
   }
   const ucastnikMapa = new Map<number, number>();
   for (const u of z.ucastnici ?? []) {
-    const r = (await db`INSERT INTO ucastnici (stul_id, jmeno, postava, email, klic, barva, portret, citat, popis, bonusy, kouzla)
+    const r = (await db`INSERT INTO ucastnici (stul_id, jmeno, postava, email, klic, barva, portret, zeton, citat, popis, bonusy, kouzla)
       VALUES (${id}, ${u.jmeno}, ${u.postava ?? ''}, ${u.email ?? null}, ${crypto.randomUUID().replace(/-/g, '')}, ${u.barva ?? '#d8b25a'},
-        ${u.portret ?? null}, ${u.citat ?? ''}, ${u.popis ?? ''}, ${JSON.stringify(u.bonusy ?? {})}::jsonb, ${JSON.stringify(u.kouzla ?? [])}::jsonb) RETURNING id`) as { id: number }[];
+        ${u.portret ?? null}, ${u.zeton ?? null}, ${u.citat ?? ''}, ${u.popis ?? ''}, ${JSON.stringify(u.bonusy ?? {})}::jsonb, ${JSON.stringify(u.kouzla ?? [])}::jsonb) RETURNING id`) as { id: number }[];
     ucastnikMapa.set(u.id, Number(r[0].id));
   }
   const npcMapa = new Map<number, number>();

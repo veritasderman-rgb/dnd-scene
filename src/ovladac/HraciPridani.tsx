@@ -3,6 +3,7 @@ import { api } from '../api';
 import type { Ucastnik } from '../types';
 import Tip from '../spolecne/Tip';
 import type { Ctx } from './Komponenty';
+import { PoleZetonu } from './ZetonPostavy';
 
 export const BARVY_HRACU = ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#4cc9f0', '#3b82f6', '#9b5de5', '#f15bb5'];
 export const JE_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -57,6 +58,8 @@ export default function HraciPridani({ c, hraci, onPridano }: { c: Ctx; hraci: U
   const [postava, setPostava] = useState('');
   const [email, setEmail] = useState('');
   const [barva, setBarva] = useState('');
+  const [zeton, setZeton] = useState<string | null>(null);
+  const [portret, setPortret] = useState<string | null>(null);
   const [pracuje, setPracuje] = useState(false);
   const [hromadne, setHromadne] = useState(false);
   const [text, setText] = useState('');
@@ -70,12 +73,14 @@ export default function HraciPridani({ c, hraci, onPridano }: { c: Ctx; hraci: U
     if (!jmeno.trim() || !platnyEmail) return;
     setPracuje(true);
     try {
-      await api.ulozitHrace(c.id, { jmeno: jmeno.trim(), postava: postava.trim(), email: email.trim(), barva: barvaVychozi });
+      await api.ulozitHrace(c.id, { jmeno: jmeno.trim(), postava: postava.trim(), email: email.trim(), barva: barvaVychozi, zeton, portret });
       c.info(`Přidán hráč: ${jmeno.trim()}`);
       setJmeno('');
       setPostava('');
       setEmail('');
       setBarva('');
+      setZeton(null);
+      setPortret(null);
       c.obnovit();
       await onPridano();
       jmenoPole.current?.focus();
@@ -124,7 +129,7 @@ export default function HraciPridani({ c, hraci, onPridano }: { c: Ctx; hraci: U
       <div className="ov-podnadpis ov-tipbox">
         Přidat hráče předem
         <Tip nadpis="Přidání hráčů předem">
-          Zadej jméno hráče, jeho postavu a e-mail. Každý hráč dostane vlastní osobní odkaz, přes který na telefonu hýbe jen svou postavou. E-mail je volitelný, ale bez něj se nedá poslat pozvánka.
+          Zadej jméno hráče, jeho postavu a případně e-mail. Každý hráč dostane vlastní osobní odkaz, přes který na telefonu hýbe jen svou postavou. E-mail je nepovinný (bez něj jen nepošleš pozvánku, odkaz můžeš předat jinak). Žeton postavy si vytvoříš z obrázku tady, nebo později u hráče.
         </Tip>
       </div>
       <form
@@ -134,13 +139,30 @@ export default function HraciPridani({ c, hraci, onPridano }: { c: Ctx; hraci: U
           void pridat();
         }}
       >
-        <input ref={jmenoPole} type="text" value={jmeno} maxLength={80} onChange={(e) => setJmeno(e.target.value)} placeholder="Jméno hráče" aria-label="Jméno hráče" autoComplete="off" />
-        <input type="text" value={postava} maxLength={80} onChange={(e) => setPostava(e.target.value)} placeholder="Postava" aria-label="Postava" autoComplete="off" />
-        <input type="email" inputMode="email" autoComplete="off" autoCapitalize="off" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" aria-label="E-mail hráče" aria-invalid={!platnyEmail} />
-        <div className="hr-barvy mala" role="radiogroup" aria-label="Barva hráče">
-          {BARVY_HRACU.map((b) => (
-            <button key={b} type="button" role="radio" aria-checked={barvaVychozi.toLowerCase() === b} aria-label={`Barva ${b}`} className={barvaVychozi.toLowerCase() === b ? 'aktivni' : ''} style={{ background: b }} onClick={() => setBarva(b)} />
-          ))}
+        <label className="hr-rychle-pole">
+          <span>Jméno hráče (kdo hraje)</span>
+          <input ref={jmenoPole} type="text" value={jmeno} maxLength={80} onChange={(e) => setJmeno(e.target.value)} placeholder="např. Honza" autoComplete="off" />
+        </label>
+        <label className="hr-rychle-pole">
+          <span>Postava</span>
+          <input type="text" value={postava} maxLength={80} onChange={(e) => setPostava(e.target.value)} placeholder="např. Turgen" autoComplete="off" />
+        </label>
+        <label className="hr-rychle-pole siroke">
+          <span>
+            E-mail <em>nepovinné, jen pro rozeslání odkazu</em>
+          </span>
+          <input type="email" inputMode="email" autoComplete="off" autoCapitalize="off" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} placeholder="hrac@example.cz" aria-invalid={!platnyEmail} />
+        </label>
+        <div className="hr-rychle-pole siroke">
+          <span>Barva</span>
+          <div className="hr-barvy mala" role="radiogroup" aria-label="Barva hráče">
+            {BARVY_HRACU.map((b) => (
+              <button key={b} type="button" role="radio" aria-checked={barvaVychozi.toLowerCase() === b} aria-label={`Barva ${b}`} className={barvaVychozi.toLowerCase() === b ? 'aktivni' : ''} style={{ background: b }} onClick={() => setBarva(b)} />
+            ))}
+          </div>
+        </div>
+        <div className="hr-rychle-pole siroke">
+          <PoleZetonu c={c} jmeno={jmeno} postava={postava} barva={barvaVychozi} zeton={zeton} portret={portret} onZmena={(v) => { setZeton(v.zeton); setPortret(v.portret); }} />
         </div>
         <button type="submit" className="ov-tl zlate" disabled={pracuje || !jmeno.trim() || !platnyEmail}>
           ＋ Přidat

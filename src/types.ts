@@ -679,6 +679,13 @@ export interface Ucastnik {
   pozvano: string | null;
   /** osobní odkaz /hrac/:stul?k=… (jen pro PJ) */
   odkaz: string;
+  portret?: string | null;
+  /** kulatý hráčský žeton (URL) */
+  zeton?: string | null;
+  citat?: string;
+  popis?: string;
+  bonusy?: Record<string, number>;
+  kouzla?: string[];
 }
 
 /* ------------------------------------------------------------------ krok 6 */
@@ -714,6 +721,8 @@ export interface HracVerejny {
   postava: string;
   barva: string;
   portret: string | null;
+  /** kulatý hráčský žeton (URL obrázku) vytvořený z portrétu – pokládá se na mapy */
+  zeton?: string | null;
   citat: string;
   popis: string;
   /** bonusy pro tajné hody PJ (vnimani, vhled, prirodaPrezitiu…) – vidí jen PJ a hráč sám */

@@ -11,6 +11,8 @@ import type { Ctx } from './Komponenty';
 import { predstavitDruzinu, ProfilEditor, usePredstaveni, zrusitPredstaveni } from './Vizitky';
 import type { ProfilHrace } from './Vizitky';
 import ZpravyHracum from './ZpravyHracum';
+import { PoleZetonu, ZetonNahled } from './ZetonPostavy';
+import { mapySeZetonem, obnovitZetonHrace, polozitNaMapu } from '../mapa/zetonyHracu';
 
 export async function zkopirovatText(text: string): Promise<boolean> {
   try {
@@ -47,6 +49,7 @@ interface Formular {
   postava: string;
   email: string;
   barva: string;
+  zeton: string | null;
   profil: ProfilHrace;
 }
 
@@ -107,11 +110,15 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
     setPracuje('uloz');
     try {
       const zaklad = { jmeno: forma.jmeno.trim(), postava: forma.postava.trim(), email: forma.email.trim(), barva: forma.barva };
-      if (forma.id != null) await api.upravitHrace(c.id, forma.id, { ...zaklad, ...forma.profil });
-      else await api.ulozitHrace(c.id, zaklad);
+      const puvodni = forma.id != null ? (hraci ?? []).find((x) => x.id === forma.id) : undefined;
+      if (forma.id != null) await api.upravitHrace(c.id, forma.id, { ...zaklad, ...forma.profil, zeton: forma.zeton });
+      else await api.ulozitHrace(c.id, { ...zaklad, zeton: forma.zeton, portret: forma.profil.portret });
       setForma(null);
       c.obnovit();
       await nacist();
+      if (forma.id != null && puvodni && (puvodni.zeton ?? null) !== forma.zeton) {
+        await nabidnoutObnoveniZetonu({ id: forma.id, ...zaklad, zeton: forma.zeton, portret: forma.profil.portret });
+      }
     } catch (e) {
       c.chyba('Nepodařilo se uložit hráče', e);
     }
@@ -140,6 +147,7 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
       postava: h.postava,
       email: h.email,
       barva: h.barva,
+      zeton: h.zeton ?? v?.zeton ?? null,
       profil: v ? { portret: v.portret ?? null, citat: v.citat ?? '', popis: v.popis ?? '', bonusy: { ...(v.bonusy ?? {}) } } : PRAZDNY_PROFIL,
     });
   };
@@ -216,6 +224,40 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
       c.obnovit();
     } catch (e) {
       c.chyba('Nepodařilo se přiřadit žeton', e);
+    }
+    setPracuje(null);
+  };
+
+  /** Po změně žetonu nabídne přepsání obrázku u žetonů hráče na všech mapách, kde ho má. */
+  const nabidnoutObnoveniZetonu = async (h: { id: number; jmeno: string; postava: string; barva: string; zeton: string | null; portret: string | null }) => {
+    try {
+      const mapyIds = await mapySeZetonem(c.stul.mapy, h.id);
+      if (!mapyIds.length) return;
+      const nazvy = c.stul.mapy.filter((m) => mapyIds.includes(m.id)).map((m) => m.nazev);
+      const text = mapyIds.length === 1 ? `na mapě „${nazvy[0]}“` : `na ${mapyIds.length} mapách (${nazvy.slice(0, 3).join(', ')}${nazvy.length > 3 ? '…' : ''})`;
+      if (!window.confirm(`Hráč ${h.postava || h.jmeno} má žeton ${text}. Aktualizovat jeho obrázek i tam?`)) return;
+      const n = await obnovitZetonHrace(mapyIds, h);
+      c.info(n === 1 ? 'Žeton aktualizován na 1 mapě' : `Žeton aktualizován na mapách: ${n}`);
+      if (mapaId != null) await nactiMapu(mapaId);
+      c.obnovit();
+    } catch (e) {
+      c.chyba('Nepodařilo se aktualizovat žetony na mapách', e);
+    }
+  };
+
+  /** Položí žeton hráče (nebo všech hráčů) na vybranou mapu; kdo tam žeton už má, tomu se jen obnoví obrázek. */
+  const naMapu = async (komu: Ucastnik[]) => {
+    if (mapaId == null || !komu.length) return;
+    setPracuje(komu.length === 1 ? `mapa${komu[0].id}` : 'mapaVse');
+    try {
+      const v = await polozitNaMapu(mapaId, komu);
+      const bez = komu.filter((h) => !h.zeton && !h.portret).length;
+      const casti = [v.pridano ? `na mapu přidáno: ${v.pridano}` : '', v.aktualizovano ? `aktualizováno: ${v.aktualizovano}` : '', bez ? `bez obrázku (barevný kruh): ${bez}` : ''].filter(Boolean);
+      c.info(`${mapaNazev ? `${mapaNazev}: ` : ''}${casti.join(', ') || 'beze změny'}`);
+      await nactiMapu(mapaId);
+      c.obnovit();
+    } catch (e) {
+      c.chyba('Nepodařilo se položit žeton na mapu', e);
     }
     setPracuje(null);
   };
@@ -320,6 +362,11 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
           </select>
         </label>
       )}
+      {mapaId != null && seznam.length > 0 && (
+        <button type="button" className="ov-tl siroke" disabled={pracuje === 'mapaVse'} onClick={() => void naMapu(seznam)} title="Položí žetony všech hráčů v řadě na vybranou mapu">
+          {pracuje === 'mapaVse' ? 'Pokládám…' : `🗺 Všechny na mapu${mapaNazev ? ` (${mapaNazev})` : ''}`}
+        </button>
+      )}
 
       <ul className="hr-seznam">
         {seznam.map((h) => {
@@ -343,11 +390,11 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
           return (
             <li key={h.id} className="hr-karta">
               <div className="hr-hlava">
-                <span className="hr-barva" style={{ background: h.barva }} aria-hidden="true" />
+                <ZetonNahled zeton={h.zeton} barva={h.barva} nazev={h.postava || h.jmeno} velikost={48} />
                 <div className="hr-text">
                   <b>{h.jmeno}</b>
                   <span>{h.postava || 'bez postavy'}</span>
-                  <small>{h.email || 'bez e-mailu'}</small>
+                  {h.email && <small>{h.email}</small>}
                 </div>
                 <button type="button" className="ov-tl maly" onClick={() => upravit(h)} aria-label={`Upravit hráče ${h.jmeno}`}>
                   ✎
@@ -358,7 +405,7 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
               </div>
               <div className="hr-stavy" aria-label={`Stav hráče ${h.jmeno}`}>
                 {!h.email ? (
-                  <span className="hr-stitek varovani">bez e-mailu</span>
+                  <span className="hr-stitek">bez e-mailu (nepovinné)</span>
                 ) : h.pozvano ? (
                   <span className="hr-stitek ok">✓ pozvánka odeslána{datum ? ` ${datum}` : ''}</span>
                 ) : (
@@ -366,12 +413,15 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
                 )}
                 <span className={`hr-stitek ${nastaveni.zapnuto ? 'ok' : 'varovani'}`}>{nastaveni.zapnuto ? 'pohled zapnutý' : 'pohled vypnutý'}</span>
                 {mapaId != null && (
-                  <span className={`hr-stitek ${moje.length ? 'ok' : ''}`}>{moje.length ? `žeton: ${moje.map((t) => t.nazev || 'Žeton').join(', ')}` : 'bez žetonu'}</span>
+                  <span className={`hr-stitek ${moje.length ? 'ok' : ''}`}>{moje.length ? `žeton: ${moje.map((t) => t.nazev || 'Žeton').join(', ')}` : 'není na mapě'}</span>
                 )}
               </div>
 
               {mapaId != null && (
                 <div className="hr-zeton">
+                  <button type="button" className="ov-tl hr-na-mapu" disabled={pracuje === `mapa${h.id}`} onClick={() => void naMapu([h])} title={moje.length ? 'Obnoví obrázek a jméno žetonu na vybrané mapě' : 'Položí žeton hráče na vybranou mapu'}>
+                    {pracuje === `mapa${h.id}` ? 'Pokládám…' : moje.length ? '🗺 Na mapu (obnovit)' : '🗺 Na mapu'}
+                  </button>
                   <label className="ov-pole-radek">
                     <span>Žeton na mapě{mapaNazev ? ` (${mapaNazev})` : ''}</span>
                     <select
@@ -480,7 +530,9 @@ function FormularHrace({ c, forma, onZmena, onUlozit, onZrusit, pracuje }: { c: 
         <input type="text" value={forma.postava} maxLength={80} onChange={(e) => onZmena({ ...forma, postava: e.target.value })} placeholder="např. Turgen" />
       </label>
       <label className="ov-pole">
-        <span>E-mail (pro pozvánku)</span>
+        <span>
+          E-mail <em className="hr-nepovinne">nepovinné, jen pro rozeslání odkazu</em>
+        </span>
         <input type="email" inputMode="email" autoComplete="off" value={forma.email} maxLength={200} onChange={(e) => onZmena({ ...forma, email: e.target.value })} placeholder="hrac@example.cz" aria-invalid={!platnyEmail} />
         {!platnyEmail && <small className="hr-chyba">Neplatný e-mail</small>}
       </label>
@@ -493,6 +545,15 @@ function FormularHrace({ c, forma, onZmena, onUlozit, onZrusit, pracuje }: { c: 
           <input type="color" value={/^#[0-9a-f]{6}$/i.test(forma.barva) ? forma.barva : '#3b82f6'} onChange={(e) => onZmena({ ...forma, barva: e.target.value })} aria-label="Vlastní barva" />
         </div>
       </div>
+      <PoleZetonu
+        c={c}
+        jmeno={forma.jmeno}
+        postava={forma.postava}
+        barva={forma.barva}
+        zeton={forma.zeton}
+        portret={forma.profil.portret}
+        onZmena={(v) => onZmena({ ...forma, zeton: v.zeton, profil: { ...forma.profil, portret: v.portret } })}
+      />
       {forma.id != null && <ProfilEditor c={c} jmeno={forma.postava || forma.jmeno} barva={forma.barva} profil={forma.profil} onZmena={(profil) => onZmena({ ...forma, profil })} />}
       <div className="ov-dva">
         <button type="button" className="ov-tl" onClick={onZrusit}>

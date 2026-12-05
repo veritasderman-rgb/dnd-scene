@@ -90,7 +90,7 @@ export async function nacistStul(id: string): Promise<Stul | null> {
     db`SELECT id, typ, youtube_id AS "youtubeId", url, nazev, poradi, sirka, vyska FROM sceny WHERE stul_id = ${id} ORDER BY poradi, id`,
     db`SELECT id, url, nazev FROM zvuky WHERE stul_id = ${id} ORDER BY id`,
     db`SELECT id, nazev, podklad FROM mapy WHERE stul_id = ${id} ORDER BY id`,
-    db`SELECT id, nazev, url, kategorie FROM zetony WHERE stul_id = ${id} ORDER BY kategorie, nazev, id`,
+    db`SELECT id, nazev, url, kategorie FROM zetony WHERE stul_id = ${id} AND kategorie <> 'postava' ORDER BY kategorie, nazev, id`,
     aktivniId ? nacistMapu(aktivniId, id) : Promise.resolve(null),
     db`SELECT id, nazev, zaklad, uprava, staty, obrazek, kategorie, poznamky FROM nepratele WHERE stul_id = ${id} ORDER BY nazev, id`,
     db`SELECT id, nazev, ikona, data, poradi FROM presety WHERE stul_id = ${id} ORDER BY poradi, id`,
@@ -99,7 +99,7 @@ export async function nacistStul(id: string): Promise<Stul | null> {
     db`SELECT id, nazev, ikona, kroky, poradi FROM cutsceny WHERE stul_id = ${id} ORDER BY poradi, id`,
     db`SELECT id, nazev, typ, zadani, napovedy, reseni, obrazek, poznamky, poradi FROM zahady WHERE stul_id = ${id} ORDER BY poradi, id`,
     db`SELECT id, nazev, polozky FROM sady_nepratel WHERE stul_id = ${id} ORDER BY nazev, id`,
-    db`SELECT id, jmeno, postava, barva, portret, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${id} ORDER BY id`,
+    db`SELECT id, jmeno, postava, barva, portret, zeton, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${id} ORDER BY id`,
   ]);
   return {
     id: r.id,

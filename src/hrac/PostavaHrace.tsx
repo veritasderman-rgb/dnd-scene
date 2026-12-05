@@ -25,7 +25,7 @@ export default function PostavaHrace({ ja, tokeny, maMapu, smiHp, onHp, onStav, 
     <div className={`hr-obsah hr-postava ${vlozene ? 'vlozene' : ''}`}>
       <section className="hr-karta hr-postava-hlava">
         <div className="hr-postava-znak" style={{ background: ja.barva }} aria-hidden>
-          {portret ? <img src={portret} alt="" draggable={false} /> : (ja.postava || ja.jmeno).slice(0, 1).toUpperCase()}
+          {portret || ja.zeton ? <img src={portret || ja.zeton || ""} alt="" draggable={false} /> : (ja.postava || ja.jmeno).slice(0, 1).toUpperCase()}
         </div>
         <div>
           <h2 style={{ color: ja.barva }}>{ja.postava || ja.jmeno}</h2>

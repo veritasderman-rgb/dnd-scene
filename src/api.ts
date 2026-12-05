@@ -89,7 +89,7 @@ export const api = {
       body: data,
       headers: { 'content-type': data.type || 'image/jpeg' },
     }),
-  nahratZeton: (id: string, data: Blob, nazev: string, kategorie: KategorieZetonu) =>
+  nahratZeton: (id: string, data: Blob, nazev: string, kategorie: KategorieZetonu | 'postava') =>
     volat<Zeton>(`/api/upload?id=${id}&druh=zeton&nazev=${encodeURIComponent(nazev)}&kategorie=${kategorie}`, {
       method: 'POST',
       body: data,
@@ -160,7 +160,7 @@ export const api = {
   /** Kdo jsem (podle klíče z odkazu) – bez PINu. */
   hracPodleKlice: (k: string) => volat<HracVerejny & { stulId: string }>(`/api/hraci?k=${encodeURIComponent(k)}`),
   hraci: (id: string) => volat<Ucastnik[]>(`/api/hraci?stul=${id}`),
-  ulozitHrace: (id: string, h: { id?: number; jmeno: string; postava: string; email: string; barva?: string }) =>
+  ulozitHrace: (id: string, h: { id?: number; jmeno: string; postava: string; email: string; barva?: string; portret?: string | null; zeton?: string | null }) =>
     volat<{ id: number }>(`/api/hraci?stul=${id}`, { method: 'POST', body: JSON.stringify(h) }),
   smazatHrace: (id: string, hracId: number) => volat<{ ok: true }>(`/api/hraci?stul=${id}&ucastnik=${hracId}`, { method: 'DELETE' }),
   /** Rozešle osobní odkazy e-mailem (všem s e-mailem, nebo jen vybraným ids). */
@@ -199,7 +199,7 @@ export const api = {
   zapisekPj: (id: string, text: string) => volat<{ id: number }>(`/api/stul?id=${id}&akce=zapisek`, { method: 'POST', body: JSON.stringify({ text }) }),
   smazatZapisek: (id: string, zapisekId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&zapisek=${zapisekId}`, { method: 'DELETE' }),
   /** PJ upraví hráči bonusy pro tajné hody, portrét, citát a popis vizitky. */
-  upravitHrace: (id: string, hracId: number, zmena: { bonusy?: Record<string, number>; portret?: string | null; citat?: string; popis?: string; jmeno: string; postava: string; email: string; barva?: string }) =>
+  upravitHrace: (id: string, hracId: number, zmena: { bonusy?: Record<string, number>; portret?: string | null; zeton?: string | null; citat?: string; popis?: string; jmeno: string; postava: string; email: string; barva?: string }) =>
     volat<{ id: number }>(`/api/hraci?stul=${id}`, { method: 'POST', body: JSON.stringify({ id: hracId, ...zmena }) }),
   kouzla: (q = '', filtr: { uroven?: number; klice?: string[] } = {}) =>
     volat<KouzloPrehled[]>(`/api/bestiar?kouzla&q=${encodeURIComponent(q)}${filtr.uroven != null ? `&uroven=${filtr.uroven}` : ''}${filtr.klice ? `&klice=${encodeURIComponent(filtr.klice.join(','))}` : ''}`),

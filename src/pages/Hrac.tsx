@@ -297,7 +297,7 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
         ?
       </button>
       <button type="button" className="hr-kulate hr-hlavicka-tl postava" aria-label="Moje postava" title="Moje postava" onClick={() => setPostavaOtevrena(true)} style={{ borderColor: ja.barva }}>
-        {vizitka.portret ? <img src={vizitka.portret} alt="" draggable={false} /> : <span style={{ color: ja.barva }}>{(ja.postava || ja.jmeno).slice(0, 1).toUpperCase()}</span>}
+        {vizitka.portret || ja.zeton ? <img src={vizitka.portret || ja.zeton || ""} alt="" draggable={false} /> : <span style={{ color: ja.barva }}>{(ja.postava || ja.jmeno).slice(0, 1).toUpperCase()}</span>}
         {neprectene.length > 0 && <i className="hr-hlavicka-znacka" />}
       </button>
       <span className={`hr-spojeni ${spojeno ? 'ok' : 'ne'}`} title={spojeno ? 'Připojeno' : 'Spojení ztraceno'} aria-label={spojeno ? 'Připojeno' : 'Spojení ztraceno'} />

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import Tip from '../spolecne/Tip';
 import type { KategorieZetonu, MapaPrehled, Nepritel, SadaNepratel, Zeton } from '../types';
+import type { HracZeton } from './zetonyHracu';
 import { crText } from '../bestiar';
 import { Ikona } from './Ikony';
 import { MIME_ZETON } from './PlatnoEditoru';
@@ -29,6 +30,11 @@ interface Props {
   onRychlyZeton: () => void;
   onSmazatZeton: (z: Zeton) => void;
   onPolozit: (z: Zeton) => void;
+  /* hráči dobrodružství (nepovinné) */
+  hraci?: HracZeton[];
+  /** id hráčů, kteří už mají žeton na otevřené mapě */
+  hraciNaMape?: Set<string>;
+  onPolozitHrace?: (h: HracZeton) => void;
   /* nepřátelé dobrodružství */
   nepratele: Nepritel[];
   nahodneHp: boolean;
@@ -225,6 +231,45 @@ export default function LevyPanel(p: Props) {
           </>
         )}
         <div className="me-paleta">
+          {p.hraci && p.hraci.length > 0 && (
+            <div className="me-paleta-skupina me-hraci-skupina">
+              <h3>
+                <i style={{ background: BARVY_KATEGORII.hrac }} />
+                Družina
+                <Tip nadpis="Družina (hráči dobrodružství)">
+                  Družina z panelu Hráči. Přetažením na mapu (nebo klikem) vznikne žeton propojený s hráčem, takže ho na telefonu smí posouvat. Kdo už na mapě je, má zelenou tečku a klik ho jen vybere.
+                </Tip>
+              </h3>
+              <div className="me-paleta-mrizka">
+                {p.hraci.map((h) => {
+                  const nazev = h.postava || h.jmeno;
+                  const obr = h.zeton || h.portret;
+                  const naMape = p.hraciNaMape?.has(String(h.id));
+                  return (
+                    <div
+                      key={h.id}
+                      className="me-paleta-zeton"
+                      draggable
+                      title={`${nazev}${h.postava && h.jmeno ? ` (hraje ${h.jmeno})` : ''} – přetáhni na mapu, nebo klikni${naMape ? ' (na mapě už je)' : ''}`}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(MIME_ZETON, JSON.stringify({ hrac: h.id }));
+                        e.dataTransfer.effectAllowed = 'copy';
+                        const img = e.currentTarget.querySelector('.me-paleta-obr');
+                        if (img) e.dataTransfer.setDragImage(img, 22, 22);
+                      }}
+                      onClick={() => p.onPolozitHrace?.(h)}
+                    >
+                      <span className={`me-paleta-obr ${h.zeton ? 'me-hrac-zeton' : ''}`} style={{ borderColor: h.zeton ? 'transparent' : h.barva }}>
+                        {obr ? <img src={obr} alt="" draggable={false} loading="lazy" /> : <b className="me-paleta-inicialy" style={{ background: h.barva }}>{inicialy(nazev)}</b>}
+                      </span>
+                      <span className="me-paleta-nazev">{nazev}</span>
+                      {naMape && <span className="me-hrac-na-mape" title="Na této mapě už je" />}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="me-paleta-skupina me-nepratele-skupina">
             <h3>
               <i style={{ background: BARVY_KATEGORII.nepritel }} />

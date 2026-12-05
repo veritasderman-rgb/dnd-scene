@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     return json((rows as { id: number; ucastnikId: number }[]).map((r) => ({ ...r, id: Number(r.id), ucastnikId: Number(r.ucastnikId) })));
   }
   if (k) {
-    const rows = (await db`SELECT id, stul_id AS "stulId", jmeno, postava, barva, portret, citat, popis, bonusy, kouzla FROM ucastnici WHERE klic = ${k}`) as {
+    const rows = (await db`SELECT id, stul_id AS "stulId", jmeno, postava, barva, portret, zeton, citat, popis, bonusy, kouzla FROM ucastnici WHERE klic = ${k}`) as {
       id: number; stulId: string; jmeno: string; postava: string; barva: string;
     }[];
     if (!rows.length) return chyba('Neplatný odkaz hráče', 404);
@@ -39,7 +39,7 @@ export async function GET(req: Request) {
   if (zamitnuto) return zamitnuto;
   const stul = parametr(req, 'stul');
   if (!stul) return chyba('Chybí stul');
-  const rows = (await db`SELECT id, jmeno, postava, email, klic, barva, pozvano, portret, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${stul} ORDER BY id`) as (Ucastnik & { klic: string })[];
+  const rows = (await db`SELECT id, jmeno, postava, email, klic, barva, pozvano, portret, zeton, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${stul} ORDER BY id`) as (Ucastnik & { klic: string })[];
   return json(rows.map((r) => radek(req, r, stul)));
 }
 
@@ -173,16 +173,19 @@ export async function POST(req: Request) {
   const id = Number(telo.id) || 0;
   const bonusy = telo.bonusy && typeof telo.bonusy === 'object' ? JSON.stringify(telo.bonusy) : null;
   const portret = telo.portret === undefined ? undefined : telo.portret ? String(telo.portret) : null;
-  if (id && (bonusy || portret !== undefined || telo.citat !== undefined || telo.popis !== undefined)) {
+  const zeton = telo.zeton === undefined ? undefined : telo.zeton ? String(telo.zeton) : null;
+  if (id && (bonusy || portret !== undefined || zeton !== undefined || telo.citat !== undefined || telo.popis !== undefined)) {
     await db`UPDATE ucastnici SET bonusy = coalesce(${bonusy}::jsonb, bonusy),
       portret = CASE WHEN ${portret !== undefined} THEN ${portret ?? null} ELSE portret END,
+      zeton = CASE WHEN ${zeton !== undefined} THEN ${zeton ?? null} ELSE zeton END,
       citat = coalesce(${telo.citat === undefined ? null : String(telo.citat).slice(0, 300)}, citat),
       popis = coalesce(${telo.popis === undefined ? null : String(telo.popis).slice(0, 1000)}, popis)
       WHERE id = ${id} AND stul_id = ${stul}`;
   }
   const rows = (id
     ? await db`UPDATE ucastnici SET jmeno = ${jmeno}, postava = ${postava}, email = ${email}, barva = ${barva} WHERE id = ${id} AND stul_id = ${stul} RETURNING id`
-    : await db`INSERT INTO ucastnici (stul_id, jmeno, postava, email, klic, barva) VALUES (${stul}, ${jmeno}, ${postava}, ${email}, ${nahodneId(24)}, ${barva}) RETURNING id`) as { id: number }[];
+    : await db`INSERT INTO ucastnici (stul_id, jmeno, postava, email, klic, barva, portret, zeton)
+        VALUES (${stul}, ${jmeno}, ${postava}, ${email}, ${nahodneId(24)}, ${barva}, ${portret ?? null}, ${zeton ?? null}) RETURNING id`) as { id: number }[];
   if (!rows.length) return chyba('Hráč neexistuje', 404);
   await zvysitVerzi(stul);
   return json({ id: Number(rows[0].id) });

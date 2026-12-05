@@ -65,7 +65,8 @@ export async function POST(req: Request) {
     radek = { ...rows[0], id: Number(rows[0].id) };
   } else if (druh === 'zeton') {
     const k = parametr(req, 'kategorie');
-    const kategorie = k && ['hrac', 'nepritel', 'npc', 'objekt'].includes(k) ? k : 'nepritel';
+    // 'postava' = obrázek hráčského žetonu / portrétu: uloží se (kvůli úklidu souborů při smazání dobrodružství), ale v paletě se neukazuje
+    const kategorie = k && ['hrac', 'nepritel', 'npc', 'objekt', 'postava'].includes(k) ? k : 'nepritel';
     const rows = await db`
       INSERT INTO zetony (stul_id, nazev, url, klic, kategorie) VALUES (${id}, ${nazev || 'Žeton'}, ${url}, ${klic}, ${kategorie})
       RETURNING id, nazev, url, kategorie`;

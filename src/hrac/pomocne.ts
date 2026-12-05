@@ -8,6 +8,8 @@ export interface Ja {
   postava: string;
   barva: string;
   portret?: string | null;
+  /** kulatý hráčský žeton (použije se jako portrét, když chybí vizitka) */
+  zeton?: string | null;
   citat?: string;
   popis?: string;
   /** bonusy pro tajné hody a iniciativu (bonusy.iniciativa) */
