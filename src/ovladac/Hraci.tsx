@@ -4,6 +4,9 @@ import type { Ucastnik } from '../types';
 import { sloucitStav } from '../types';
 import { Prepinac, Sheet } from './Komponenty';
 import type { Ctx } from './Komponenty';
+import { predstavitDruzinu, ProfilEditor, usePredstaveni, zrusitPredstaveni } from './Vizitky';
+import type { ProfilHrace } from './Vizitky';
+import ZpravyHracum from './ZpravyHracum';
 
 export const BARVY_HRACU = ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#4cc9f0', '#3b82f6', '#9b5de5', '#f15bb5'];
 
@@ -42,7 +45,10 @@ interface Formular {
   postava: string;
   email: string;
   barva: string;
+  profil: ProfilHrace;
 }
+
+const PRAZDNY_PROFIL: ProfilHrace = { portret: null, citat: '', popis: '', bonusy: {} };
 
 function dalsiBarva(hraci: Ucastnik[]) {
   return BARVY_HRACU.find((b) => !hraci.some((h) => h.barva.toLowerCase() === b)) ?? BARVY_HRACU[hraci.length % BARVY_HRACU.length];
@@ -52,6 +58,8 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
   const [hraci, setHraci] = useState<Ucastnik[] | null>(null);
   const [forma, setForma] = useState<Formular | null>(null);
   const [pracuje, setPracuje] = useState<string | null>(null);
+  const [zprava, setZprava] = useState<Ucastnik | null>(null);
+  const predstaveni = usePredstaveni();
   const nastaveni = sloucitStav(c.stav).hraci;
 
   const nacist = useCallback(async () => {
@@ -72,8 +80,11 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
     if (!forma || !forma.jmeno.trim()) return;
     setPracuje('uloz');
     try {
-      await api.ulozitHrace(c.id, { ...forma, jmeno: forma.jmeno.trim(), postava: forma.postava.trim(), email: forma.email.trim() });
+      const zaklad = { jmeno: forma.jmeno.trim(), postava: forma.postava.trim(), email: forma.email.trim(), barva: forma.barva };
+      if (forma.id != null) await api.upravitHrace(c.id, forma.id, { ...zaklad, ...forma.profil });
+      else await api.ulozitHrace(c.id, zaklad);
       setForma(null);
+      c.obnovit();
       await nacist();
     } catch (e) {
       c.chyba('Nepodařilo se uložit hráče', e);
@@ -92,6 +103,32 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
       c.chyba('Nepodařilo se smazat hráče', e);
     }
     setPracuje(null);
+  };
+
+  const upravit = (h: Ucastnik) => {
+    const v = c.stul.hraci.find((x) => x.id === h.id);
+    setForma({
+      id: h.id,
+      jmeno: h.jmeno,
+      postava: h.postava,
+      email: h.email,
+      barva: h.barva,
+      profil: v ? { portret: v.portret ?? null, citat: v.citat ?? '', popis: v.popis ?? '', bonusy: { ...(v.bonusy ?? {}) } } : PRAZDNY_PROFIL,
+    });
+  };
+
+  const vizitka = (h: Ucastnik) => {
+    api.udalost(c.id, { typ: 'vizitka', hracId: h.id }).then(
+      () => c.info(`Vizitka na TV: ${h.postava || h.jmeno}`),
+      (e) => c.chyba('Nepodařilo se ukázat vizitku na TV', e),
+    );
+  };
+
+  const predstavit = () => {
+    const ids = (hraci ?? []).map((h) => h.id);
+    if (!ids.length) return;
+    predstavitDruzinu(c, ids);
+    c.info(`Představuji družinu (${ids.length}), vizitky po 6 s`);
   };
 
   const kopirovat = async (h: Ucastnik) => {
@@ -172,6 +209,19 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
       </div>
 
       <div className="ov-podnadpis">Družina {hraci ? `(${hraci.length})` : ''}</div>
+      {hraci && hraci.length > 0 && (
+        <div className="hr-predstavit">
+          {predstaveni ? (
+            <button type="button" className="ov-tl nebezpecne siroke" style={{ marginTop: 0 }} onClick={zrusitPredstaveni}>
+              Zastavit představování ({predstaveni.hotovo}/{predstaveni.celkem})
+            </button>
+          ) : (
+            <button type="button" className="ov-tl siroke" style={{ marginTop: 0 }} onClick={predstavit}>
+              🎭 Představit družinu na TV (vizitka každých 6 s)
+            </button>
+          )}
+        </div>
+      )}
       {hraci === null && <p className="ov-prazdno">Načítám…</p>}
       {hraci && hraci.length === 0 && !forma && <p className="ov-prazdno">Zatím žádní hráči. Přidej prvního.</p>}
 
@@ -179,7 +229,7 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
         {hraci?.map((h) =>
           forma?.id === h.id ? (
             <li key={h.id} className="hr-karta upravovany">
-              <FormularHrace forma={forma} onZmena={setForma} onUlozit={ulozit} onZrusit={() => setForma(null)} pracuje={pracuje === 'uloz'} />
+              <FormularHrace c={c} forma={forma} onZmena={setForma} onUlozit={ulozit} onZrusit={() => setForma(null)} pracuje={pracuje === 'uloz'} />
             </li>
           ) : (
             <li key={h.id} className="hr-karta">
@@ -190,7 +240,7 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
                   <span>{h.postava || 'bez postavy'}</span>
                   <small>{h.email || 'bez e-mailu'} · {datumPozvani(h.pozvano)}</small>
                 </div>
-                <button type="button" className="ov-tl maly" onClick={() => setForma({ id: h.id, jmeno: h.jmeno, postava: h.postava, email: h.email, barva: h.barva })} aria-label={`Upravit hráče ${h.jmeno}`}>
+                <button type="button" className="ov-tl maly" onClick={() => upravit(h)} aria-label={`Upravit hráče ${h.jmeno}`}>
                   ✎
                 </button>
                 <button type="button" className="ov-tl maly nebezpecne" disabled={pracuje === `smaz${h.id}`} onClick={() => smazat(h)} aria-label={`Smazat hráče ${h.jmeno}`}>
@@ -198,6 +248,12 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
                 </button>
               </div>
               <div className="hr-akce">
+                <button type="button" className="ov-tl" onClick={() => setZprava(h)}>
+                  ✉ Napsat soukromě
+                </button>
+                <button type="button" className="ov-tl" onClick={() => vizitka(h)}>
+                  🪪 Vizitka na TV
+                </button>
                 <button type="button" className="ov-tl" onClick={() => kopirovat(h)}>
                   Kopírovat odkaz
                 </button>
@@ -220,11 +276,11 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
 
       {forma && forma.id == null ? (
         <div className="hr-karta upravovany">
-          <FormularHrace forma={forma} onZmena={setForma} onUlozit={ulozit} onZrusit={() => setForma(null)} pracuje={pracuje === 'uloz'} />
+          <FormularHrace c={c} forma={forma} onZmena={setForma} onUlozit={ulozit} onZrusit={() => setForma(null)} pracuje={pracuje === 'uloz'} />
         </div>
       ) : (
         <div className="ov-dva">
-          <button type="button" className="ov-tl zlate" onClick={() => setForma({ jmeno: '', postava: '', email: '', barva: dalsiBarva(hraci ?? []) })}>
+          <button type="button" className="ov-tl zlate" onClick={() => setForma({ jmeno: '', postava: '', email: '', barva: dalsiBarva(hraci ?? []), profil: PRAZDNY_PROFIL })}>
             + Přidat hráče
           </button>
           <button type="button" className="ov-tl" disabled={!sEmailem || pracuje === 'vsem'} onClick={rozeslat} title={sEmailem ? '' : 'Žádný hráč nemá e-mail'}>
@@ -232,11 +288,12 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
           </button>
         </div>
       )}
+      {zprava && <ZpravyHracum c={c} hrac={zprava} onZavrit={() => setZprava(null)} />}
     </Sheet>
   );
 }
 
-function FormularHrace({ forma, onZmena, onUlozit, onZrusit, pracuje }: { forma: Formular; onZmena: (f: Formular) => void; onUlozit: () => void; onZrusit: () => void; pracuje: boolean }) {
+function FormularHrace({ c, forma, onZmena, onUlozit, onZrusit, pracuje }: { c: Ctx; forma: Formular; onZmena: (f: Formular) => void; onUlozit: () => void; onZrusit: () => void; pracuje: boolean }) {
   const platnyEmail = !forma.email.trim() || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(forma.email.trim());
   return (
     <form
@@ -268,6 +325,7 @@ function FormularHrace({ forma, onZmena, onUlozit, onZrusit, pracuje }: { forma:
           <input type="color" value={/^#[0-9a-f]{6}$/i.test(forma.barva) ? forma.barva : '#3b82f6'} onChange={(e) => onZmena({ ...forma, barva: e.target.value })} aria-label="Vlastní barva" />
         </div>
       </div>
+      {forma.id != null && <ProfilEditor c={c} jmeno={forma.postava || forma.jmeno} barva={forma.barva} profil={forma.profil} onZmena={(profil) => onZmena({ ...forma, profil })} />}
       <div className="ov-dva">
         <button type="button" className="ov-tl" onClick={onZrusit}>
           Zrušit

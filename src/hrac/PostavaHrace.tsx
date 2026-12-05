@@ -11,15 +11,21 @@ interface Props {
   /** smí hráč sám upravovat HP (nastavení PJ „vlastniHp“) */
   smiHp?: boolean;
   onHp?: (tokenId: string, rezim: 'zasah' | 'leceni') => void;
+  /** ťuknutí na stav vysvětlí pravidlo */
+  onStav?: (klic: string) => void;
+  /** vložené do listu (bez vlastního posouvání) */
+  vlozene?: boolean;
+  /** portrét z vizitky */
+  portret?: string | null;
 }
 
 /** Moje postava: žetony přiřazené hráči na mapě – HP, AC, stavy, světlo a vidění ve tmě. */
-export default function PostavaHrace({ ja, tokeny, maMapu, smiHp, onHp }: Props) {
+export default function PostavaHrace({ ja, tokeny, maMapu, smiHp, onHp, onStav, vlozene, portret }: Props) {
   return (
-    <div className="hr-obsah hr-postava">
+    <div className={`hr-obsah hr-postava ${vlozene ? 'vlozene' : ''}`}>
       <section className="hr-karta hr-postava-hlava">
         <div className="hr-postava-znak" style={{ background: ja.barva }} aria-hidden>
-          {(ja.postava || ja.jmeno).slice(0, 1).toUpperCase()}
+          {portret ? <img src={portret} alt="" draggable={false} /> : (ja.postava || ja.jmeno).slice(0, 1).toUpperCase()}
         </div>
         <div>
           <h2 style={{ color: ja.barva }}>{ja.postava || ja.jmeno}</h2>
@@ -90,10 +96,18 @@ export default function PostavaHrace({ ja, tokeny, maMapu, smiHp, onHp }: Props)
             <div className="hr-stavy">
               {stavy.length ? (
                 stavy.map((s) => (
-                  <span key={s.def.klic} className={`hr-stav ${s.auto ? 'auto' : ''}`} style={{ ['--stav' as string]: s.def.barva }}>
+                  <button
+                    key={s.def.klic}
+                    type="button"
+                    className={`hr-stav ${s.auto ? 'auto' : ''} ${onStav ? 'klik' : ''}`}
+                    style={{ ['--stav' as string]: s.def.barva }}
+                    onClick={() => onStav?.(s.def.klic)}
+                    aria-label={`${s.def.nazev}: vysvětlit pravidlo`}
+                  >
                     <i aria-hidden />
                     {s.def.nazev}
-                  </span>
+                    {onStav && <b aria-hidden>?</b>}
+                  </button>
                 ))
               ) : (
                 <span className="hr-drobne">Žádné stavy</span>

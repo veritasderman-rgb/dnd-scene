@@ -7,6 +7,13 @@ export interface Ja {
   jmeno: string;
   postava: string;
   barva: string;
+  portret?: string | null;
+  citat?: string;
+  popis?: string;
+  /** bonusy pro tajné hody a iniciativu (bonusy.iniciativa) */
+  bonusy?: Record<string, number>;
+  /** klíče kouzel ze SRD, která postava zná */
+  kouzla?: string[];
 }
 
 export type Vyhoda = 'normal' | 'vyhoda' | 'nevyhoda';

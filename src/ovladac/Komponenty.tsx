@@ -216,6 +216,12 @@ export function Listek({ sprava, zavrit }: { sprava: { id: number; text: string;
   );
 }
 
+/** Zásobník otevřených listů: Escape zavře jen ten nejvrchnější (jeden společný posluchač). */
+const otevreneListy: { zavrit: () => void }[] = [];
+function klavesaListu(e: KeyboardEvent) {
+  if (e.key === 'Escape') otevreneListy[otevreneListy.length - 1]?.zavrit();
+}
+
 /** Spodní lišta (na telefonu), případně celoobrazovkový list. */
 export function Sheet({
   nadpis,
@@ -232,11 +238,18 @@ export function Sheet({
   plny?: boolean;
   extra?: ReactNode;
 }) {
+  const zavrit = useRef(onZavrit);
+  zavrit.current = onZavrit;
   useEffect(() => {
-    const f = (e: KeyboardEvent) => e.key === 'Escape' && onZavrit();
-    window.addEventListener('keydown', f);
-    return () => window.removeEventListener('keydown', f);
-  }, [onZavrit]);
+    const polozka = { zavrit: () => zavrit.current() };
+    if (!otevreneListy.length) window.addEventListener('keydown', klavesaListu);
+    otevreneListy.push(polozka);
+    return () => {
+      const i = otevreneListy.indexOf(polozka);
+      if (i >= 0) otevreneListy.splice(i, 1);
+      if (!otevreneListy.length) window.removeEventListener('keydown', klavesaListu);
+    };
+  }, []);
   return (
     <div className="ov-zaves" onClick={onZavrit}>
       <div

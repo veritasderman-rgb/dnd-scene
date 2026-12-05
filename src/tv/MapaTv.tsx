@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import type { Iniciativa, Mapa, SablonaDosahu, Token } from '../types';
-import type { Kamera } from '../mapa/kamera';
+import type { HerniCas, Iniciativa, Mapa, SablonaDosahu, Token, ZonaZvuku } from '../types';
+import type { Kamera, Obdelnik } from '../mapa/kamera';
 import { easeInOut, easeOut, prizpusobit, prolnoutKamery } from '../mapa/kamera';
+import { aktivniZony } from '../mapa/efekty';
 import { normalizovatMapu } from '../mapa/tokeny';
 import { polozkaNaTahu } from '../mapa/stavy';
 import { VykreslovacMapy } from '../mapa/vykreslovac';
@@ -9,6 +10,10 @@ import { VideoPozadi } from '../mapa/videoPozadi';
 import { zmerPlatno } from './platno';
 
 const KAMERA_MS = 800;
+/** přesun kamery za žetonem na tahu */
+const SLEDOVANI_MS = 900;
+/** kolik políček kolem žetonu na tahu má být vidět (šířka × výška) */
+const SLEDOVANI_POLI: [number, number] = [8, 5];
 const TOKEN_MS = 300;
 /** prolnutí šablony dosahu při objevení / zmizení */
 const SABLONA_MS = 450;
@@ -29,18 +34,35 @@ interface AnimTokenu {
   t0: number;
 }
 
+interface PropsMapyTv {
+  mapa: Mapa | null;
+  /** iniciativa ze stavu stolu – zvýrazní žeton na tahu */
+  iniciativa?: Iniciativa | null;
+  /** herní čas (Stav.cas) – když má mapa zapnuté doplnky.svetloDne, stmívá se podle hodiny a světla žetonů svítí */
+  cas?: HerniCas;
+  /** kamera plynule sleduje žeton na tahu (Stav.kameraSleduje) */
+  kameraSleduje?: boolean;
+  /** zvukové zóny, ve kterých stojí aspoň jeden viditelný hráčský žeton; volá se při každé změně této množiny */
+  onZony?: (aktivni: ZonaZvuku[]) => void;
+}
+
 /**
  * Mapa na televizi: mlha neprůhledná s měkkými okraji, skryté žetony vynechané, plynulá kamera i pohyb žetonů,
- * dynamická mlha (výhled hráčů přes zdi a dveře) a zvýraznění žetonu na tahu (předej `iniciativa` ze stavu stolu).
+ * dynamická mlha (výhled hráčů přes zdi a dveře), zvýraznění žetonu na tahu (předej `iniciativa` ze stavu stolu),
+ * efekty na mapě, den a noc (`cas`), sledování tahu kamerou (`kameraSleduje`) a zvukové zóny (`onZony`).
  */
-export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null; iniciativa?: Iniciativa | null }) {
+export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, onZony }: PropsMapyTv) {
   const platnoRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLDivElement>(null);
   const stavRef = useRef({
     mapa: null as Mapa | null,
     mapaId: -1,
     kamera: null as Kamera | null,
-    animKamery: null as { z: Kamera; do: Kamera; t0: number } | null,
+    animKamery: null as { z: Kamera; do: Kamera; t0: number; ms: number } | null,
+    /** klíč cíle kamery (pohled / sledovaný žeton a jeho pozice) – při změně se kamera plynule přesune */
+    cilKamery: '',
+    sledovat: false,
+    hodina: null as number | null,
     tokeny: new Map<string, AnimTokenu>(),
     naTahu: null as string | null,
     videoHraje: false,
@@ -71,10 +93,19 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
     const ted = performance.now();
     let animuje = false;
 
-    const cil = cilovaKamera(s.mapa, s.w, s.h);
-    if (!s.kamera) s.kamera = cil;
+    const sledovany = s.sledovat && s.naTahu ? s.mapa.tokeny.find((t) => t.id === s.naTahu) ?? null : null;
+    const klic = sledovany ? `t:${sledovany.id}:${Math.round(sledovany.x)}:${Math.round(sledovany.y)}` : `p:${JSON.stringify(s.mapa.pohled ?? null)}`;
+    const cil = sledovany ? kameraNaZeton(s.mapa, sledovany, s.w, s.h) : cilovaKamera(s.mapa, s.w, s.h);
+    if (!s.kamera) {
+      s.kamera = cil;
+      s.cilKamery = klic;
+    } else if (klic !== s.cilKamery) {
+      const zeSledovani = s.cilKamery.startsWith('t:') || klic.startsWith('t:');
+      s.cilKamery = klic;
+      if (s.w > 0) s.animKamery = { z: s.kamera, do: cil, t0: ted, ms: zeSledovani ? SLEDOVANI_MS : KAMERA_MS };
+    }
     if (s.animKamery) {
-      const t = Math.min(1, (ted - s.animKamery.t0) / KAMERA_MS);
+      const t = Math.min(1, (ted - s.animKamery.t0) / s.animKamery.ms);
       s.kamera = prolnoutKamery(s.animKamery.z, s.animKamery.do, easeInOut(t), s.w, s.h);
       if (t >= 1) s.animKamery = null;
       else animuje = true;
@@ -117,7 +148,7 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
       videoRef.current.style.transform = `translate3d(${k.x}px, ${k.y}px, 0) scale(${k.zoom})`;
     }
 
-    v.kreslit(ctx, {
+    const animaceMapy = v.kreslit(ctx, {
       sirka: s.w,
       vyska: s.h,
       dpr: s.dpr,
@@ -136,8 +167,9 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
       doplnky: s.mapa.doplnky ? { ...s.mapa.doplnky, sablony } : null,
       pruhlednostSablon: pruhlednost,
       postupTrasy: easeInOut(postupTrasy),
+      hodina: s.hodina,
     });
-    if (animuje || s.naTahu) naplanovat();
+    if (animuje || animaceMapy || s.naTahu) naplanovat();
   };
 
   // vykreslovač a velikost plátna
@@ -154,7 +186,8 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
       s.h = h;
       s.dpr = dpr;
       if (zmena && s.mapa) {
-        s.kamera = cilovaKamera(s.mapa, w, h);
+        // kamera se přepočítá v dalším snímku (včetně sledování tahu)
+        s.kamera = null;
         s.animKamery = null;
       }
       naplanovat();
@@ -234,14 +267,11 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
       s.tokeny.clear();
       s.kamera = null;
       s.animKamery = null;
+      s.cilKamery = '';
       s.videoHraje = false;
     } else {
-      // plynulý přesun kamery
+      // přesun kamery (změna pohledu / sledovaného žetonu) se řeší při kreslení podle klíče cíle
       const stara = s.mapa;
-      const zmenaPohledu = JSON.stringify(stara?.pohled ?? null) !== JSON.stringify(m.pohled ?? null);
-      if (zmenaPohledu && s.kamera && s.w > 0) {
-        s.animKamery = { z: s.kamera, do: cilovaKamera(m, s.w, s.h), t0: ted };
-      }
       // plynulý pohyb žetonů
       const predchozi = new Map((stara?.tokeny ?? []).map((t) => [t.id, t]));
       const aktivni = new Set<string>();
@@ -284,12 +314,67 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [naTahu, surova]);
 
+  // sledování tahu kamerou (jen při zapnuté iniciativě)
+  const sledovat = Boolean(kameraSleduje && iniciativa?.zapnuta);
+  useEffect(() => {
+    stavRef.current.sledovat = sledovat;
+    naplanovat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sledovat]);
+
+  // herní hodina (den a noc)
+  const hodina = cas && Number.isFinite(cas.hodina) ? cas.hodina : null;
+  useEffect(() => {
+    stavRef.current.hodina = hodina;
+    naplanovat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hodina]);
+
+  // zvukové zóny s hráči: oznam změnu množiny (včetně změny zdroje / hlasitosti aktivní zóny)
+  const onZonyRef = useRef(onZony);
+  onZonyRef.current = onZony;
+  const posledniZony = useRef('');
+  useEffect(() => {
+    const m = surova ? normalizovatMapu(surova) : null;
+    const aktivni = aktivniZony(m);
+    const podpis = aktivni.map((z) => `${z.id}|${z.zdroj}|${z.hlasitost}|${z.nazev}`).join('\n');
+    if (podpis === posledniZony.current) return;
+    posledniZony.current = podpis;
+    onZonyRef.current?.(aktivni);
+  }, [surova]);
+  useEffect(
+    () => () => {
+      if (posledniZony.current) onZonyRef.current?.([]);
+      posledniZony.current = '';
+    },
+    [],
+  );
+
   return (
     <div className="tv-mapa-obsah">
       <div className="tv-mapa-video" ref={videoRef} aria-hidden />
       <canvas className="tv-mapa-platno" ref={platnoRef} />
     </div>
   );
+}
+
+/** Kamera na žeton na tahu: kolem něj ~8 × 5 políček (doplněno na poměr obrazovky), sevřeno do mapy. */
+function kameraNaZeton(m: Mapa, t: Token, w: number, h: number): Kamera {
+  const p = m.podklad;
+  const v = m.mrizka.velikost;
+  const pomer = Math.max(0.1, w / Math.max(1, h));
+  let sirka = Math.max(SLEDOVANI_POLI[0] * v, t.velikost * v * 3);
+  let vyska = Math.max(SLEDOVANI_POLI[1] * v, t.velikost * v * 2);
+  if (sirka / vyska > pomer) vyska = sirka / pomer;
+  else sirka = vyska * pomer;
+  // větší než mapa → ukaž celou mapu v daném směru
+  if (sirka >= p.sirka && vyska >= p.vyska) return cilovaKamera({ ...m, pohled: null }, w, h);
+  const r: Obdelnik = { x: t.x - sirka / 2, y: t.y - vyska / 2, sirka, vyska };
+  if (sirka <= p.sirka) r.x = Math.max(0, Math.min(p.sirka - sirka, r.x));
+  else r.x = (p.sirka - sirka) / 2;
+  if (vyska <= p.vyska) r.y = Math.max(0, Math.min(p.vyska - vyska, r.y));
+  else r.y = (p.vyska - vyska) / 2;
+  return prizpusobit(r, Math.max(1, w), Math.max(1, h), 0);
 }
 
 function cilovaKamera(m: Mapa, w: number, h: number): Kamera {

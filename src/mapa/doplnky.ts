@@ -3,7 +3,8 @@
  * Geometrie je v pixelech podkladu; velikosti šablon ve stopách (přepočet přes mřížku).
  */
 import { vychoziDoplnky } from '../types';
-import type { DoplnkyMapy, Mrizka, SablonaDosahu, Token, TrasaMapy } from '../types';
+import type { DoplnkyMapy, EfektNaMape, Mrizka, SablonaDosahu, Token, TrasaMapy, ZonaZvuku } from '../types';
+import { normalizovatEfekt, normalizovatZonu } from './efekty';
 
 export type TvarSablony = SablonaDosahu['tvar'];
 
@@ -70,6 +71,14 @@ export function normalizovatTrasu(t: Partial<TrasaMapy> | null | undefined): Tra
   return { body, barva: typeof t.barva === 'string' && t.barva ? t.barva : BARVA_TRASY, verejna: t.verejna !== false };
 }
 
+export function normalizovatPatro(p: unknown): NonNullable<DoplnkyMapy['patro']> | null {
+  if (!p || typeof p !== 'object') return null;
+  const x = p as Partial<NonNullable<DoplnkyMapy['patro']>>;
+  const skupina = typeof x.skupina === 'string' ? x.skupina.trim().slice(0, 80) : '';
+  if (!skupina) return null;
+  return { skupina, nazev: typeof x.nazev === 'string' ? x.nazev.trim().slice(0, 60) : '', poradi: cislo(x.poradi, 0) };
+}
+
 export function normalizovatDoplnky(d: Partial<DoplnkyMapy> | null | undefined): DoplnkyMapy {
   const z = { ...vychoziDoplnky, ...(d ?? {}) };
   return {
@@ -77,6 +86,11 @@ export function normalizovatDoplnky(d: Partial<DoplnkyMapy> | null | undefined):
     sablony: (Array.isArray(z.sablony) ? z.sablony : []).map((s) => normalizovatSablonu(s)).filter((s): s is SablonaDosahu => !!s),
     trasa: normalizovatTrasu(z.trasa),
     milNaPole: typeof z.milNaPole === 'number' && z.milNaPole > 0 ? z.milNaPole : null,
+    patro: normalizovatPatro(z.patro),
+    zony: (Array.isArray(z.zony) ? z.zony : []).map((x) => normalizovatZonu(x)).filter((x): x is ZonaZvuku => !!x),
+    efekty: (Array.isArray(z.efekty) ? z.efekty : []).map((x) => normalizovatEfekt(x)).filter((x): x is EfektNaMape => !!x),
+    svetloDne: Boolean(z.svetloDne),
+    mihotani: z.mihotani !== false,
   };
 }
 

@@ -404,6 +404,47 @@ function kostky(C: K, t: number, krit = 0): number {
   return trvani + 0.9;
 }
 
+
+/** Losování: bubnový roll, který se zrychluje a sílí po `trvani` sekund, závěrečný úder a zvonivý akord. */
+function losovani(C: K, t: number, trvani: number): number {
+  let tt = t;
+  while (tt < t + trvani) {
+    const p = (tt - t) / trvani;
+    const sila = 0.18 + 0.55 * p + rnd() * 0.12;
+    const n = sum(C, C.bily, tt, 0.06);
+    const bp = filtr(C, 'bandpass', 1700 + rnd() * 500, 0.9);
+    const g = obalka(C, tt, 0.001, sila, 0.05);
+    spoj(n, bp, g, C.out);
+    const o = osc(C, 'sine', 150 + rnd() * 12, tt, 0.14);
+    const go = obalka(C, tt, 0.002, 0.28 * sila, 0.09);
+    spoj(o, go, C.out);
+    tt += 0.14 - 0.1 * p * p;
+  }
+  // závěrečný úder
+  const t1 = t + trvani;
+  const o = osc(C, 'sine', 120, t1, 0.9);
+  o.frequency.exponentialRampToValueAtTime(52, t1 + 0.35);
+  const go = obalka(C, t1, 0.003, 1, 0.6);
+  spoj(o, go, C.out);
+  posli(C, go, 0.3);
+  const n = sum(C, C.bily, t1, 0.12);
+  const lp = filtr(C, 'lowpass', 2200);
+  const gn = obalka(C, t1, 0.001, 0.7, 0.1);
+  spoj(n, lp, gn, C.out);
+  // zvonivý akord (dur) po zastavení kola
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    const t2 = t1 + 0.12 + i * 0.07;
+    const oc = osc(C, 'triangle', f, t2, 2.6);
+    const gc = obalka(C, t2, 0.01, 0.2, 2.1);
+    spoj(oc, gc, C.out);
+    posli(C, gc, 0.45);
+    const oh = osc(C, 'sine', f * 2.005, t2, 1.4);
+    const gh = obalka(C, t2, 0.005, 0.06, 1.1);
+    spoj(oh, gh, C.out);
+  });
+  return trvani + 3.2;
+}
+
 const SYNTH: Record<SynthZvuk, (C: K, t: number) => number> = { hrom, vybuch, mec, kouzlo, leceni, srdce, gong, vitr, buben, zvon };
 
 /* ------------------------------------------------------------------ motor */
@@ -514,6 +555,11 @@ export class Zvuky {
   prehratSynth(typ: SynthZvuk) {
     const fn = SYNTH[typ];
     if (fn) this.spustitSynth((C, t) => fn(C, t));
+  }
+
+  /** Bubnový roll losování (trvani v sekundách) a po něm úder se zvonivým akordem. */
+  prehratLosovani(trvani = 4) {
+    this.spustitSynth((C, t) => losovani(C, t, trvani));
   }
 
   /** Chrastění kostky + úder. krit: 1 = přirozená 20, -1 = přirozená 1. */

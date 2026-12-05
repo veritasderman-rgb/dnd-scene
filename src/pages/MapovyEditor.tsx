@@ -4,7 +4,14 @@ import { api, ChybaApi, odkazTv, spustitPolling, ulozitPin } from '../api';
 import { zmensitObrazek } from '../obrazky';
 import { novyOdpocet, posunoutTah as posunoutTahStavu } from '../odpocty';
 import { pridatStavNaZeton, zpracovatVyprsele } from '../ovladac/vyprsele';
-import type { DoplnkyMapy, Dynamika, Iniciativa, KategorieZetonu, Mapa, MapaPrehled, MlhaTah, Mrizka, Nepritel, Odpocet, PolozkaIniciativy, PolozkaKnihovny, PolozkaStatbloku, SablonaDosahu, Stena, Stul, Token, TrasaMapy, Ucastnik, Udalost, Zeton } from '../types';
+import type { DoplnkyMapy, Dynamika, EfektNaMape, Iniciativa, KategorieZetonu, Mapa, MapaPrehled, MlhaTah, Mrizka, Nepritel, Odpocet, PolozkaIniciativy, PolozkaKnihovny, PolozkaStatbloku, SablonaDosahu, SadaNepratel, Stena, Stul, Token, TrasaMapy, Ucastnik, Udalost, ZonaZvuku, Zeton } from '../types';
+import { aplikovatZraneni } from '../zraneni';
+import HromadneAkce from '../mapa/HromadneAkce';
+import { SadaDialog, rozestavitSadu } from '../mapa/Sady';
+import { PrepinacPater } from '../mapa/Patra';
+import type { PolozkaPatra } from '../mapa/Patra';
+import { VYCHOZI_NOVY_EFEKT } from '../mapa/PanelAtmosfery';
+import type { NovyEfekt } from '../mapa/PanelAtmosfery';
 import { sloucitStav } from '../types';
 import { napomer } from '../mapa/kamera';
 import PlatnoEditoru, { JE_MLHA, JE_ZED } from '../mapa/PlatnoEditoru';
@@ -20,7 +27,7 @@ import type { KlicMapy, Planovani } from '../mapa/ukladani';
 import { BARVY_KATEGORII, dalsiJmeno, normalizovatMapu, normalizovatToken, prichytit } from '../mapa/tokeny';
 import { nazevZeSouboru, noveId, pripravitObrazekZetonu } from '../mapa/soubory';
 import { polozkaNaTahu, prepnoutStav, serazenaIniciativa, vycistitPotlaceni } from '../mapa/stavy';
-import { VYCHOZI_MIL_NA_POLE, zasazeneTokeny } from '../mapa/doplnky';
+import { VYCHOZI_MIL_NA_POLE, normalizovatPatro, zasazeneTokeny } from '../mapa/doplnky';
 import { RychlyVyberStavu } from '../mapa/StavyUi';
 import { jePozorovatel, pridatProzkoumano, viditelnePolygony } from '../mapa/vyhled';
 import type { DruhHodu } from '../bestiar/Statblok';
@@ -38,7 +45,8 @@ type Dialog =
   | { typ: 'formular'; zadani: ZadaniFormulare; hotovo: (v: Record<string, string> | null) => void }
   | { typ: 'knihovnaMap' }
   | { typ: 'knihovnaZetonu' }
-  | { typ: 'napoveda' };
+  | { typ: 'napoveda' }
+  | { typ: 'sada'; sada: SadaNepratel | null };
 
 /** Záznam v deníku hodů editoru (počítá se lokálně, hráčům se pošle jen na přání). */
 interface ZaznamHodu {
@@ -68,6 +76,8 @@ const NASTROJE: { n: Nastroj; ikona: string; text: string; klavesa: string }[] =
   { n: 'dosah', ikona: 'dosah', text: 'Šablony dosahu kouzel', klavesa: 'A' },
   { n: 'pravitko', ikona: 'pravitko', text: 'Pravítko', klavesa: 'M' },
   { n: 'trasa', ikona: 'trasa', text: 'Trasa družiny', klavesa: 'C' },
+  { n: 'efekt', ikona: 'efekt', text: 'Efekty na mapě (runa, portál, oheň…)', klavesa: 'E' },
+  { n: 'zona', ikona: 'reproduktor', text: 'Zvuková zóna', klavesa: 'Z' },
 ];
 
 const TIPY: Record<Nastroj, string> = {
@@ -85,6 +95,8 @@ const TIPY: Record<Nastroj, string> = {
   dosah: 'Klik = počátek šablony, tažení = směr a velikost · klik na šablonu ji vybere, táhni ji nebo její úchyty · Delete smaže · Esc ukončí',
   pravitko: 'Táhni mezi dvěma body – na bojové mapě políčka a stopy, na mapě světa míle a dny cesty',
   trasa: 'Klik přidá zastávku na konec trasy · táhni zastávku pro posun · Delete smaže vybranou zastávku · Esc ukončí',
+  efekt: 'Klik položí efekt (nastavení v záložce Efekty) · klik na efekt ho vybere, tažení posune (Alt = volně) · Delete smaže',
+  zona: 'Klikej body obrysu zóny · dvojklik / Enter uzavře · Backspace smaže bod · klik do zóny ji vybere, táhni její vrcholy · Delete smaže',
 };
 
 const EFEKTY: { typ: Udalost['typ']; ikona: string; text: string }[] = [
@@ -158,6 +170,25 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
     vybranyBodTrasyRef.current = v;
     setVybranyBodTrasyState(v);
   }, []);
+  const [vybranyEfekt, setVybranyEfektState] = useState<string | null>(null);
+  const vybranyEfektRef = useRef<string | null>(null);
+  const setVybranyEfekt = useCallback((v: string | null) => {
+    vybranyEfektRef.current = v;
+    setVybranyEfektState(v);
+  }, []);
+  const [vybranaZona, setVybranaZonaState] = useState<string | null>(null);
+  const vybranaZonaRef = useRef<string | null>(null);
+  const setVybranaZona = useCallback((v: string | null) => {
+    vybranaZonaRef.current = v;
+    setVybranaZonaState(v);
+  }, []);
+  const [novyEfekt, setNovyEfekt] = useState<NovyEfekt>(VYCHOZI_NOVY_EFEKT);
+  /** patra ostatních map (načítají se líně, jen když jsou potřeba) */
+  const [infoPater, setInfoPater] = useState<Record<number, NonNullable<DoplnkyMapy['patro']> | null>>({});
+  const nactenaPatra = useRef(new Set<number>());
+  /** nabídka „Přidat do iniciativy“ po položení sady nepřátel */
+  const [nabidkaIniciativy, setNabidkaIniciativy] = useState<{ ids: string[]; text: string; n: number } | null>(null);
+  const polozitSaduRef = useRef<(s: SadaNepratel, x?: number, y?: number) => void>(() => {});
   const nastrojRef = useRef<Nastroj>('vyber');
   nastrojRef.current = nastroj;
 
@@ -209,6 +240,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
     else if (JE_ZED[n]) setZalozka('vyhled');
     else if (n === 'dosah') setZalozka('dosah');
     else if (n === 'trasa') setZalozka('svet');
+    else if (n === 'efekt' || n === 'zona') setZalozka('efekty');
   }, []);
 
   /* ------------------------------------------------------------------ dobrodružství a polling */
@@ -298,6 +330,9 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
     setVybranaStena(null);
     setVybranaSablona(null);
     setVybranyBodTrasy(null);
+    setVybranyEfekt(null);
+    setVybranaZona(null);
+    setNabidkaIniciativy(null);
     setMapa(null);
     if (mapaId == null) {
       history.replaceState(null, '', `/mapa/${id}`);
@@ -334,7 +369,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
     return () => {
       zruseno = true;
     };
-  }, [mapaId, id, setMapa, setStul, setVybrane, setVybranaStena, setVybranaSablona, setVybranyBodTrasy, toast]);
+  }, [mapaId, id, setMapa, setStul, setVybrane, setVybranaStena, setVybranaSablona, setVybranyBodTrasy, setVybranyEfekt, setVybranaZona, toast]);
 
   // změny z jiných zařízení
   obnovitMapuRef.current = () => {
@@ -406,11 +441,13 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         const d = h.hodnota as DoplnkyMapy;
         if (vybranaSablonaRef.current && !d.sablony.some((x) => x.id === vybranaSablonaRef.current)) setVybranaSablona(null);
         if (vybranyBodTrasyRef.current != null && vybranyBodTrasyRef.current >= (d.trasa?.body.length ?? 0)) setVybranyBodTrasy(null);
+        if (vybranyEfektRef.current && !(d.efekty ?? []).some((x) => x.id === vybranyEfektRef.current)) setVybranyEfekt(null);
+        if (vybranaZonaRef.current && !(d.zony ?? []).some((x) => x.id === vybranaZonaRef.current)) setVybranaZona(null);
       }
       return;
     }
     if (m.mlha.tahy.length) zmenit('mlha', { ...m.mlha, tahy: m.mlha.tahy.slice(0, -1) });
-  }, [zmenit, setVybrane, setVybranaStena, setVybranaSablona, setVybranyBodTrasy]);
+  }, [zmenit, setVybrane, setVybranaStena, setVybranaSablona, setVybranyBodTrasy, setVybranyEfekt, setVybranaZona]);
 
   /** Paměť dynamické mlhy: přidá právě viděné oblasti (po dokončení pohybu hráče, otevření dveří…). */
   const aktualizovatProzkoumano = useCallback(() => {
@@ -653,7 +690,12 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
   const onDrop = useCallback(
     (data: string, x: number, y: number) => {
       try {
-        const d = JSON.parse(data) as { zeton?: number; nepritel?: number };
+        const d = JSON.parse(data) as { zeton?: number; nepritel?: number; sada?: number };
+        if (d.sada != null) {
+          const sada = (stulRef.current?.sadyNepratel ?? []).find((q) => q.id === d.sada);
+          if (sada) polozitSaduRef.current(sada, x, y);
+          return;
+        }
         if (d.nepritel != null) {
           const n = (stulRef.current?.nepratele ?? []).find((q) => q.id === d.nepritel);
           if (n) polozitNepritele(n, x, y);
@@ -1174,12 +1216,13 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
     [id, setStul, chyba],
   );
 
-  const doIniciativy = useCallback(async () => {
+  /** Přidá žetony do iniciativy: nepřátelům hodí d20 + bonus ze statbloku, hráčům se zeptá na hod. */
+  const pridatDoIniciativy = useCallback(async (ids: string[]) => {
     const m = mapaRef.current;
     if (!m) return;
     const ini = iniciativaRef.current;
     const uz = new Set(ini.polozky.map((x) => x.tokenId));
-    const tokeny = m.tokeny.filter((t) => vybraneRef.current.includes(t.id) && !uz.has(t.id));
+    const tokeny = m.tokeny.filter((t) => ids.includes(t.id) && !uz.has(t.id));
     if (!tokeny.length) return;
     const hraci = tokeny.filter((t) => t.kategorie === 'hrac');
     let zadane: Record<string, string> = {};
@@ -1213,6 +1256,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
     await zapsatIniciativu(nova);
     toast(nove.length === 1 ? `${nove[0].nazev}: iniciativa ${nove[0].hodnota}` : `Do iniciativy přidáno ${nove.length} žetonů`);
   }, [formular, zapsatIniciativu, toast]);
+  const doIniciativy = useCallback(() => pridatDoIniciativy(vybraneRef.current), [pridatDoIniciativy]);
 
   const zapsatTah = useCallback(
     async (zmena: { iniciativa: Iniciativa; odpocty: Odpocet[] }) => {
@@ -1255,6 +1299,213 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       }
     },
     [id, zapsatTah, toast, chyba, zmenit],
+  );
+
+  /* ------------------------------------------------------------------ efekty a zvukové zóny */
+  const onEfekty = useCallback(
+    (efekty: EfektNaMape[]) => {
+      const m = mapaRef.current;
+      if (!m) return;
+      zmenitDoplnky({ ...m.doplnky, efekty });
+    },
+    [zmenitDoplnky],
+  );
+  const onZony = useCallback(
+    (zony: ZonaZvuku[]) => {
+      const m = mapaRef.current;
+      if (!m) return;
+      zmenitDoplnky({ ...m.doplnky, zony });
+    },
+    [zmenitDoplnky],
+  );
+  const smazatVybranyEfekt = useCallback(() => {
+    const m = mapaRef.current;
+    const eid = vybranyEfektRef.current;
+    if (!m || !eid) return;
+    zmenitDoplnky({ ...m.doplnky, efekty: (m.doplnky.efekty ?? []).filter((x) => x.id !== eid) });
+    setVybranyEfekt(null);
+  }, [zmenitDoplnky, setVybranyEfekt]);
+  const smazatVybranouZonu = useCallback(() => {
+    const m = mapaRef.current;
+    const zid = vybranaZonaRef.current;
+    if (!m || !zid) return;
+    zmenitDoplnky({ ...m.doplnky, zony: (m.doplnky.zony ?? []).filter((x) => x.id !== zid) });
+    setVybranaZona(null);
+  }, [zmenitDoplnky, setVybranaZona]);
+
+  /* ------------------------------------------------------------------ patra */
+  const patroMapy = mapa?.doplnky.patro ?? null;
+  const potrebujiPatra = Boolean(patroMapy) || zalozka === 'efekty';
+  // aktuální mapa: patro bereme z editoru (mění se lokálně)
+  useEffect(() => {
+    if (!mapa) return;
+    nactenaPatra.current.add(mapa.id);
+    setInfoPater((s) => (JSON.stringify(s[mapa.id] ?? null) === JSON.stringify(patroMapy) ? s : { ...s, [mapa.id]: patroMapy }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapa?.id, JSON.stringify(patroMapy)]);
+  // ostatní mapy: líně načíst jejich doplňky (jen když je přepínač pater potřeba)
+  const idMap = stul?.mapy.map((m) => m.id).join(',') ?? '';
+  useEffect(() => {
+    if (!potrebujiPatra || !stul) return;
+    for (const m of stul.mapy) {
+      if (nactenaPatra.current.has(m.id)) continue;
+      nactenaPatra.current.add(m.id);
+      api
+        .mapa(m.id)
+        .then((x) => setInfoPater((s) => ({ ...s, [m.id]: normalizovatPatro(x.doplnky?.patro) })))
+        .catch(() => nactenaPatra.current.delete(m.id));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [potrebujiPatra, idMap]);
+  const skupinyPater = useMemo(() => [...new Set(Object.values(infoPater).filter(Boolean).map((x) => x!.skupina))].sort((a, b) => a.localeCompare(b, 'cs')), [infoPater]);
+  const patra: PolozkaPatra[] = useMemo(() => {
+    if (!patroMapy || !stul) return [];
+    return stul.mapy
+      .filter((m) => (m.id === mapa?.id ? patroMapy : infoPater[m.id])?.skupina === patroMapy.skupina)
+      .map((m) => {
+        const pt = m.id === mapa?.id ? patroMapy : infoPater[m.id]!;
+        return { id: m.id, nazev: pt.nazev || m.nazev, poradi: pt.poradi };
+      })
+      .sort((a, b) => a.poradi - b.poradi || a.nazev.localeCompare(b.nazev, 'cs'));
+  }, [patroMapy, stul, infoPater, mapa?.id]);
+  const jinaPatra = patra.filter((x) => x.id !== mapa?.id);
+
+  const presunoutDoPatra = useCallback(async () => {
+    const m = mapaRef.current;
+    const ids = vybraneRef.current;
+    if (!m || !ids.length) return;
+    const cile = jinaPatra;
+    if (!cile.length) {
+      toast('Tahle mapa nemá další patra – nastav je v záložce Efekty (Patro budovy)', 'chyba');
+      return;
+    }
+    const v = await formular({
+      titulek: 'Přesunout do patra',
+      text: `${ids.length === 1 ? 'Žeton se přesune' : `${ids.length} žetonů se přesune`} na stejné místo jiného patra (budova „${m.doplnky.patro?.skupina ?? ''}“).`,
+      pole: [{ klic: 'cil', popisek: 'Patro', typ: 'volba', vychozi: String(cile[0].id), moznosti: cile.map((x) => ({ hodnota: String(x.id), popisek: x.nazev })) }],
+      potvrdit: 'Přesunout',
+    });
+    if (!v?.cil) return;
+    const cilId = Number(v.cil);
+    const aktualni = mapaRef.current;
+    if (!aktualni) return;
+    const sel = new Set(ids);
+    const presouvane = aktualni.tokeny.filter((t) => sel.has(t.id));
+    try {
+      const cil = normalizovatMapu(await api.mapa(cilId));
+      const obsazena = new Set(cil.tokeny.map((t) => t.id));
+      const presunute = presouvane.map((t) => {
+        const pul = (t.velikost * cil.mrizka.velikost) / 2;
+        return {
+          ...t,
+          id: obsazena.has(t.id) ? noveId() : t.id,
+          x: Math.max(Math.min(pul, cil.podklad.sirka / 2), Math.min(cil.podklad.sirka - pul, t.x)),
+          y: Math.max(Math.min(pul, cil.podklad.vyska / 2), Math.min(cil.podklad.vyska - pul, t.y)),
+        };
+      });
+      await api.zmenitMapu(cilId, { tokeny: [...cil.tokeny, ...presunute] });
+      zmenit('tokeny', aktualni.tokeny.filter((t) => !sel.has(t.id)), { historie: true });
+      setVybrane([]);
+      const nazev = cile.find((x) => x.id === cilId)?.nazev ?? 'jiné patro';
+      toast(presunute.length === 1 ? `${presunute[0].nazev} je teď v patře „${nazev}“` : `${presunute.length} žetonů přesunuto do patra „${nazev}“`);
+      pollRef.current?.obnovit();
+    } catch (e) {
+      chyba('Žetony se nepodařilo přesunout', e);
+    }
+  }, [jinaPatra, formular, zmenit, setVybrane, toast, chyba]);
+
+  /* ------------------------------------------------------------------ hromadné akce */
+  const hromadnyZasah = useCallback(
+    (zmena: number, polovina: ReadonlySet<string>) => {
+      const m = mapaRef.current;
+      const ids = vybraneRef.current;
+      if (!m || !ids.length || !zmena) return;
+      let akt: Mapa = m;
+      const zapisy: string[] = [];
+      let padlo = 0;
+      for (const tid of ids) {
+        const t = akt.tokeny.find((x) => x.id === tid);
+        if (!t || (t.hp == null && t.hpMax == null)) continue;
+        const r = aplikovatZraneni(akt, iniciativaRef.current, { druh: 'token', tokenId: tid }, { zmena, polovina: polovina.has(tid) });
+        if (!r?.tokeny) continue;
+        akt = { ...akt, tokeny: r.tokeny.map((x) => (x.id === tid ? normalizovatToken(vycistitPotlaceni(x)) : x)) };
+        zapisy.push(r.zapis);
+        if (r.padl) padlo++;
+      }
+      if (!zapisy.length) {
+        toast('Vybrané žetony nemají životy', 'chyba');
+        return;
+      }
+      zmenit('tokeny', akt.tokeny, { historie: true });
+      api.zapsatDenik(id, zapisy.join(' · '), 'hp').catch(() => undefined);
+      const n = zapisy.length;
+      toast(
+        `${zmena < 0 ? 'Zásah' : 'Léčení'}: ${n} ${n === 1 ? 'žeton' : n <= 4 ? 'žetony' : 'žetonů'} ${zmena < 0 ? `−${Math.abs(zmena)}` : `+${zmena}`} HP${polovina.size && zmena < 0 ? ` (½: ${[...polovina].filter((x) => ids.includes(x)).length})` : ''}${padlo ? ` · na 0 HP: ${padlo}` : ''} · Ctrl + Z vrátí`,
+      );
+    },
+    [id, zmenit, toast],
+  );
+
+  const smazatVybraneDotaz = useCallback(async () => {
+    const n = vybraneRef.current.length;
+    if (!n) return;
+    const v = await formular({ titulek: `Smazat ${n} ${n === 1 ? 'žeton' : n <= 4 ? 'žetony' : 'žetonů'}?`, text: 'Žetony zmizí z mapy. Jde to vrátit přes Ctrl + Z.', pole: [], potvrdit: 'Smazat', nebezpecne: true });
+    if (v) smazatVybrane();
+  }, [formular, smazatVybrane]);
+
+  /* ------------------------------------------------------------------ sady nepřátel */
+  const nabidkaCasovac = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const polozitSadu = useCallback(
+    (sada: SadaNepratel, x?: number, y?: number) => {
+      const m = mapaRef.current;
+      if (!m) return;
+      const [cx, cy] = x == null || y == null ? platnoApi.current?.stred() ?? [m.podklad.sirka / 2, m.podklad.vyska / 2] : [x, y];
+      const nove = rozestavitSadu(sada, stulRef.current?.nepratele ?? [], m, cx, cy, nahodneHpRef.current);
+      if (!nove.length) {
+        toast('Sada je prázdná – nepřátelé z ní byli smazáni z bestiáře', 'chyba');
+        return;
+      }
+      zmenit('tokeny', [...m.tokeny, ...nove], { historie: true });
+      setVybrane(nove.map((t) => t.id));
+      setZalozka('zeton');
+      setNastroj('vyber');
+      clearTimeout(nabidkaCasovac.current);
+      setNabidkaIniciativy({ ids: nove.map((t) => t.id), text: `${sada.nazev}: ${nove.length} ${nove.length === 1 ? 'nepřítel' : nove.length <= 4 ? 'nepřátelé' : 'nepřátel'} na mapě`, n: Date.now() });
+      nabidkaCasovac.current = setTimeout(() => setNabidkaIniciativy(null), 15000);
+    },
+    [zmenit, setVybrane, setNastroj, toast],
+  );
+  polozitSaduRef.current = polozitSadu;
+
+  const ulozitSadu = useCallback(
+    async (s: Omit<SadaNepratel, 'id'> & { id?: number }) => {
+      try {
+        const r = await api.ulozitSadu(id, s);
+        const sada: SadaNepratel = { id: r.id ?? s.id!, nazev: s.nazev, polozky: s.polozky };
+        setStul((x) => (x ? { ...x, sadyNepratel: [...(x.sadyNepratel ?? []).filter((q) => q.id !== sada.id), sada].sort((a, b) => a.id - b.id) } : x));
+        pollRef.current?.obnovit();
+        toast(s.id ? `Sada „${s.nazev}“ uložena` : `Sada „${s.nazev}“ vytvořena – přetáhni ji na mapu`);
+      } catch (e) {
+        chyba('Sadu se nepodařilo uložit', e);
+        throw e;
+      }
+    },
+    [id, setStul, toast, chyba],
+  );
+
+  const smazatSadu = useCallback(
+    async (s: SadaNepratel) => {
+      const v = await formular({ titulek: 'Smazat sadu?', text: `Sada „${s.nazev}“ zmizí z palety. Nepřátelé v bestiáři i žetony na mapách zůstanou.`, pole: [], potvrdit: 'Smazat sadu', nebezpecne: true });
+      if (!v) return;
+      setStul((x) => (x ? { ...x, sadyNepratel: (x.sadyNepratel ?? []).filter((q) => q.id !== s.id) } : x));
+      try {
+        await api.smazatSadu(id, s.id);
+      } catch (e) {
+        chyba('Sadu se nepodařilo smazat', e);
+      }
+      pollRef.current?.obnovit();
+    },
+    [id, formular, setStul, chyba],
   );
 
   /* ------------------------------------------------------------------ odpočty a hráči u žetonu */
@@ -1361,6 +1612,12 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       case 'KeyC':
         setNastroj('trasa');
         break;
+      case 'KeyE':
+        setNastroj('efekt');
+        break;
+      case 'KeyZ':
+        setNastroj('zona');
+        break;
       case 'KeyS':
         if (vyber) setRychleStavy(true);
         break;
@@ -1391,6 +1648,8 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       case 'Delete':
       case 'Backspace':
         if (nastrojRef.current === 'dosah' && vybranaSablonaRef.current) smazatSablonu(vybranaSablonaRef.current);
+        else if ((nastrojRef.current === 'efekt' || (!vyber && zalozka === 'efekty')) && vybranyEfektRef.current) smazatVybranyEfekt();
+        else if ((nastrojRef.current === 'zona' || (!vyber && zalozka === 'efekty')) && vybranaZonaRef.current) smazatVybranouZonu();
         else if (nastrojRef.current === 'trasa' && vybranyBodTrasyRef.current != null) smazatBodTrasy();
         else if (vybranaStenaRef.current) smazatStenu();
         else if (vyber) smazatVybrane();
@@ -1401,6 +1660,8 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         setVybranaStena(null);
         setVybranaSablona(null);
         setVybranyBodTrasy(null);
+        setVybranyEfekt(null);
+        setVybranaZona(null);
         break;
       case 'ArrowLeft':
       case 'ArrowRight':
@@ -1457,6 +1718,9 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
   const vybranaStenaObj = mapa && vybranaStena ? mapa.steny.find((x) => x.id === vybranaStena) ?? null : null;
   const vybranaSablonaObj = mapa && vybranaSablona ? mapa.doplnky.sablony.find((x) => x.id === vybranaSablona) ?? null : null;
   const zasazene = useMemo(() => (mapa && vybranaSablonaObj ? zasazeneTokeny(vybranaSablonaObj, mapa.tokeny, mapa.mrizka) : []), [mapa, vybranaSablonaObj]);
+  const vybranyEfektObj = mapa && vybranyEfekt ? (mapa.doplnky.efekty ?? []).find((x) => x.id === vybranyEfekt) ?? null : null;
+  const vybranaZonaObj = mapa && vybranaZona ? (mapa.doplnky.zony ?? []).find((x) => x.id === vybranaZona) ?? null : null;
+  const hodina = stul ? sloucitStav(stul.stav).cas.hodina : null;
 
   if (faze === 'pin') return <PinObrazovka onHotovo={() => setPokus((p) => p + 1)} />;
   if (faze === 'nacitani' || !stul) {
@@ -1494,7 +1758,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         <div className="me-skupina me-nastroje-lista" role="toolbar" aria-label="Nástroje">
           {NASTROJE.map((x, i) => (
             <span key={x.n} className="me-obal-tl">
-              {(i === 1 || i === 4 || i === 6 || i === 7 || i === 11) && <span className="me-oddelovac" />}
+              {(i === 1 || i === 4 || i === 6 || i === 7 || i === 11 || i === 13) && <span className="me-oddelovac" />}
               <button
                 type="button"
                 className={`me-ikona-tl ${nastroj === x.n ? 'aktivni' : ''} ${x.n.startsWith('zakryt') ? 'zakryt' : ''} ${JE_ZED[x.n] ? 'zed' : ''}`}
@@ -1605,6 +1869,11 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         onNahodneHp={setNahodneHp}
         onPolozitNepritele={(n) => polozitNepritele(n)}
         odkazBestiar={`/bestiar/${id}`}
+        sady={stul.sadyNepratel ?? []}
+        onNovaSada={() => setDialog({ typ: 'sada', sada: null })}
+        onUpravitSadu={(s) => setDialog({ typ: 'sada', sada: s })}
+        onSmazatSadu={(s) => void smazatSadu(s)}
+        onPolozitSadu={(s) => polozitSadu(s)}
       />
 
       <main className="me-stred">
@@ -1637,8 +1906,73 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
               vybranyBodTrasy={vybranyBodTrasy}
               onVybratBodTrasy={setVybranyBodTrasy}
               onTrasa={onTrasa}
+              hodina={hodina}
+              vybranaZona={vybranaZona}
+              onVybratZonu={(z) => {
+                setVybranaZona(z);
+                if (z) setZalozka('efekty');
+              }}
+              onZony={onZony}
+              vybranyEfekt={vybranyEfekt}
+              onVybratEfekt={(e) => {
+                setVybranyEfekt(e);
+                if (e) setZalozka('efekty');
+              }}
+              novyEfekt={novyEfekt}
+              onEfekty={onEfekty}
             />
             <div className="me-tip">{TIPY[nastroj]}</div>
+            {patroMapy && patra.length > 0 && (
+              <PrepinacPater
+                skupina={patroMapy.skupina}
+                patra={patra}
+                aktivni={mapa.id}
+                naTvId={stul.stav.rezim === 'mapa' ? stul.stav.mapa : null}
+                onVybrat={vybratMapu}
+                onNaTv={ukazatNaTv}
+                onNastavit={() => setZalozka('efekty')}
+              />
+            )}
+            {vybraneTokeny.length > 1 && (
+              <HromadneAkce
+                tokeny={vybraneTokeny}
+                onZasah={hromadnyZasah}
+                onStavy={() => setRychleStavy(true)}
+                onSkryt={() => {
+                  const vsechny = vybraneTokeny.every((x) => x.skryty);
+                  upravitVybrane((x) => ({ ...x, skryty: !vsechny }));
+                }}
+                onMrtvi={() => {
+                  const vsechny = vybraneTokeny.every((x) => x.mrtvy);
+                  upravitVybrane((x) => ({ ...x, mrtvy: !vsechny }));
+                }}
+                onDoIniciativy={() => void doIniciativy()}
+                mimoIniciativu={vybraneTokeny.filter((t) => !vIniciative.has(t.id)).length}
+                onPatro={jinaPatra.length ? () => void presunoutDoPatra() : undefined}
+                onSmazat={() => void smazatVybraneDotaz()}
+                onZrusit={() => setVybrane([])}
+              />
+            )}
+            {nabidkaIniciativy && (
+              <div className="me-nabidka" key={nabidkaIniciativy.n} role="status">
+                <Ikona jmeno="skupina" velikost={16} />
+                <span>{nabidkaIniciativy.text}</span>
+                <button
+                  type="button"
+                  className="me-tl male zlate"
+                  disabled={nabidkaIniciativy.ids.every((x) => vIniciative.has(x) || !mapa.tokeny.some((t) => t.id === x))}
+                  onClick={() => {
+                    void pridatDoIniciativy(nabidkaIniciativy.ids);
+                    setNabidkaIniciativy(null);
+                  }}
+                >
+                  <Ikona jmeno="kostka" velikost={14} /> Přidat do iniciativy
+                </button>
+                <button type="button" className="me-ikona-tl" onClick={() => setNabidkaIniciativy(null)} title="Zavřít">
+                  <Ikona jmeno="zavrit" velikost={14} />
+                </button>
+              </div>
+            )}
             {hody.length > 0 && (
               <DenikHodu hody={hody} otevreny={hodyOtevrene} onOtevrit={setHodyOtevrene} onUkazat={ukazatHod} onVymazat={() => setHody([])} />
             )}
@@ -1733,6 +2067,15 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
           onVybratBodTrasy={setVybranyBodTrasy}
           onTrasa={onTrasa}
           onUkazatBod={(x, y) => platnoApi.current?.naStred(x, y)}
+          hodina={hodina}
+          novyEfekt={novyEfekt}
+          onNovyEfekt={setNovyEfekt}
+          vybranyEfekt={vybranyEfektObj}
+          onVybratEfekt={setVybranyEfekt}
+          vybranaZona={vybranaZonaObj}
+          onVybratZonu={setVybranaZona}
+          skupinyPater={skupinyPater}
+          onPresunoutDoPatra={jinaPatra.length ? () => void presunoutDoPatra() : undefined}
         />
       ) : (
         <aside className="me-pravy prazdny" />
@@ -1742,6 +2085,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       {dialog?.typ === 'knihovnaMap' && <KnihovnaDialog titulek="Knihovna map" druhy={['mapa', 'animovana']} onPridat={(p) => mapaZKnihovny(p)} onZavrit={() => setDialog(null)} />}
       {dialog?.typ === 'knihovnaZetonu' && <KnihovnaDialog titulek="Knihovna žetonů" druhy={['zeton']} sKategorii onPridat={zetonZKnihovny} onZavrit={() => setDialog(null)} />}
       {dialog?.typ === 'napoveda' && <NapovedaDialog onZavrit={() => setDialog(null)} />}
+      {dialog?.typ === 'sada' && <SadaDialog sada={dialog.sada} nepratele={stul.nepratele ?? []} onUlozit={ulozitSadu} onZavrit={() => setDialog(null)} />}
       {rychleStavy && vybraneTokeny.length > 0 && <RychlyVyberStavu tokeny={vybraneTokeny} onPrepnout={prepnoutStavVybranych} onZavrit={() => setRychleStavy(false)} />}
 
       <div className="me-toasty" aria-live="polite">

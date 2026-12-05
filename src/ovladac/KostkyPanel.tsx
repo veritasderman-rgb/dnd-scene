@@ -4,6 +4,7 @@ import { haptika, Sheet, Stepper } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import { KOSTKY, nacistKdo, pridatHod, spocitat, ulozitKdo, useHistorieHodu, vycistitHistorii } from './kostky';
 import type { Vyhoda } from './kostky';
+import { TajnyHodPanel } from './TajnyHod';
 
 export function KostkyPanel({ c }: { c: Ctx }) {
   const [strany, setStrany] = useState<number>(20);
@@ -12,6 +13,7 @@ export function KostkyPanel({ c }: { c: Ctx }) {
   const [vyhoda, setVyhoda] = useState<Vyhoda>('normal');
   const [popis, setPopis] = useState('');
   const [kdo, setKdo] = useState(nacistKdo);
+  const [tajny, setTajny] = useState(false);
   const [posledni, setPosledni] = useState<ReturnType<typeof pridatHod> | null>(null);
   const historie = useHistorieHodu();
   const jeD20 = strany === 20 && pocet === 1;
@@ -101,6 +103,11 @@ export function KostkyPanel({ c }: { c: Ctx }) {
           </div>
         </div>
       )}
+
+      <button type="button" className={`ov-tl siroke ${tajny ? 'aktivni' : ''}`} aria-expanded={tajny} onClick={() => setTajny(!tajny)}>
+        🕵 Tajný hod za družinu
+      </button>
+      {tajny && <TajnyHodPanel c={c} />}
 
       {historie.length > 0 && (
         <>

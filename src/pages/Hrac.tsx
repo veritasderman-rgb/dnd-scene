@@ -9,13 +9,18 @@ import { jeMojePolozka, mojeTokeny, nacistLokalne, stavIniciativy, ulozitLokalne
 import MapaHrace from '../hrac/MapaHrace';
 import KostkyHrace from '../hrac/KostkyHrace';
 import BojHrace from '../hrac/BojHrace';
-import PostavaHrace from '../hrac/PostavaHrace';
+import PostavaSheet from '../hrac/PostavaSheet';
+import KouzlaHrace from '../hrac/KouzlaHrace';
+import ZapisnikHrace from '../hrac/ZapisnikHrace';
+import { useZpravy, ZpravaKarta } from '../hrac/ZpravyHrace';
+import { PravidlaSheet, StavInfo } from '../hrac/Pravidla';
+import type { Vizitka } from '../hrac/VizitkaEditor';
 import HandoutHrace from '../hrac/HandoutHrace';
 import HpHrace from '../hrac/HpHrace';
 import type { RezimHp } from '../hrac/HpHrace';
 
-type Zalozka = 'mapa' | 'kostky' | 'boj' | 'postava';
-const ZALOZKY: Zalozka[] = ['mapa', 'kostky', 'boj', 'postava'];
+type Zalozka = 'mapa' | 'kostky' | 'boj' | 'kouzla' | 'denik';
+const ZALOZKY: Zalozka[] = ['mapa', 'kostky', 'boj', 'kouzla', 'denik'];
 
 type Nacitani = { stav: 'nacitam' } | { stav: 'neplatny' } | { stav: 'chyba'; zprava: string } | { stav: 'ok'; ja: Ja };
 
@@ -99,6 +104,11 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
   const [historie, setHistorie] = useState<HodHrace[]>(() => nacistLokalne<HodHrace[]>(`dnd-hrac-hody-${klic}`, []).slice(0, 15));
   const [zavrenyHandout, setZavrenyHandout] = useState<number | null>(null);
   const [zalozniMapa, setZalozniMapa] = useState<Mapa | null>(null);
+  const [postavaOtevrena, setPostavaOtevrena] = useState(false);
+  const [pravidlaOtevrena, setPravidlaOtevrena] = useState(false);
+  const [stavInfo, setStavInfo] = useState<string | null>(null);
+  const [vizitka, setVizitka] = useState<Vizitka>({ portret: ja.portret ?? null, citat: ja.citat ?? '', popis: ja.popis ?? '' });
+  const [kouzla, setKouzla] = useState<string[]>(() => (Array.isArray(ja.kouzla) ? ja.kouzla : []));
   const [hpSheet, setHpSheet] = useState<{ tokenId: string; rezim: RezimHp } | null>(null);
   const pollRef = useRef<ReturnType<typeof spustitPolling> | null>(null);
 
@@ -106,6 +116,8 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
     setZalozkaStav(z);
     ulozitLokalne(`dnd-hrac-zalozka-${klic}`, z);
   };
+
+  const { zpravy, neprectene, obnovit: obnovitZpravy } = useZpravy(klic);
 
   const ukazToast = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
   useEffect(() => {
@@ -228,6 +240,15 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
     ukazToast(`Životy: ${r.hp}${hpToken.hpMax != null ? ` / ${hpToken.hpMax}` : ''}`);
     pollRef.current?.obnovit();
   };
+  const zapsatIniciativu = async (hodnota: number) => {
+    await api.hracIniciativa(klic, hodnota);
+    ukazToast(`Iniciativa zapsána: ${hodnota}`);
+    pollRef.current?.obnovit();
+  };
+  const ulozitKouzla = async (klice: string[]) => {
+    await api.hracProfil(klic, { kouzla: klice });
+    setKouzla(klice);
+  };
   const prvniZivy = moje.find((t) => !t.mrtvy) ?? null;
 
   const pridatHod = (h: HodHrace) => {
@@ -272,8 +293,44 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
           {ja.postava || ja.jmeno}
         </div>
       </div>
+      <button type="button" className="hr-kulate hr-hlavicka-tl" aria-label="Pravidla a nápověda" title="Pravidla" onClick={() => setPravidlaOtevrena(true)}>
+        ?
+      </button>
+      <button type="button" className="hr-kulate hr-hlavicka-tl postava" aria-label="Moje postava" title="Moje postava" onClick={() => setPostavaOtevrena(true)} style={{ borderColor: ja.barva }}>
+        {vizitka.portret ? <img src={vizitka.portret} alt="" draggable={false} /> : <span style={{ color: ja.barva }}>{(ja.postava || ja.jmeno).slice(0, 1).toUpperCase()}</span>}
+        {neprectene.length > 0 && <i className="hr-hlavicka-znacka" />}
+      </button>
       <span className={`hr-spojeni ${spojeno ? 'ok' : 'ne'}`} title={spojeno ? 'Připojeno' : 'Spojení ztraceno'} aria-label={spojeno ? 'Připojeno' : 'Spojení ztraceno'} />
     </header>
+  );
+
+  const listy = (
+    <>
+      {postavaOtevrena && (
+        <PostavaSheet
+          klic={klic}
+          ja={ja}
+          vizitka={vizitka}
+          tokeny={moje}
+          maMapu={Boolean(mapaProPostavu)}
+          smiHp={smiHp}
+          zpravy={zpravy}
+          onHp={(tokenId, rezim) => {
+            setPostavaOtevrena(false);
+            setHpSheet({ tokenId, rezim });
+          }}
+          onStav={setStavInfo}
+          onVizitka={setVizitka}
+          onPravidla={() => setPravidlaOtevrena(true)}
+          onToast={ukazToast}
+          onZavrit={() => setPostavaOtevrena(false)}
+        />
+      )}
+      {pravidlaOtevrena && <PravidlaSheet onZavrit={() => setPravidlaOtevrena(false)} />}
+      {stavInfo && <StavInfo klic={stavInfo} onZavrit={() => setStavInfo(null)} />}
+
+      {neprectene.length > 0 && <ZpravaKarta zpravy={neprectene} klic={klic} onPrecteno={obnovitZpravy} />}
+    </>
   );
 
   if (!stav.hraci.zapnuto) {
@@ -289,6 +346,7 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
           <p className="hr-drobne">Nech stránku otevřenou – jakmile ho zapne, objeví se tu mapa, kostky a tvoje postava.</p>
         </div>
         {!spojeno && <div className="hr-pruh-spojeni">Spojení ztraceno, zkouším znovu…</div>}
+        {listy}
       </div>
     );
   }
@@ -338,8 +396,23 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
             </div>
           ))}
         {zalozka === 'kostky' && <KostkyHrace stulId={id} klic={klic} verejne={stav.hraci.kostky} historie={historie} onHod={pridatHod} onUprava={upravitHod} />}
-        {zalozka === 'boj' && <BojHrace ini={stav.iniciativa} odpocty={stav.odpocty} tokeny={mapaProPostavu?.tokeny ?? []} ja={ja} mojeIds={mojeIds} naTahuJa={naTahuJa} />}
-        {zalozka === 'postava' && <PostavaHrace ja={ja} tokeny={moje} maMapu={Boolean(mapaProPostavu)} smiHp={smiHp} onHp={(tokenId, rezim) => setHpSheet({ tokenId, rezim })} />}
+        {zalozka === 'boj' && (
+          <BojHrace
+            ini={stav.iniciativa}
+            odpocty={stav.odpocty}
+            tokeny={mapaProPostavu?.tokeny ?? []}
+            ja={ja}
+            mojeIds={mojeIds}
+            naTahuJa={naTahuJa}
+            moje={moje}
+            bonusIniciativy={typeof ja.bonusy?.iniciativa === 'number' ? ja.bonusy.iniciativa : undefined}
+            onIniciativa={zapsatIniciativu}
+            onStav={setStavInfo}
+            onPravidla={() => setPravidlaOtevrena(true)}
+          />
+        )}
+        {zalozka === 'kouzla' && <KouzlaHrace klic={klic} znama={kouzla} onUlozit={ulozitKouzla} onToast={ukazToast} />}
+        {zalozka === 'denik' && <ZapisnikHrace klic={klic} ja={ja} onToast={ukazToast} />}
         {zalozka === 'mapa' && aktivniMapa && smiHp && prvniZivy && (
           <button type="button" className="hr-hp-plovouci" onClick={() => setHpSheet({ tokenId: prvniZivy.id, rezim: 'zasah' })}>
             ♥ Moje životy
@@ -357,10 +430,15 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
         <TlacitkoZalozky aktivni={zalozka === 'boj'} onClick={() => setZalozka('boj')} nazev="Boj" znacka={naTahuJa}>
           <path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2" />
         </TlacitkoZalozky>
-        <TlacitkoZalozky aktivni={zalozka === 'postava'} onClick={() => setZalozka('postava')} nazev="Postava">
-          <path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-7 8-7s8 3 8 7" />
+        <TlacitkoZalozky aktivni={zalozka === 'kouzla'} onClick={() => setZalozka('kouzla')} nazev="Kouzla">
+          <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8zM5 3l.6 1.4L7 5l-1.4.6L5 7l-.6-1.4L3 5l1.4-.6z" />
+        </TlacitkoZalozky>
+        <TlacitkoZalozky aktivni={zalozka === 'denik'} onClick={() => setZalozka('denik')} nazev="Deník">
+          <path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11M9 8h6M9 11h4" />
         </TlacitkoZalozky>
       </nav>
+
+      {listy}
 
       {smiHp && hpToken && hpSheet && <HpHrace key={`${hpToken.id}-${hpSheet.rezim}-open`} token={hpToken} rezim={hpSheet.rezim} onPotvrdit={upravitHp} onZavrit={() => setHpSheet(null)} />}
 

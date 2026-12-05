@@ -4,6 +4,7 @@ import { Listek, PinVyzva, Sheet } from '../ovladac/Komponenty';
 import type { Ctx } from '../ovladac/Komponenty';
 import Denik from '../ovladac/Denik';
 import Hraci from '../ovladac/Hraci';
+import { LosovaniSheet } from '../ovladac/Losovani';
 import { NpcSheet } from '../ovladac/Npc';
 import Statistiky from '../ovladac/Statistiky';
 import { KostkyPlovouci } from '../ovladac/KostkyPanel';
@@ -14,6 +15,8 @@ import TabMapy from '../ovladac/TabMapy';
 import TabSceny from '../ovladac/TabSceny';
 import TabText from '../ovladac/TabText';
 import { useStul } from '../ovladac/useStul';
+import { ZahadySheet } from '../ovladac/Zahady';
+import Zapisnik from '../ovladac/Zapisnik';
 import './ovladac.css';
 
 type Tab = 'sceny' | 'mapy' | 'boj' | 'efekty' | 'hudba' | 'text';
@@ -71,6 +74,9 @@ export default function Ovladac({ id }: { id: string }) {
   const [hraci, setHraci] = useState(false);
   const [npc, setNpc] = useState(false);
   const [statistiky, setStatistiky] = useState(false);
+  const [zahady, setZahady] = useState(false);
+  const [losovani, setLosovani] = useState(false);
+  const [zapisnik, setZapisnik] = useState(false);
   const [predvolba, setPredvolba] = useState<{ jmeno: string; n: number } | null>(null);
   const cislo = useRef(0);
   const siroke = useSirokeOkno();
@@ -273,6 +279,15 @@ export default function Ovladac({ id }: { id: string }) {
             <button type="button" className="ov-tl" onClick={() => { setMenu(false); setNpc(true); }}>
               🎭 Postavy (NPC)
             </button>
+            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setZahady(true); }}>
+              🧩 Pasti a hádanky
+            </button>
+            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setLosovani(true); }}>
+              🎰 Losování
+            </button>
+            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setZapisnik(true); }}>
+              📓 Zápisník družiny
+            </button>
             <button type="button" className="ov-tl" onClick={() => { setMenu(false); setStatistiky(true); }}>
               📊 Statistiky
             </button>
@@ -291,6 +306,9 @@ export default function Ovladac({ id }: { id: string }) {
       {denik && <Denik c={c} onZavrit={() => setDenik(false)} />}
       {hraci && <Hraci c={c} onZavrit={() => setHraci(false)} />}
       {npc && <NpcSheet c={c} onZavrit={() => setNpc(false)} />}
+      {zahady && <ZahadySheet c={c} onZavrit={() => setZahady(false)} />}
+      {losovani && <LosovaniSheet c={c} onZavrit={() => setLosovani(false)} />}
+      {zapisnik && <Zapisnik c={c} onZavrit={() => setZapisnik(false)} />}
       {statistiky && <Statistiky c={c} onZavrit={() => setStatistiky(false)} />}
 
       {odkaz !== null && (

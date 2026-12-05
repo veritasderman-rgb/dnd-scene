@@ -3,6 +3,7 @@ import type { StylTextu } from '../types';
 import { haptika, Sekce, Segment } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import { NpcSekce } from './Npc';
+import { ZahadyKarta } from './Zahady';
 
 const KLIC = 'dnd-scene-historie-textu';
 interface Zaznam {
@@ -102,6 +103,8 @@ export default function TabText({ c }: { c: Ctx }) {
       </Sekce>
 
       <NpcSekce c={c} />
+
+      <ZahadyKarta c={c} />
 
       <Sekce nadpis="Poslední texty">
         {historie.length === 0 ? (

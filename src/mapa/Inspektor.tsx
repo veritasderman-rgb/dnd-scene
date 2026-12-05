@@ -9,11 +9,13 @@ import { prepnoutStav, vycistitPotlaceni } from './stavy';
 import { CipyStavu } from './StavyUi';
 import { PanelDosahu, PanelSveta } from './PanelyDoplnku';
 import type { PropsDosahu, PropsSveta } from './PanelyDoplnku';
+import { PanelAtmosfery } from './PanelAtmosfery';
+import type { PropsAtmosfery } from './PanelAtmosfery';
 import Statblok from '../bestiar/Statblok';
 import type { DruhHodu } from '../bestiar/Statblok';
 import { akceKHodu, crText, textModifikatoru } from '../bestiar';
 
-export type Zalozka = 'zeton' | 'mrizka' | 'mlha' | 'vyhled' | 'dosah' | 'svet';
+export type Zalozka = 'zeton' | 'mrizka' | 'mlha' | 'vyhled' | 'dosah' | 'svet' | 'efekty';
 
 export const SVETLA: { nazev: string; svetlo: { jasne: number; sere: number } | null }[] = [
   { nazev: 'Žádné', svetlo: null },
@@ -27,7 +29,9 @@ export const MAX_TAHU = 600;
 
 /* ------------------------------------------------------------------ inspektor */
 
-type PropsDoplnku = Omit<PropsDosahu, 'mapa' | 'nastroj' | 'onNastroj'> & Omit<PropsSveta, 'mapa' | 'nastroj' | 'onNastroj'>;
+type PropsDoplnku = Omit<PropsDosahu, 'mapa' | 'nastroj' | 'onNastroj'> &
+  Omit<PropsSveta, 'mapa' | 'nastroj' | 'onNastroj'> &
+  Omit<PropsAtmosfery, 'mapa' | 'nastroj' | 'onNastroj' | 'onDoplnky' | 'onUkazatBod'>;
 
 interface Props extends PropsDoplnku {
   zalozka: Zalozka;
@@ -71,6 +75,9 @@ interface Props extends PropsDoplnku {
   odpocty: Odpocet[];
   onPridatOdpocet: (t: Token, nazev: string, kola: number, stav: string | null) => void;
   onSmazatOdpocet: (id: string) => void;
+  /* patra */
+  /** přesun vybraných žetonů na jiné patro (jen když má mapa další patra) */
+  onPresunoutDoPatra?: () => void;
 }
 
 export default function Inspektor(p: Props) {
@@ -85,6 +92,7 @@ export default function Inspektor(p: Props) {
             ['vyhled', 'Výhled', 'oko'],
             ['dosah', 'Dosah', 'dosah'],
             ['svet', 'Svět', 'svet'],
+            ['efekty', 'Efekty', 'efekt'],
           ] as const
         ).map(([k, t, i]) => (
           <button key={k} type="button" role="tab" aria-selected={p.zalozka === k} className={p.zalozka === k ? 'aktivni' : ''} onClick={() => p.onZalozka(k)}>
@@ -95,6 +103,7 @@ export default function Inspektor(p: Props) {
             {k === 'vyhled' && p.mapa.dynamika.zapnuta && <span className="me-odznak tecka" />}
             {k === 'dosah' && p.mapa.doplnky.sablony.length > 0 && <span className="me-odznak">{p.mapa.doplnky.sablony.length}</span>}
             {k === 'svet' && p.mapa.doplnky.svet && <span className="me-odznak tecka" />}
+            {k === 'efekty' && (p.mapa.doplnky.efekty?.length || p.mapa.doplnky.zony?.length || p.mapa.doplnky.svetloDne) ? <span className="me-odznak tecka" /> : null}
           </button>
         ))}
       </div>
@@ -105,6 +114,7 @@ export default function Inspektor(p: Props) {
         {p.zalozka === 'vyhled' && <PanelVyhledu {...p} />}
         {p.zalozka === 'dosah' && <PanelDosahu {...p} />}
         {p.zalozka === 'svet' && <PanelSveta {...p} />}
+        {p.zalozka === 'efekty' && <PanelAtmosfery {...p} />}
       </div>
     </aside>
   );
@@ -164,6 +174,11 @@ function PanelZetonu(p: Props) {
           <button type="button" className="me-tl nebezpecne" onClick={p.onSmazatVybrane}>
             <Ikona jmeno="kos" velikost={16} /> Smazat
           </button>
+          {p.onPresunoutDoPatra && (
+            <button type="button" className="me-tl siroke" onClick={p.onPresunoutDoPatra}>
+              <Ikona jmeno="patra" velikost={16} /> Přesunout do patra…
+            </button>
+          )}
         </div>
       </div>
     );
@@ -341,6 +356,11 @@ function PanelZetonu(p: Props) {
         <button type="button" className="me-tl nebezpecne" onClick={p.onSmazatVybrane}>
           <Ikona jmeno="kos" velikost={16} /> Smazat
         </button>
+        {p.onPresunoutDoPatra && (
+          <button type="button" className="me-tl siroke" onClick={p.onPresunoutDoPatra}>
+            <Ikona jmeno="patra" velikost={16} /> Přesunout do patra…
+          </button>
+        )}
       </div>
     </div>
   );

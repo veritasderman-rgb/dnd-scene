@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './tv.css';
+import '../tv/prekryvy.css';
 import { api, spustitPolling } from '../api';
 import { sloucitStav, vychoziStav } from '../types';
-import type { Atmosfera, Nadech, SpoustecReakce, Stav, Stul, SynthZvuk, UdalostZaznam } from '../types';
+import type { Atmosfera, Nadech, SpoustecReakce, Stav, Stul, SynthZvuk, UdalostZaznam, ZonaZvuku } from '../types';
 import { denniDoba, tmaPodleHodiny } from '../harptos';
 import { Efekty } from '../tv/efekty';
 import { Zablesky } from '../tv/zablesky';
@@ -26,6 +27,15 @@ import type { CutscenaAPI, CutscenaVazby } from '../tv/Cutscena';
 import ReakceNapis, { snimek, zmenyStavu } from '../tv/Reakce';
 import type { ReakceNapisAPI, Snimek, TonReakce } from '../tv/Reakce';
 import NpcKarta from '../tv/NpcKarta';
+import ZahadaTv from '../tv/ZahadaTv';
+import NastenkaTv from '../tv/NastenkaTv';
+import LosovaniTv from '../tv/LosovaniTv';
+import type { LosovaniAPI } from '../tv/LosovaniTv';
+import VizitkaTv from '../tv/VizitkaTv';
+import type { VizitkaAPI } from '../tv/VizitkaTv';
+import KouzloKartaTv from '../tv/KouzloKartaTv';
+import type { KouzloKartaAPI } from '../tv/KouzloKartaTv';
+import { ZonyAmbience } from '../tv/zonyAmbience';
 
 const POCASI_ATMOSFERA: Partial<Record<string, Atmosfera>> = { dest: 'dest', bourka: 'bourka', snih: 'snih', vanice: 'vanice', mlha: 'mlha' };
 
@@ -55,6 +65,12 @@ export default function Tv({ id }: { id: string }) {
   const hudbaRef = useRef<HudbaPrehravac | null>(null);
   const ambienceRef = useRef<AmbiencePrehravac | null>(null);
   const ambienceHostRef = useRef<HTMLDivElement>(null);
+  const zonyRef = useRef<ZonyAmbience | null>(null);
+  const zonyHostRef = useRef<HTMLDivElement>(null);
+  const aktivniZonyRef = useRef<ZonaZvuku[]>([]);
+  const losRef = useRef<LosovaniAPI>(null);
+  const vizRef = useRef<VizitkaAPI>(null);
+  const kzRef = useRef<KouzloKartaAPI>(null);
   const kostkyRef = useRef<KostkyAPI>(null);
   const cutRef = useRef<CutscenaAPI>(null);
   const napisRef = useRef<ReakceNapisAPI>(null);
@@ -213,6 +229,7 @@ export default function Tv({ id }: { id: string }) {
     z.onAktivita = (hraje) => {
       hudbaRef.current?.ztlumit(hraje);
       ambienceRef.current?.ztlumit(hraje);
+      zonyRef.current?.ztlumit(hraje);
     };
     return () => {
       z.onAktivita = null;
@@ -233,12 +250,26 @@ export default function Tv({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ambienceKlic, spusteno]);
 
+  // zvukové zóny na mapě: když mapa zmizí, ambience zón doznívá
+  const onZony = useCallback((aktivni: ZonaZvuku[]) => {
+    aktivniZonyRef.current = aktivni;
+    zonyRef.current?.nastav(aktivni);
+  }, []);
+  useEffect(() => {
+    if (!mapaPripojena) {
+      aktivniZonyRef.current = [];
+      zonyRef.current?.nastav([]);
+    }
+  }, [mapaPripojena]);
+
   useEffect(
     () => () => {
       hudbaRef.current?.zrusit();
       hudbaRef.current = null;
       ambienceRef.current?.zrusit();
       ambienceRef.current = null;
+      zonyRef.current?.zrusit();
+      zonyRef.current = null;
       for (const t of casovace.current) clearTimeout(t);
       casovace.current.clear();
     },
@@ -464,6 +495,22 @@ export default function Tv({ id }: { id: string }) {
         if (c) cutRef.current?.spustit(c);
         break;
       }
+      case 'losovani': {
+        const jmena = Array.isArray(d.jmena) ? (d.jmena as unknown[]).map(String) : [];
+        losRef.current?.spustit({ jmena, vybrany: Number(d.vybrany) || 0, otazka: String(d.otazka ?? '') });
+        break;
+      }
+      case 'vizitka': {
+        const hrac = stulRef.current?.hraci?.find((x) => x.id === Number(d.hracId));
+        if (hrac) vizRef.current?.ukaz(hrac);
+        break;
+      }
+      case 'kouzloKarta':
+        if (typeof d.klic === 'string' && d.klic) {
+          kzRef.current?.ukaz(d.klic, String(d.kdo ?? ''));
+          synth('kouzlo');
+        }
+        break;
       case 'hudba': {
         const p = d.prikaz;
         if (p === 'dalsi' || p === 'predchozi' || p === 'znovu') hudbaRef.current?.prikaz(p);
@@ -513,6 +560,12 @@ export default function Tv({ id }: { id: string }) {
       const ap = new AmbiencePrehravac(amb);
       ambienceRef.current = ap;
       ap.nastav(stav.ambience);
+    }
+    const zh = zonyHostRef.current;
+    if (zh && !zonyRef.current) {
+      const zp = new ZonyAmbience(zh);
+      zonyRef.current = zp;
+      zp.nastav(aktivniZonyRef.current);
     }
     spustenoRef.current = true;
     setSpusteno(true);
@@ -575,7 +628,9 @@ export default function Tv({ id }: { id: string }) {
   const auto = stav.cas.automatickeSvetlo;
   const doba = denniDoba(stav.cas.hodina);
   const tmaZakladni = Math.max(0, Number.isFinite(stav.tma) ? stav.tma : 0);
-  const tma = Math.max(0, Math.min(0.9, auto ? Math.max(tmaZakladni, tmaPodleHodiny(stav.cas.hodina)) : tmaZakladni));
+  // když mapa sama řeší den a noc (svetloDne), automatickou tmu TV nepřidává – jinak by se ztmavení sčítalo
+  const mapaSamaSvetlo = mapaViditelna && Boolean((aktivniMapa ?? posledniMapa.current)?.doplnky?.svetloDne);
+  const tma = Math.max(0, Math.min(0.9, auto && !mapaSamaSvetlo ? Math.max(tmaZakladni, tmaPodleHodiny(stav.cas.hodina)) : tmaZakladni));
   const autoNadech: { barva: Exclude<Nadech, 'nic'>; sila: number } | null =
     auto && stav.nadech === 'nic' ? (doba === 'noc' ? { barva: 'noc', sila: 0.85 } : doba === 'den' ? null : { barva: 'zlato', sila: 0.32 }) : null;
   const posledniAutoNadech = useRef<Exclude<Nadech, 'nic'>>('noc');
@@ -590,6 +645,7 @@ export default function Tv({ id }: { id: string }) {
     nat20: stav.reakce.some((r) => r.kdy === 'nat20' && r.zapnuta && r.text.trim()),
     nat1: stav.reakce.some((r) => r.kdy === 'nat1' && r.zapnuta && r.text.trim()),
   };
+  const zahadaObj = stav.zahada.id != null ? stul?.zahady?.find((x) => x.id === stav.zahada.id) ?? null : null;
   const handoutObj = stav.handout.id != null ? stul?.handouty?.find((x) => x.id === stav.handout.id) ?? null : null;
 
   return (
@@ -599,7 +655,15 @@ export default function Tv({ id }: { id: string }) {
         <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns} onMa={setMaScenu} />
         <VideoScena youtubeId={videoId} nahled={videoNahled} />
         <div className={`tv-mapa ${mapaViditelna ? 'viditelna' : ''}`}>
-          {(mapaPripojena || mapaViditelna) && <MapaTv mapa={aktivniMapa ?? posledniMapa.current} iniciativa={stav.iniciativa} />}
+          {(mapaPripojena || mapaViditelna) && (
+            <MapaTv
+              mapa={aktivniMapa ?? posledniMapa.current}
+              iniciativa={stav.iniciativa}
+              cas={stav.cas}
+              kameraSleduje={stav.kameraSleduje}
+              onZony={onZony}
+            />
+          )}
         </div>
         <div className={`tv-nadech a ${barvaNadechuEf}`} style={{ opacity: nadechAktivni ? silaNadechu : 0 }} />
         <div className={`tv-nadech b ${barvaNadechuEf}`} style={{ opacity: nadechAktivni ? silaNadechu : 0 }} />
@@ -638,6 +702,21 @@ export default function Tv({ id }: { id: string }) {
         }}
       />
 
+      <NastenkaTv stulId={id} verze={stul?.verze} viditelna={stav.nastenka.viditelna} />
+      <ZahadaTv zahada={zahadaObj} viditelna={stav.zahada.viditelna} />
+      <VizitkaTv ref={vizRef} />
+      <KouzloKartaTv ref={kzRef} />
+      <LosovaniTv
+        ref={losRef}
+        onStart={() => {
+          try {
+            zvukyRef.current?.prehratLosovani(4.2);
+          } catch (e) {
+            console.warn('Zvuk losování selhal', e);
+          }
+        }}
+      />
+
       <CutscenaTv ref={cutRef} vazby={cutVazby} />
       <ReakceNapis ref={napisRef} />
 
@@ -645,6 +724,7 @@ export default function Tv({ id }: { id: string }) {
 
       <div className="tv-yt" ref={ytRef} aria-hidden />
       <div className="tv-yt-amb" ref={ambienceHostRef} aria-hidden />
+      <div className="tv-yt-amb" ref={zonyHostRef} aria-hidden />
 
       {!spusteno && (
         <Start

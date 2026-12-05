@@ -2,7 +2,9 @@
  * Společný vykreslovač mapy pro editor (pohled PJ) i televizi.
  * Pořadí: podklad → mřížka → (PJ: mlha → žetony) / (TV: žetony → mlha).
  */
-import type { DoplnkyMapy, Dynamika, Mlha, Mrizka, Podklad, Stena, Token } from '../types';
+import type { DoplnkyMapy, Dynamika, EfektNaMape, Mlha, Mrizka, Podklad, Stena, Token } from '../types';
+import { tmaPodleHodiny } from '../harptos';
+import { VrstvaTmy, efektAnimuje, kreslitEfekty, kreslitZony, zdrojeSvetla } from './efekty';
 import type { Kamera } from './kamera';
 import { viditelnyObdelnik } from './kamera';
 import { MaskaMlhy } from './mlha';
@@ -64,6 +66,16 @@ export interface VstupVykresleni {
   najetyBodTrasy?: number | null;
   /** PJ: žetony zasažené šablonou (červené pulzování) */
   zasazene?: ReadonlySet<string>;
+  /** herní hodina (Stav.cas.hodina); když má mapa zapnuté doplnky.svetloDne, stmívá se podle ní a světla žetonů svítí */
+  hodina?: number | null;
+  /** PJ: síla tmy v pohledu PJ (0–1, výchozí 0,6 – ať je mapa pořád čitelná) */
+  silaTmy?: number;
+  /** PJ: kreslit zvukové zóny (doplnky.zony) */
+  kreslitZony?: boolean;
+  vybranaZona?: string | null;
+  /** PJ: zóny, ve kterých právě stojí hráč (zvýrazní se) */
+  aktivniZony?: ReadonlySet<string>;
+  vybranyEfekt?: string | null;
 }
 
 /** Geometrie prstenců stavů kolem žetonu (v px obrazovky). */
@@ -78,6 +90,7 @@ export class VykreslovacMapy {
   private maska: MaskaMlhy;
   private vyhled: MaskaVyhledu;
   private odhlasit: () => void;
+  private tma = new VrstvaTmy();
   /** výhled spočítaný při posledním kreslení (null = dynamická mlha vypnutá) */
   posledniVyhled: Vyhled | null = null;
 
@@ -94,8 +107,10 @@ export class VykreslovacMapy {
     this.odhlasit();
   }
 
-  kreslit(ctx: CanvasRenderingContext2D, v: VstupVykresleni) {
+  /** Vykreslí mapu. Vrací true, když obraz obsahuje animaci (efekty, mihotání světel) a má se překreslit v dalším snímku. */
+  kreslit(ctx: CanvasRenderingContext2D, v: VstupVykresleni): boolean {
     const { dpr, kamera: k, podklad: p } = v;
+    let animuje = false;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
@@ -138,6 +153,30 @@ export class VykreslovacMapy {
       this.posledniVyhled = this.vyhled.vyhled;
     } else this.posledniVyhled = null;
 
+    // --- den a noc, efekty
+    const tv = this.rezim === 'tv';
+    const d = v.doplnky;
+    const cas = v.cas ?? performance.now();
+    const mihotani = d?.mihotani !== false;
+    const efekty = (d?.efekty ?? []).filter((e) => !tv || e.verejny);
+    const spodni = efekty.filter((e) => e.vestaveny !== 'mlha');
+    const horni = efekty.filter((e) => e.vestaveny === 'mlha');
+    if (efekty.some((e) => efektAnimuje(e, mihotani))) animuje = true;
+    const silaTmy = d?.svetloDne && v.hodina != null && Number.isFinite(v.hodina) ? tmaPodleHodiny(v.hodina) * 1.2 * (tv ? 1 : Math.max(0, Math.min(1, v.silaTmy ?? 0.6))) : 0;
+    const zaklEf = { kamera: k, dpr, mrizka: v.mrizka, cas, mihotani, tma: silaTmy };
+    const pruhlEf = (e: EfektNaMape) => (tv || e.verejny ? 1 : 0.5);
+    const kreslitEf = (seznam: EfektNaMape[]) => {
+      if (seznam.length) kreslitEfekty(ctx, seznam, zaklEf, { pruhlednost: pruhlEf, vybrany: tv ? null : v.vybranyEfekt, sirka: v.sirka, vyska: v.vyska });
+    };
+    if (d && silaTmy > 0.001) {
+      const sila = silaTmy;
+      {
+        const svetla = zdrojeSvetla(v.tokeny, d.efekty ?? [], v.mrizka, tv);
+        this.tma.kreslit(ctx, { sirka: v.sirka, vyska: v.vyska, dpr, kamera: k, sila, svetla, cas, mihotani, podklad: p });
+        if (mihotani && svetla.some((x) => x.mihota)) animuje = true;
+      }
+    }
+
     if (this.rezim === 'tv') {
       const vyhled = this.posledniVyhled;
       // nepřátelé / NPC mimo výhled hráčů se nekreslí
@@ -146,19 +185,26 @@ export class VykreslovacMapy {
         const cile = new Map((v.tokenyVyhledu ?? v.tokeny).map((t) => [t.id, t]));
         tokeny = v.tokeny.filter((t) => t.kategorie === 'hrac' || jeZetonVidet(vyhled, cile.get(t.id) ?? t, v.mrizka));
       }
+      kreslitEf(spodni);
       this.kreslitDoplnky(ctx, v);
       this.kreslitTokeny(ctx, { ...v, tokeny });
+      kreslitEf(horni);
       this.kreslitMlhu(ctx, v);
       if (masku) this.kreslitMaskuVyhledu(ctx, v, masku, 1);
     } else {
       this.kreslitMlhu(ctx, v);
       if (masku) this.kreslitMaskuVyhledu(ctx, v, masku, 0.42);
       if (v.kreslitSteny && v.steny?.length) this.kreslitSteny(ctx, v);
+      kreslitEf(spodni);
+      if (v.kreslitZony && d?.zony?.length) kreslitZony(ctx, d.zony, { kamera: k, dpr, vybrana: v.vybranaZona, aktivni: v.aktivniZony });
       this.kreslitDoplnky(ctx, v);
       this.kreslitTokeny(ctx, v);
+      kreslitEf(horni);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    return animuje;
   }
 
   /** Trasa družiny a šablony dosahu (TV: jen veřejné). */

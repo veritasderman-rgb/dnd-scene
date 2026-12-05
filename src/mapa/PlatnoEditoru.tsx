@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type { Mapa, MlhaTah, SablonaDosahu, Stena, Token, TrasaMapy } from '../types';
+import type { EfektNaMape, Mapa, MlhaTah, SablonaDosahu, Stena, Token, TrasaMapy, ZonaZvuku } from '../types';
 import type { Kamera, Obdelnik } from './kamera';
 import { naMapu, napomer, prizpusobit, viditelnyObdelnik, zoomKolem } from './kamera';
 import { prichytit, vzdalenostPolicek } from './tokeny';
@@ -10,6 +10,8 @@ import { VideoPozadi } from './videoPozadi';
 import { Ikona } from './Ikony';
 import { BARVA_TRASY, TEMPA, bodVSablone, pxNaStopy, textCesty, textDni, textMil, uchytKonce, vzdalenostMil, zasazeneTokeny } from './doplnky';
 import type { TvarSablony } from './doplnky';
+import { BARVA_ZONY, aktivniZony } from './efekty';
+import { bodVPolygonu } from './vyhled';
 
 export type Nastroj =
   | 'vyber'
@@ -25,7 +27,9 @@ export type Nastroj =
   | 'okno'
   | 'dosah'
   | 'trasa'
-  | 'pravitko';
+  | 'pravitko'
+  | 'efekt'
+  | 'zona';
 
 export const JE_MLHA: Record<Nastroj, boolean> = {
   vyber: false,
@@ -42,6 +46,8 @@ export const JE_MLHA: Record<Nastroj, boolean> = {
   dosah: false,
   trasa: false,
   pravitko: false,
+  efekt: false,
+  zona: false,
 };
 
 /** Nástroje kreslení zdí / dveří / oken. */
@@ -60,6 +66,8 @@ export const JE_ZED: Record<Nastroj, boolean> = {
   dosah: false,
   trasa: false,
   pravitko: false,
+  efekt: false,
+  zona: false,
 };
 
 /** Co se vytvoří kliknutím nástrojem Dosah. pevna = velikost z předvolby (tažení mění jen směr). */
@@ -126,6 +134,21 @@ interface Props {
   vybranyBodTrasy?: number | null;
   onVybratBodTrasy?: (i: number | null) => void;
   onTrasa?: (trasa: TrasaMapy | null) => void;
+  /* den a noc */
+  /** herní hodina (Stav.cas.hodina) – náhled tmy, když má mapa zapnuté svetloDne */
+  hodina?: number | null;
+  /* zvukové zóny */
+  vybranaZona?: string | null;
+  onVybratZonu?: (id: string | null) => void;
+  /** nové pole zón (po dokončení úpravy) */
+  onZony?: (zony: ZonaZvuku[]) => void;
+  /* efekty na mapě */
+  vybranyEfekt?: string | null;
+  onVybratEfekt?: (id: string | null) => void;
+  /** co položí kliknutí nástrojem Efekt */
+  novyEfekt?: Omit<EfektNaMape, 'id' | 'x' | 'y'>;
+  /** nové pole efektů (po dokončení úpravy) */
+  onEfekty?: (efekty: EfektNaMape[]) => void;
 }
 
 type Akce =
@@ -149,6 +172,8 @@ type Akce =
   | { typ: 'bodSteny'; ids: { id: string; i: 0 | 1 }[]; x0: number; y0: number; sx: number; sy: number; pohnuto: boolean }
   | { typ: 'sablona'; jak: 'nova' | 'posun' | 'konec'; id: string; offX: number; offY: number; sx: number; sy: number; pohnuto: boolean }
   | { typ: 'bodTrasy'; i: number; sx: number; sy: number; pohnuto: boolean }
+  | { typ: 'bodZony'; id: string; i: number; sx: number; sy: number; pohnuto: boolean }
+  | { typ: 'efekt'; id: string; offX: number; offY: number; sx: number; sy: number; pohnuto: boolean }
   | { typ: 'pravitko' };
 
 const zaokr = (v: number) => Math.round(v * 10) / 10;
@@ -191,6 +216,10 @@ export default function PlatnoEditoru(props: Props) {
     najetyBodTrasy: null as number | null,
     /** změřená úsečka (nástroj Pravítko), zůstává do dalšího kliknutí */
     pravitko: null as [number, number, number, number] | null,
+    /** rozkreslená zvuková zóna (body mnohoúhelníku) */
+    zona: [] as number[],
+    nahledZon: null as ZonaZvuku[] | null,
+    nahledEfektu: null as EfektNaMape[] | null,
   });
 
   const naplanovat = () => {
@@ -236,10 +265,12 @@ export default function PlatnoEditoru(props: Props) {
     }
     const sablony = st.nahledSablon ?? mapa.doplnky.sablony;
     const trasa = st.nahledTrasy ?? mapa.doplnky.trasa;
+    const zony = st.nahledZon ?? mapa.doplnky.zony ?? [];
+    const efekty = st.nahledEfektu ?? mapa.doplnky.efekty ?? [];
     const vybranaSablona = propsRef.current.vybranaSablona ?? null;
     const sablonaObj = vybranaSablona ? sablony.find((x) => x.id === vybranaSablona) ?? null : null;
     const zasazene = sablonaObj && !nahledHracu ? new Set(zasazeneTokeny(sablonaObj, st.nahled ?? mapa.tokeny, mapa.mrizka).map((t) => t.id)) : undefined;
-    v.kreslit(ctx, {
+    const animaceMapy = v.kreslit(ctx, {
       sirka: st.w,
       vyska: st.h,
       dpr: st.dpr,
@@ -261,14 +292,19 @@ export default function PlatnoEditoru(props: Props) {
       vybranaStena,
       najetaStena: st.najetaStena,
       barvyHracu: nahledHracu ? undefined : propsRef.current.barvyHracu,
-      doplnky: { ...mapa.doplnky, sablony, trasa },
+      doplnky: { ...mapa.doplnky, sablony, trasa, zony, efekty },
       vybranaSablona,
       vybranyBodTrasy: propsRef.current.vybranyBodTrasy ?? null,
       najetyBodTrasy: st.najetyBodTrasy,
       zasazene,
+      hodina: propsRef.current.hodina ?? null,
+      kreslitZony: !nahledHracu,
+      vybranaZona: propsRef.current.vybranaZona ?? null,
+      aktivniZony: zony.length ? new Set(aktivniZony({ tokeny: st.nahled ?? mapa.tokeny, doplnky: { ...mapa.doplnky, zony } }).map((z) => z.id)) : undefined,
+      vybranyEfekt: propsRef.current.vybranyEfekt ?? null,
     });
-    // pulzování (žeton na tahu, zasažené žetony, poslední zastávka trasy)
-    if (tokenNaTahu || zasazene?.size || (trasa?.body.length && (!nahledHracu || trasa.verejna))) naplanovat();
+    // pulzování (žeton na tahu, zasažené žetony, poslední zastávka trasy, efekty, mihotání světel)
+    if (animaceMapy || tokenNaTahu || zasazene?.size || (trasa?.body.length && (!nahledHracu || trasa.verejna))) naplanovat();
 
     // ---- překryvy v souřadnicích obrazovky
     ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
@@ -394,6 +430,31 @@ export default function PlatnoEditoru(props: Props) {
         ctx.fill();
       }
     }
+    // rozkreslená zvuková zóna
+    if (nastroj === 'zona' && st.zona.length >= 2) {
+      const b = st.zona;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sx(b[0]), sy(b[1]));
+      for (let i = 2; i + 1 < b.length; i += 2) ctx.lineTo(sx(b[i]), sy(b[i + 1]));
+      if (st.mys) ctx.lineTo(st.mys[0], st.mys[1]);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(45,212,191,0.12)';
+      ctx.fill();
+      ctx.setLineDash([9, 6]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = BARVA_ZONY;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (let i = 0; i + 1 < b.length; i += 2) {
+        ctx.beginPath();
+        ctx.arc(sx(b[i]), sy(b[i + 1]), i === 0 ? 5.5 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = i === 0 ? '#99f6e4' : '#fff';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // rozkreslená zeď a přichycený bod
     if (JE_ZED[nastroj] && st.bodZdi && !st.akce) {
       const typ = TYP_STENY[nastroj] ?? 'zed';
@@ -439,7 +500,9 @@ export default function PlatnoEditoru(props: Props) {
       ctx.font = '600 11px Inter, system-ui, sans-serif';
       const text = 'Náhled hráčů – takhle to vidí televize';
       const tw = ctx.measureText(text).width + 20;
-      zaoblenyObdelnik(ctx, st.w / 2 - tw / 2, 10, tw, 24, 12);
+      // pod přepínačem pater (ten je vlevo nahoře nad plátnem)
+      const ly = mapa.doplnky.patro ? 52 : 10;
+      zaoblenyObdelnik(ctx, st.w / 2 - tw / 2, ly, tw, 24, 12);
       ctx.fillStyle = 'rgba(13,11,9,0.88)';
       ctx.fill();
       ctx.strokeStyle = '#7dd3fc';
@@ -448,7 +511,7 @@ export default function PlatnoEditoru(props: Props) {
       ctx.fillStyle = '#bfe8fb';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, st.w / 2, 22.5);
+      ctx.fillText(text, st.w / 2, ly + 12.5);
       ctx.restore();
     }
 
@@ -659,6 +722,9 @@ export default function PlatnoEditoru(props: Props) {
     s.current.nahledSablon = null;
     s.current.nahledTrasy = null;
     s.current.pravitko = null;
+    s.current.zona = [];
+    s.current.nahledZon = null;
+    s.current.nahledEfektu = null;
     naplanovat();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapaId]);
@@ -676,6 +742,7 @@ export default function PlatnoEditoru(props: Props) {
 
   useEffect(() => {
     s.current.mnohouhelnik = [];
+    s.current.zona = [];
     s.current.retez = null;
     s.current.bodZdi = null;
     s.current.pravitko = null;
@@ -706,7 +773,7 @@ export default function PlatnoEditoru(props: Props) {
     if (st.akce?.typ === 'posun') kurzor = 'grabbing';
     else if (st.mezernik) kurzor = 'grab';
     else if (st.akce?.typ === 'zeton') kurzor = 'grabbing';
-    else if (st.akce?.typ === 'bodSteny' || st.akce?.typ === 'bodTrasy' || (st.akce?.typ === 'sablona' && st.akce.jak === 'posun')) kurzor = 'grabbing';
+    else if (st.akce?.typ === 'bodSteny' || st.akce?.typ === 'bodTrasy' || st.akce?.typ === 'bodZony' || st.akce?.typ === 'efekt' || (st.akce?.typ === 'sablona' && st.akce.jak === 'posun')) kurzor = 'grabbing';
     else if (n === 'trasa' && st.najetyBodTrasy != null) kurzor = 'grab';
     else if (n === 'vyber') kurzor = st.najety ? 'grab' : st.najetaStena ? 'pointer' : 'default';
     else if (n === 'odkrytStetec' || n === 'zakrytStetec') kurzor = 'none';
@@ -846,6 +913,52 @@ export default function PlatnoEditoru(props: Props) {
     return nej;
   };
 
+  /* ------------------------------------------------------------------ zóny a efekty */
+  const zonyTed = () => s.current.nahledZon ?? propsRef.current.mapa.doplnky.zony ?? [];
+  const efektyTed = () => s.current.nahledEfektu ?? propsRef.current.mapa.doplnky.efekty ?? [];
+
+  /** Efekt pod kurzorem (nejvýš ležící = poslední). */
+  const zasahEfektu = (mx: number, my: number): EfektNaMape | null => {
+    const { mapa } = propsRef.current;
+    const ef = efektyTed();
+    const min = 10 / s.current.kamera.zoom;
+    for (let i = ef.length - 1; i >= 0; i--) {
+      const r = Math.max(min, (ef[i].velikost * mapa.mrizka.velikost) / 2);
+      if ((ef[i].x - mx) ** 2 + (ef[i].y - my) ** 2 <= r * r) return ef[i];
+    }
+    return null;
+  };
+
+  /** Vrchol vybrané zóny pod kurzorem. */
+  const zasahBoduZony = (mx: number, my: number): { id: string; i: number } | null => {
+    const id = propsRef.current.vybranaZona;
+    const z = id ? zonyTed().find((x) => x.id === id) : null;
+    if (!z) return null;
+    const tol = 9 / s.current.kamera.zoom;
+    for (let i = 0; i + 1 < z.body.length; i += 2) if (Math.hypot(z.body[i] - mx, z.body[i + 1] - my) <= tol) return { id: z.id, i };
+    return null;
+  };
+
+  const zasahZony = (mx: number, my: number): ZonaZvuku | null => {
+    const z = zonyTed();
+    for (let i = z.length - 1; i >= 0; i--) if (bodVPolygonu(mx, my, z[i].body)) return z[i];
+    return null;
+  };
+
+  const uzavritZonu = () => {
+    const st = s.current;
+    const pr = propsRef.current;
+    const b = st.zona;
+    st.zona = [];
+    if (b.length >= 6 && pr.onZony) {
+      const zony = pr.mapa.doplnky.zony ?? [];
+      const nova: ZonaZvuku = { id: noveId(), nazev: `Zóna ${zony.length + 1}`, body: b, zdroj: '', hlasitost: 60 };
+      pr.onZony([...zony, nova]);
+      pr.onVybratZonu?.(nova.id);
+    }
+    naplanovat();
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const c = platnoRef.current;
     if (!c) return;
@@ -932,6 +1045,60 @@ export default function PlatnoEditoru(props: Props) {
       st.nahledSablon = [...pr.mapa.doplnky.sablony, nova];
       pr.onVybratSablonu?.(nova.id);
       return zacit('nova', nova);
+    }
+    if (n === 'zona') {
+      const b = st.zona;
+      const k = st.kamera;
+      if (!b.length) {
+        const bod = zasahBoduZony(mx, my);
+        if (bod) {
+          st.akce = { typ: 'bodZony', id: bod.id, i: bod.i, sx: px, sy: py, pohnuto: false };
+          c.setPointerCapture(e.pointerId);
+          aktualizovatKurzor();
+          return;
+        }
+        const z = !e.shiftKey ? zasahZony(mx, my) : null;
+        if (z) {
+          pr.onVybratZonu?.(z.id);
+          naplanovat();
+          return;
+        }
+        if (pr.vybranaZona) pr.onVybratZonu?.(null);
+      } else {
+        const lx = b[b.length - 2] * k.zoom + k.x;
+        const ly = b[b.length - 1] * k.zoom + k.y;
+        if (Math.hypot(lx - px, ly - py) < 4) return; // druhé kliknutí dvojkliku
+        const fx = b[0] * k.zoom + k.x;
+        const fy = b[1] * k.zoom + k.y;
+        if (b.length >= 6 && Math.hypot(fx - px, fy - py) < 9) {
+          uzavritZonu();
+          return;
+        }
+      }
+      const [bx, by] = e.altKey ? [zaokr(mx), zaokr(my)] : prichytitPul(mx, my, false);
+      st.zona = [...b, bx, by];
+      naplanovat();
+      return;
+    }
+    if (n === 'efekt') {
+      const ef = zasahEfektu(mx, my);
+      if (ef) {
+        pr.onVybratEfekt?.(ef.id);
+        st.akce = { typ: 'efekt', id: ef.id, offX: mx - ef.x, offY: my - ef.y, sx: px, sy: py, pohnuto: false };
+        c.setPointerCapture(e.pointerId);
+        aktualizovatKurzor();
+        naplanovat();
+        return;
+      }
+      const ne = pr.novyEfekt;
+      if (!ne || !pr.onEfekty) return;
+      const m = pr.mapa.mrizka;
+      const [ex, ey] = e.altKey || (pr.mapa.doplnky.svet && !m.zapnuta) ? [zaokr(mx), zaokr(my)] : prichytit(mx, my, ne.velikost, m);
+      const novy: EfektNaMape = { ...ne, id: noveId(), x: zaokr(ex), y: zaokr(ey) };
+      pr.onEfekty([...efektyTed(), novy]);
+      pr.onVybratEfekt?.(novy.id);
+      naplanovat();
+      return;
     }
     if (n === 'trasa') {
       const i = zasahBoduTrasy(mx, my);
@@ -1049,6 +1216,12 @@ export default function PlatnoEditoru(props: Props) {
           aktualizovatKurzor();
         }
       }
+      if (pr.nastroj === 'efekt' || (pr.nastroj === 'zona' && !st.zona.length)) {
+        const c = platnoRef.current;
+        const kurzor = pr.nastroj === 'efekt' ? (zasahEfektu(mx, my) ? 'move' : 'copy') : zasahBoduZony(mx, my) ? 'move' : zasahZony(mx, my) ? 'pointer' : 'crosshair';
+        if (c && c.style.cursor !== kurzor) c.style.cursor = kurzor;
+        if (pr.nastroj === 'efekt') return;
+      }
       if (pr.nastroj === 'dosah') {
         const c = platnoRef.current;
         const sel = pr.vybranaSablona ? sablonyTed().find((x) => x.id === pr.vybranaSablona) : null;
@@ -1088,6 +1261,34 @@ export default function PlatnoEditoru(props: Props) {
           velikost = e.altKey ? Math.max(1, Math.round(ft)) : Math.max(5, Math.round(ft / 5) * 5);
         }
         return { ...x, uhel, velikost };
+      });
+      naplanovat();
+      return;
+    }
+    if (a.typ === 'bodZony') {
+      if (!a.pohnuto && Math.hypot(px - a.sx, py - a.sy) < 3) return;
+      a.pohnuto = true;
+      const [bx, by] = e.altKey ? [zaokr(mx), zaokr(my)] : prichytitPul(mx, my, false);
+      st.nahledZon = (pr.mapa.doplnky.zony ?? []).map((z) => {
+        if (z.id !== a.id) return z;
+        const body = [...z.body];
+        body[a.i] = bx;
+        body[a.i + 1] = by;
+        return { ...z, body };
+      });
+      naplanovat();
+      return;
+    }
+    if (a.typ === 'efekt') {
+      if (!a.pohnuto && Math.hypot(px - a.sx, py - a.sy) < 3) return;
+      a.pohnuto = true;
+      const m = pr.mapa.mrizka;
+      st.nahledEfektu = (pr.mapa.doplnky.efekty ?? []).map((x) => {
+        if (x.id !== a.id) return x;
+        let nx = mx - a.offX;
+        let ny = my - a.offY;
+        if (!e.altKey && !(pr.mapa.doplnky.svet && !m.zapnuta)) [nx, ny] = prichytit(nx, ny, x.velikost, m);
+        return { ...x, x: zaokr(nx), y: zaokr(ny) };
       });
       naplanovat();
       return;
@@ -1194,6 +1395,12 @@ export default function PlatnoEditoru(props: Props) {
     } else if (a.typ === 'bodTrasy') {
       if (a.pohnuto && st.nahledTrasy) pr.onTrasa?.(st.nahledTrasy);
       st.nahledTrasy = null;
+    } else if (a.typ === 'bodZony') {
+      if (a.pohnuto && st.nahledZon) pr.onZony?.(st.nahledZon);
+      st.nahledZon = null;
+    } else if (a.typ === 'efekt') {
+      if (a.pohnuto && st.nahledEfektu) pr.onEfekty?.(st.nahledEfektu);
+      st.nahledEfektu = null;
     } else if (a.typ === 'bodSteny') {
       if (a.pohnuto && st.nahledSten) {
         // úsečky zkrácené na nulovou délku zahoď
@@ -1277,6 +1484,24 @@ export default function PlatnoEditoru(props: Props) {
         naplanovat();
         return;
       }
+      if (n === 'zona' && s.current.zona.length) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          uzavritZonu();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          s.current.zona = [];
+          naplanovat();
+        } else if (e.key === 'Backspace' || e.key === 'Delete') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          s.current.zona = s.current.zona.slice(0, -2);
+          naplanovat();
+        }
+        return;
+      }
       if ((n === 'odkrytMnohouhelnik' || n === 'zakrytMnohouhelnik') && s.current.mnohouhelnik.length) {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -1337,6 +1562,7 @@ export default function PlatnoEditoru(props: Props) {
         onDoubleClick={() => {
           const n = propsRef.current.nastroj;
           if (n === 'odkrytMnohouhelnik' || n === 'zakrytMnohouhelnik') uzavritMnohouhelnik();
+          if (n === 'zona') uzavritZonu();
           if (JE_ZED[n]) {
             s.current.retez = null;
             naplanovat();

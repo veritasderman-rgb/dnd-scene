@@ -331,6 +331,8 @@ const ZKRATKY: [string, string][] = [
   ['A', 'Šablony dosahu kouzel (klik = počátek, tažení = směr a velikost)'],
   ['M', 'Pravítko (na mapě světa míle a dny cesty)'],
   ['C', 'Trasa družiny (klik přidá zastávku, táhni zastávku)'],
+  ['E', 'Efekty na mapě (runa, portál, magický kruh, oheň, mlha, záře, GIF)'],
+  ['Z', 'Zvuková zóna (klikej body, Enter uzavře)'],
   ['N', 'Náhled hráčů – to, co vidí televize'],
   ['] / [', 'Další / předchozí tah v iniciativě'],
   ['Ctrl + Z', 'Zpět (žetony, mlha, zdi, šablony i trasa)'],

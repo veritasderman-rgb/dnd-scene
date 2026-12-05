@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import type { KategorieZetonu, MapaPrehled, Nepritel, Zeton } from '../types';
+import type { KategorieZetonu, MapaPrehled, Nepritel, SadaNepratel, Zeton } from '../types';
 import { crText } from '../bestiar';
 import { Ikona } from './Ikony';
 import { MIME_ZETON } from './PlatnoEditoru';
 import { BARVY_KATEGORII, KATEGORIE, NAZVY_KATEGORII, NAZVY_KATEGORII_JEDN, inicialy } from './tokeny';
+import { pocetVSade, popisSady } from './Sady';
 
 interface Props {
   mapy: MapaPrehled[];
@@ -31,6 +32,12 @@ interface Props {
   onNahodneHp: (v: boolean) => void;
   onPolozitNepritele: (n: Nepritel) => void;
   odkazBestiar: string;
+  /* sady nepřátel (nepovinné – bez nich se sekce neukáže) */
+  sady?: SadaNepratel[];
+  onNovaSada?: () => void;
+  onUpravitSadu?: (s: SadaNepratel) => void;
+  onSmazatSadu?: (s: SadaNepratel) => void;
+  onPolozitSadu?: (s: SadaNepratel) => void;
 }
 
 export default function LevyPanel(p: Props) {
@@ -204,6 +211,50 @@ export default function LevyPanel(p: Props) {
               </div>
             )}
           </div>
+          {p.sady && (
+            <div className="me-paleta-skupina me-sady-skupina">
+              <h3>
+                <Ikona jmeno="skupina" velikost={13} />
+                Sady nepřátel
+                <button type="button" className="me-odkaz-bestiar" onClick={p.onNovaSada} disabled={!p.nepratele.length} title={p.nepratele.length ? 'Poskládat novou sadu z nepřátel dobrodružství' : 'Nejdřív přidej nepřátele v bestiáři'}>
+                  <Ikona jmeno="plus" velikost={12} /> Nová
+                </button>
+              </h3>
+              {!p.sady.length ? (
+                <p className="me-prazdno">{p.nepratele.length ? 'Poskládej sadu (např. 4 goblini + šéf) a přetáhni ji na mapu najednou.' : 'Sady se skládají z nepřátel dobrodružství.'}</p>
+              ) : (
+                <div className="me-sady">
+                  {p.sady.map((s) => (
+                    <div
+                      key={s.id}
+                      className="me-sada"
+                      draggable
+                      title="Přetáhni na mapu (nebo klikni) – nepřátelé se rozestaví kolem místa puštění"
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(MIME_ZETON, JSON.stringify({ sada: s.id }));
+                        e.dataTransfer.effectAllowed = 'copy';
+                      }}
+                      onClick={() => p.onPolozitSadu?.(s)}
+                    >
+                      <span className="me-sada-odznak">{pocetVSade(s)}</span>
+                      <span className="me-sada-text">
+                        <b>{s.nazev}</b>
+                        <small>{popisSady(s, p.nepratele) || 'prázdná sada'}</small>
+                      </span>
+                      <span className="me-sada-akce" onClick={(e) => e.stopPropagation()}>
+                        <button type="button" title="Upravit sadu" onClick={() => p.onUpravitSadu?.(s)}>
+                          <Ikona jmeno="tuzka" velikost={13} />
+                        </button>
+                        <button type="button" title="Smazat sadu" className="nebezpecne" onClick={() => p.onSmazatSadu?.(s)}>
+                          <Ikona jmeno="kos" velikost={13} />
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {!p.zetony.length && <p className="me-prazdno">Paleta je prázdná. Nahraj obrázek, přidej z knihovny, nebo vytvoř rychlý žeton.</p>}
           {KATEGORIE.map((k) => {
             const vk = zetony.filter((z) => z.kategorie === k);

@@ -4,7 +4,9 @@ import { posunoutTah } from '../odpocty';
 import { haptika, Prepinac, Sekce, Stepper } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import { KostkyPanel } from './KostkyPanel';
-import { hodKostkou } from './kostky';
+import { LosovaniKarta } from './Losovani';
+import { pridatSerazene, vytvoritPolozky } from './nepratele';
+import { SadyNepratelKarta } from './SadyNepratel';
 import BojHp from './BojHp';
 import Odpocty from './Odpocty';
 import { zpracovatVyprsele } from './vyprsele';
@@ -99,39 +101,9 @@ export default function TabBoj({ c }: { c: Ctx }) {
   };
 
   const pridatNepratele = () => {
-    const nove: PolozkaIniciativy[] = [];
-    const jmena = ini.polozky.map((p) => p.nazev);
-    for (const n of stul.nepratele) {
-      const kolik = pocty[n.id] ?? 0;
-      if (!kolik) continue;
-      const zaklad = n.nazev;
-      const existuje = (s: string) => jmena.includes(s) || nove.some((x) => x.nazev === s);
-      let cislo = 0;
-      for (const j of jmena) {
-        const m = j.match(new RegExp(`^${zaklad.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: (\\d+))?$`));
-        if (m) cislo = Math.max(cislo, m[1] ? Number(m[1]) : 1);
-      }
-      for (let i = 0; i < kolik; i++) {
-        let nazev = zaklad;
-        if (!(cislo === 0 && kolik === 1)) {
-          do {
-            cislo += 1;
-            nazev = `${zaklad} ${cislo}`;
-          } while (existuje(nazev));
-        }
-        nove.push({
-          id: noveId(),
-          nazev,
-          hodnota: hodKostkou(20) + (n.staty?.iniciativa ?? 0),
-          tokenId: null,
-          nepritelId: n.id,
-          hrac: false,
-          skryta: false,
-        });
-      }
-    }
+    const nove = vytvoritPolozky(stul.nepratele, pocty, ini.polozky.map((p) => p.nazev));
     if (!nove.length) return;
-    zapis(seradit({ ...ini, polozky: [...ini.polozky, ...nove] }));
+    zapis(pridatSerazene(ini, nove));
     setPocty({});
     c.info(`Přidáno do boje: ${nove.length}`);
   };
@@ -244,6 +216,10 @@ export default function TabBoj({ c }: { c: Ctx }) {
             </div>
           ))}
       </Sekce>
+
+      <SadyNepratelKarta c={c} />
+
+      <LosovaniKarta c={c} />
 
       <Sekce nadpis="Hráči">
         <p className="ov-napoveda">Osobní odkazy hráčů, pozvánky e-mailem a nastavení pohledu hráčů na telefonu.</p>

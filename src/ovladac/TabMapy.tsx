@@ -1,14 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, odkazMapy } from '../api';
 import type { MapaPrehled } from '../types';
-import { haptika, Sekce } from './Komponenty';
+import { haptika, Prepinac, Sekce } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import UrlFormular from './UrlFormular';
+
+type Patro = { skupina: string; nazev: string; poradi: number } | null;
+
+/** Patra map se načtou líně (seznam map nemá doplňky), při každém otevření záložky se obnoví; do té doby se ukazuje paměť. */
+const cachePater = new Map<number, Patro>();
+
+function usePatra(mapy: MapaPrehled[]) {
+  const [, setVerze] = useState(0);
+  const bezi = useRef(false);
+  const nacteno = useRef(new Set<number>());
+  useEffect(() => {
+    if (bezi.current) return;
+    const chybi = mapy.filter((m) => !nacteno.current.has(m.id));
+    if (!chybi.length) return;
+    bezi.current = true;
+    let zruseno = false;
+    (async () => {
+      for (const m of chybi) {
+        if (zruseno) break;
+        try {
+          const plna = await api.mapa(m.id);
+          cachePater.set(m.id, plna.doplnky?.patro ?? null);
+          nacteno.current.add(m.id);
+        } catch {
+          if (!cachePater.has(m.id)) cachePater.set(m.id, null);
+          nacteno.current.add(m.id);
+        }
+        if (!zruseno) setVerze((v) => v + 1);
+      }
+      bezi.current = false;
+    })();
+    return () => {
+      zruseno = true;
+      bezi.current = false;
+    };
+  }, [mapy]);
+  return (id: number) => cachePater.get(id) ?? null;
+}
 
 export default function TabMapy({ c }: { c: Ctx }) {
   const { id, stul, stav } = c;
   const [formular, setFormular] = useState(false);
   const [pracuje, setPracuje] = useState(false);
+  const patro = usePatra(stul.mapy);
 
   const naMape = stav.rezim === 'mapa';
 
@@ -38,6 +77,54 @@ export default function TabMapy({ c }: { c: Ctx }) {
     }
   };
 
+  type Polozka = { druh: 'mapa'; mapa: MapaPrehled } | { druh: 'skupina'; skupina: string; mapy: MapaPrehled[] };
+  const polozky: Polozka[] = [];
+  const skupiny = new Map<string, MapaPrehled[]>();
+  for (const m of stul.mapy) {
+    const pt = patro(m.id);
+    if (pt?.skupina?.trim()) {
+      const k = pt.skupina.trim();
+      if (!skupiny.has(k)) {
+        const pole: MapaPrehled[] = [];
+        skupiny.set(k, pole);
+        polozky.push({ druh: 'skupina', skupina: k, mapy: pole });
+      }
+      skupiny.get(k)!.push(m);
+    } else polozky.push({ druh: 'mapa', mapa: m });
+  }
+  for (const pole of skupiny.values()) pole.sort((a, b) => (patro(a.id)?.poradi ?? 0) - (patro(b.id)?.poradi ?? 0) || a.id - b.id);
+
+  const radek = (m: MapaPrehled, patroNazev?: string) => {
+    const zive = naMape && stav.mapa === m.id;
+    return (
+      <li key={m.id} className={`mp-radek ${zive ? 'aktivni' : ''}`}>
+        <button
+          type="button"
+          className="mp-vyber"
+          onClick={() => {
+            haptika(10);
+            c.zmenit({ rezim: 'mapa', mapa: m.id });
+          }}
+        >
+          <span className="mp-nahled">
+            <img src={m.podklad.url} alt="" loading="lazy" draggable={false} />
+            {m.podklad.typ === 'youtube' && <span className="sc-dl-video">▶ video</span>}
+          </span>
+          <span className="mp-text">
+            <b>{patroNazev || m.nazev}</b>
+            <small>{zive ? 'Právě na TV' : patroNazev ? `${m.nazev} · zobrazit na TV` : 'Zobrazit na TV'}</small>
+          </span>
+        </button>
+        <a className="ov-tl maly" href={odkazMapy(id, m.id)} target="_blank" rel="noreferrer" aria-label={`Upravit mapu ${m.nazev} v editoru`} title="Upravit v editoru (PC)">
+          ✎
+        </a>
+        <button type="button" className="ov-tl maly nebezpecne" aria-label={`Smazat mapu ${m.nazev}`} onClick={() => smazat(m)}>
+          🗑
+        </button>
+      </li>
+    );
+  };
+
   return (
     <Sekce nadpis="Mapy">
       <p className="ov-napoveda">Žetony, mřížku a mlhu upravuj v mapovém editoru na počítači.</p>
@@ -54,36 +141,21 @@ export default function TabMapy({ c }: { c: Ctx }) {
         <p className="ov-prazdno">Zatím tu nejsou žádné mapy. Přidej je v mapovém editoru, z knihovny nebo z YouTube.</p>
       ) : (
         <ul className="mp-seznam">
-          {stul.mapy.map((m) => {
-            const zive = naMape && stav.mapa === m.id;
-            return (
-              <li key={m.id} className={`mp-radek ${zive ? 'aktivni' : ''}`}>
-                <button
-                  type="button"
-                  className="mp-vyber"
-                  onClick={() => {
-                    haptika(10);
-                    c.zmenit({ rezim: 'mapa', mapa: m.id });
-                  }}
-                >
-                  <span className="mp-nahled">
-                    <img src={m.podklad.url} alt="" loading="lazy" draggable={false} />
-                    {m.podklad.typ === 'youtube' && <span className="sc-dl-video">▶ video</span>}
-                  </span>
-                  <span className="mp-text">
-                    <b>{m.nazev}</b>
-                    <small>{zive ? 'Právě na TV' : 'Zobrazit na TV'}</small>
-                  </span>
-                </button>
-                <a className="ov-tl maly" href={odkazMapy(id, m.id)} target="_blank" rel="noreferrer" aria-label={`Upravit mapu ${m.nazev} v editoru`} title="Upravit v editoru (PC)">
-                  ✎
-                </a>
-                <button type="button" className="ov-tl maly nebezpecne" aria-label={`Smazat mapu ${m.nazev}`} onClick={() => smazat(m)}>
-                  🗑
-                </button>
+          {polozky.map((p) =>
+            p.druh === 'mapa' ? (
+              radek(p.mapa)
+            ) : (
+              <li key={`s${p.skupina}`} className="mp-skupina">
+                <div className="mp-skupina-hlava">
+                  <span aria-hidden="true">🏰</span> {p.skupina}
+                  <small>{p.mapy.length} {p.mapy.length >= 2 && p.mapy.length <= 4 ? 'patra' : 'pater'}</small>
+                </div>
+                <ul className="mp-seznam mp-patra">
+                  {p.mapy.map((m) => radek(m, patro(m.id)?.nazev))}
+                </ul>
               </li>
-            );
-          })}
+            ),
+          )}
         </ul>
       )}
 
@@ -103,6 +175,18 @@ export default function TabMapy({ c }: { c: Ctx }) {
       <a className="ov-tl siroke" href={`/knihovna/${id}`}>
         Knihovna map a žetonů
       </a>
+
+      <div className="ov-podnadpis">Na TV a nástroje</div>
+      <Prepinac zapnuto={stav.kameraSleduje} onZmena={(v) => c.zmenit({ kameraSleduje: v })} popisek="Kamera sleduje tah" />
+      <Prepinac zapnuto={stav.nastenka.viditelna} onZmena={(v) => c.zmenit({ nastenka: { viditelna: v } })} popisek="Nástěnka na TV" />
+      <div className="ov-dva" style={{ marginTop: 12 }}>
+        <a className="ov-tl" href={`/nastenka/${id}`}>
+          🧵 Nástěnka zjištění
+        </a>
+        <a className="ov-tl" href={`/generator/${id}`}>
+          🎲 Generátor dungeonu
+        </a>
+      </div>
     </Sekce>
   );
 }
