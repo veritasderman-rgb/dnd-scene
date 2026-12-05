@@ -1652,6 +1652,8 @@ img.tvar-puvodni { border-radius: 4px !important; object-fit: contain !important
   right: calc(100% + 8px);
   bottom: 0;
   width: 290px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
   padding: 12px;
   border-radius: 12px;
   background: rgba(23, 19, 15, 0.97);
@@ -1686,3 +1688,32 @@ img.tvar-puvodni { border-radius: 4px !important; object-fit: contain !important
 @media (max-width: 700px) {
   .me-nav-nastaveni { right: 0; bottom: 40px; width: min(290px, calc(100vw - 32px)); }
 }
+
+/* měření při tažení: vrácení posledního přesunu, pravítko na TV */
+.me-vratit-pohyb,
+.me-mereni-tv {
+  position: absolute;
+  left: 50%;
+  bottom: 74px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 192, 106, 0.6);
+  background: rgba(14, 11, 8, 0.92);
+  color: #f5ead2;
+  font: 600 13px Inter, system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.me-vratit-pohyb small { color: #c9b48a; font-weight: 500; }
+.me-vratit-pohyb:hover,
+.me-mereni-tv:hover { border-color: #f0cf7e; }
+.me-mereni-tv { border-color: rgba(125, 211, 252, 0.6); }
+.me-mereni-tv.zap { background: rgba(14, 40, 56, 0.95); border-color: #7dd3fc; color: #d8f1ff; }
+.me-nav-vyber { display: flex; flex-direction: column; gap: 4px; font-size: 12px; margin: 6px 0; }
+.me-nav-vyber > span { color: var(--text-tlumeny); font-size: 11px; }
+.me-nav-vyber select { font: inherit; padding: 5px 6px; border-radius: 6px; background: #1b1611; color: #f5ead2; border: 1px solid var(--linka); }

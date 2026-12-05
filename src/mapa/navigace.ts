@@ -12,10 +12,14 @@ export interface PredvolbyNavigace {
   sipky: RezimSipek;
   /** minimapa rozbalená */
   minimapa: boolean;
+  /** trasa tažení žetonu obchází zdi a zavřené dveře (Ctrl = rovně skrz) */
+  obchazetZdi: boolean;
+  /** pravítko (M) se ukazuje i na TV */
+  mereniNaTv: boolean;
 }
 
 const KLIC = 'dnd-mapa-navigace';
-const VYCHOZI: PredvolbyNavigace = { kolecko: 'auto', sipky: 'auto', minimapa: true };
+const VYCHOZI: PredvolbyNavigace = { kolecko: 'auto', sipky: 'auto', minimapa: true, obchazetZdi: true, mereniNaTv: false };
 
 export function nacistPredvolby(): PredvolbyNavigace {
   try {
@@ -26,6 +30,8 @@ export function nacistPredvolby(): PredvolbyNavigace {
       kolecko: v.kolecko === 'posun' || v.kolecko === 'zoom' ? v.kolecko : 'auto',
       sipky: v.sipky === 'zap' || v.sipky === 'vyp' ? v.sipky : 'auto',
       minimapa: v.minimapa !== false,
+      obchazetZdi: v.obchazetZdi !== false,
+      mereniNaTv: v.mereniNaTv === true,
     };
   } catch {
     return { ...VYCHOZI };

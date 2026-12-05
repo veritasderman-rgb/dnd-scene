@@ -276,10 +276,11 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
 
   /* ------------------------------------------------------------ akce */
   const presun = useCallback(
-    async (tokenId: string, x: number, y: number) => {
+    async (tokenId: string, x: number, y: number, trasa?: [number, number][]) => {
       const mapaId = stul?.aktivniMapa?.id;
       if (!mapaId) throw new Error('Mapa už není aktivní');
-      await api.pohybHrace(mapaId, tokenId, Math.round(x * 100) / 100, Math.round(y * 100) / 100, klic);
+      const r2 = (n: number) => Math.round(n * 100) / 100;
+      await api.pohybHrace(mapaId, tokenId, r2(x), r2(y), klic, trasa?.map(([a, b]) => [r2(a), r2(b)] as [number, number]));
       pollRef.current?.obnovit();
     },
     [stul?.aktivniMapa?.id, klic],
@@ -429,6 +430,7 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
               smiPohyb={stav.hraci.pohybZetonu && !pohyb.zamknuto}
               iniciativa={stav.iniciativa}
               onPresun={presun}
+              posledniPohyb={stav.boj.pohyb ?? null}
               pohyb={pohyb}
               zamknuto={pohyb.zamknuto ? `Počkej na svůj tah – na tahu je ${pohyb.kdoNaTahu ?? '???'}` : null}
               onChyba={(e) => {

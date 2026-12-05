@@ -294,3 +294,26 @@
 .bj-priprava > .bj-stred { grid-area: auto; }
 .bj-priprava > .bjz { grid-area: auto; }
 .bjp-znehyb { color: #fca5a5; }
+
+/* ↩ Vrátit pohyb (poslední přesun žetonu) */
+.bj-vratit-pohyb {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 192, 106, 0.6);
+  background: rgba(14, 11, 8, 0.92);
+  color: #f5ead2;
+  font: 600 13px Inter, system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.bj-vratit-pohyb small { color: #c9b48a; font-weight: 500; }
+.bj-vyber-mereni { min-height: 36px; border-radius: 10px; border: 1px solid var(--linka); background: var(--panel-2); color: var(--text); padding: 0 8px; font-size: 13px; max-width: 100%; }

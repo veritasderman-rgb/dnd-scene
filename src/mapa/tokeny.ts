@@ -119,9 +119,13 @@ export function inicialy(nazev: string): string {
   return (pismena.toUpperCase() + cislo).slice(0, 3);
 }
 
-/** Přichytí střed žetonu: liché velikosti na středy políček, sudé na průsečíky mřížky. */
+/** Přichytí střed žetonu: liché velikosti na středy políček, sudé na průsečíky mřížky, drobné (0,5) na čtvrtiny políčka. */
 export function prichytit(x: number, y: number, velikost: number, m: Mrizka): [number, number] {
   const v = m.velikost;
+  if (velikost > 0 && velikost < 1) {
+    const h = v / 2;
+    return [m.posunX + (Math.floor((x - m.posunX) / h) + 0.5) * h, m.posunY + (Math.floor((y - m.posunY) / h) + 0.5) * h];
+  }
   const suda = velikost >= 2 && Math.round(velikost) % 2 === 0;
   if (suda) {
     return [m.posunX + Math.round((x - m.posunX) / v) * v, m.posunY + Math.round((y - m.posunY) / v) * v];

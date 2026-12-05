@@ -316,7 +316,7 @@ export const SKUPINY_ZKRATEK: { nazev: string; polozky: [string, string][] }[] =
       ['D', 'Kreslit dveře (klik v režimu výběru je otevře / zavře)'],
       ['O', 'Kreslit okna (blokují pohyb, ne výhled)'],
       ['A', 'Šablony dosahu kouzel (klik = počátek, tažení = směr a velikost)'],
-      ['M', 'Pravítko (na mapě světa míle a dny cesty)'],
+      ['M', 'Pravítko: klik přidá roh, dvojklik / Enter ukončí, Esc zruší (na mapě světa míle a dny cesty)'],
       ['C', 'Trasa družiny (klik přidá zastávku)'],
       ['E', 'Efekty na mapě (runa, portál, oheň, GIF…)'],
       ['Z', 'Zvuková zóna (klikej body, Enter uzavře)'],
@@ -345,6 +345,18 @@ export const SKUPINY_ZKRATEK: { nazev: string; polozky: [string, string][] }[] =
       ['Ctrl + D', 'Duplikovat vybrané žetony'],
       ['Delete', 'Smazat vybrané žetony, zeď, šablonu, efekt, zónu nebo zastávku'],
       ['] / [', 'Další / předchozí tah v iniciativě'],
+    ],
+  },
+  {
+    nazev: 'Měření při tažení žetonu',
+    polozky: [
+      ['Mezerník / pravé tlačítko', 'Bod trasy na aktuálním políčku'],
+      ['Backspace', 'Odebrat poslední bod trasy'],
+      ['Esc', 'Zrušit tažení – žeton se vrátí na start'],
+      ['Ctrl při tažení', 'Rovně skrz zeď (jinak trasa zdi obchází)'],
+      ['Alt při tažení', 'Bez přichytávání k mřížce'],
+      ['Podržení prstu', 'Bod trasy na dotyku (iPad, telefon)'],
+      ['↩ Vrátit pohyb', 'Tlačítko dole u vybraného žetonu vrátí poslední přesun'],
     ],
   },
   {

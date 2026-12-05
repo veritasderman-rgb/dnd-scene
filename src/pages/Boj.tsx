@@ -19,12 +19,15 @@ import Klavesnice, { type RezimKlavesnice } from '../boj/Klavesnice';
 import StavKouzlo, { type VolbaStavu } from '../boj/StavKouzlo';
 import PlosneKouzlo, { PRESETY_AOE } from '../boj/PlosneKouzlo';
 import ZahajeniBoje, { hodIniciativy, polozkaBezZetonu, polozkaZeZetonu, seraditPolozky, zetonNepritele } from '../boj/ZahajeniBoje';
-import { cenaNa, polickaText, posouditPohybSeZdmi } from '../boj/dosah';
+import { polickaText, posouditPohybSeZdmi } from '../boj/dosah';
 import {
   BARVY_KRYTU, TEXT_KRYTU, dosahTahu, odebratStav as odebratStavZetonu, odpoctyBezStavu, popsatCile, prekryvTahu, pridatStavy,
   rychlostNepritele, sestavitBojovniky, ukoncitKoncentraci, vratitZivoty, zmenitZivoty, type Bojovnik, type ZalohaZivotu,
 } from '../boj/model';
-import { delkaTrasy, maxPohyb, novyTah, policka } from '../boj/vzdalenost';
+import { delkaTrasy, maxPohyb, novyTah, posouditTrasu } from '../boj/vzdalenost';
+import { idPohybu, posledniPohybZetonu, textTazeni, ukoncitVysilani, zapamatovatPohyb, zapomenoutPohyb } from '../mapa/tazeni';
+import type { InfoPohybu } from '../mapa/tazeni';
+import type { PresunZetonu } from '../mapa/PlatnoEditoru';
 import '../boj/boj.css';
 
 const KLICE_MAPY: KlicMapy[] = ['nazev', 'mrizka', 'mlha', 'tokeny', 'pohled', 'steny', 'dynamika', 'doplnky'];
@@ -243,38 +246,65 @@ export default function Boj({ id }: { id: string }) {
   }, []);
 
   /* ------------------------------------------------------------------ pohyb */
-  const nahledPresunu = (tokenId: string, x: number, y: number) => {
-    if (!mapa) return null;
-    const t = mapa.tokeny.find((z) => z.id === tokenId);
-    if (!t) return null;
-    if (!tah || !aktivni?.t || aktivni.t.id !== tokenId) return { text: `${policka(t.x, t.y, x, y, mapa.mrizka, pravidla.diagonaly)} polí · mimo tah`, nad: false };
-    const c = (dosah && cenaNa(dosah.dosah, x, y, mapa.mrizka)) ?? policka(t.x, t.y, x, y, mapa.mrizka, pravidla.diagonaly);
-    const celkem = tah.ujito + c;
-    return { text: `+${c} → ${celkem} / ${max}${celkem > max ? ` (+${celkem - max} nad limit)` : ''}`, nad: celkem > max };
+  const infoPohybu = (t: Token): InfoPohybu => {
+    const { tah: tt, aktivni: a } = ctx.current;
+    const naTahu = Boolean(ini?.zapnuta && tt && a?.t?.id === t.id);
+    const rychlost = naTahu && a ? a.rychlost : bojovnikZetonu(t).rychlost;
+    return { rychlost, naTahu, ujito: naTahu && tt ? tt.ujito : 0, sprint: naTahu && tt ? tt.sprint : false, obtiznyTeren: naTahu && tt ? tt.obtiznyTeren : false };
   };
 
-  const presun = (tokenId: string, x: number, y: number) => {
+  const presun = (tokenId: string, x: number, y: number, mereni?: PresunZetonu) => {
     const m = mapaRef.current;
     if (!m) return;
     const t = m.tokeny.find((z) => z.id === tokenId);
     if (!t) return;
     const posunute = m.tokeny.map((z) => (z.id === tokenId ? { ...z, x, y } : z));
     const { tah: tt, aktivni: a, boj: bj } = ctx.current;
+    // poslední přesun pro TV / telefony (nikdy u skrytého žetonu)
+    const pohyb = mereni && !t.skryty ? { id: idPohybu(), mapaId: m.id, tokenId, trasa: mereni.trasa, text: textTazeni(mereni.policek, null, m.mrizka, mereni.vykres.zed) } : null;
+    const hotovo = (naTahu: boolean, bodu: number) => {
+      if (!mereni) return;
+      zapamatovatPohyb(m.id, tokenId, { trasa: mereni.trasa, policek: mereni.policek, naTahu, bodu, vykres: mereni.vykres });
+      if (pohyb) ukoncitVysilani(id, m.id, { ...mereni.vykres, id: pohyb.id });
+    };
     if (ini?.zapnuta && tt && bj && a?.t?.id === tokenId) {
-      const r = posouditPohybSeZdmi(bj.pravidla, a.rychlost, m.mrizka, tt, t, x, y, m.steny, m.podklad.sirka, m.podklad.vyska);
+      const r = mereni
+        ? { ...posouditTrasu(bj.pravidla, a.rychlost, m.mrizka, tt, mereni.trasa), zed: Boolean(mereni.vykres.zed) }
+        : posouditPohybSeZdmi(bj.pravidla, a.rychlost, m.mrizka, tt, t, x, y, m.steny, m.podklad.sirka, m.podklad.vyska);
       const zbyva = maxPohyb(a.rychlost, m.mrizka, tt) - tt.ujito;
       if (bj.pravidla.hlidatPohyb !== 'vypnuto' && !r.povoleno) {
         toast(`Nad limit pohybu – zbývá ${polickaText(Math.max(0, zbyva))}`, 'varovani');
+        if (mereni) ukoncitVysilani(id, m.id, null);
         setMapa({ ...m });
         return;
       }
       zapsatTokeny(posunute);
-      void zapsatBoj({ tah: r.nove });
+      void zapsatBoj(pohyb ? { tah: r.nove, pohyb } : { tah: r.nove });
+      hotovo(true, r.nove.trasa.length - tt.trasa.length);
       if (r.prekroceno > 0 && bj.pravidla.hlidatPohyb === 'varovat') toast(`${a.nazev}: +${polickaText(r.prekroceno)} nad limit`, 'varovani');
       else if (r.zed) toast('Cesta vede přes zeď – počítám vzdušnou čarou', 'varovani');
       return;
     }
     zapsatTokeny(posunute);
+    if (pohyb) void zapsatBoj({ pohyb });
+    hotovo(false, 0);
+  };
+
+  /** ↩ Vrátit pohyb: zpět na začátek posledního přesunu (u žetonu na tahu se odečtou ušlá políčka). */
+  const vratitPohyb = (tokenId: string) => {
+    const m = mapaRef.current;
+    if (!m) return;
+    const t = m.tokeny.find((z) => z.id === tokenId);
+    const p = posledniPohybZetonu(m.id, t);
+    if (!t || !p) return;
+    const [sx, sy] = p.trasa[0];
+    zapsatTokeny(m.tokeny.map((z) => (z.id === tokenId ? { ...z, x: sx, y: sy } : z)));
+    zapomenoutPohyb(m.id, tokenId);
+    const tt = ctx.current.tah;
+    if (p.naTahu && tt && tt.tokenId === tokenId) {
+      zapsatTah({ ujito: Math.max(0, tt.ujito - p.policek), trasa: tt.trasa.length > p.bodu ? tt.trasa.slice(0, tt.trasa.length - p.bodu) : [[sx, sy]] });
+    }
+    toast(`${t.nazev}: pohyb vrácen`);
   };
 
   const vratitNaZacatek = () => {
@@ -635,7 +665,9 @@ export default function Boj({ id }: { id: string }) {
       onPresun={presun}
       onKlepnuti={klepnutiNaZeton}
       onAoe={posunoutAoe}
-      nahledPresunu={nahledPresunu}
+      diagonaly={pravidla.diagonaly}
+      infoPohybu={infoPohybu}
+      onVratitPohyb={vratitPohyb}
       apiRef={platnoApi}
     />
   ) : (

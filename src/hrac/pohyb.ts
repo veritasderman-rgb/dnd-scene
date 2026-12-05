@@ -46,7 +46,7 @@ export function spocitatPohyb(stav: Stav, mapa: Mapa | null, ja: Ja, moje: Token
     zamknuto,
     kdoNaTahu: aktualni ? (aktualni.skryta ? '???' : aktualni.nazev) : null,
   };
-  const prazdne: PohybHrace = { ...zaklad, naTahu: false, tokenId: null, tah: null, rychlost: VYCHOZI_RYCHLOST, maxPolicek: 0, ujito: 0, zbyva: 0 };
+  const prazdne: PohybHrace = { ...zaklad, naTahu: false, tokenId: null, tah: null, rychlost: Number(rychlostHrace) || VYCHOZI_RYCHLOST, maxPolicek: 0, ujito: 0, zbyva: 0 };
   if (!naTahuJa || !aktualni || !mapa) return prazdne;
   const token = moje.find((t) => t.id === aktualni.tokenId) ?? moje.find((t) => !t.mrtvy && !t.skryty) ?? null;
   if (!token) return prazdne;

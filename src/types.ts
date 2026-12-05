@@ -195,7 +195,7 @@ export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
     npc: { ...vychoziStav.npc, ...(z.npc ?? {}) },
     zahada: { ...vychoziStav.zahada, ...(z.zahada ?? {}) },
     scenar: { ...vychoziStav.scenar, ...(z.scenar ?? {}) },
-    boj: { pravidla: { ...vychoziStav.boj.pravidla, ...(z.boj?.pravidla ?? {}) }, tah: z.boj?.tah ?? null },
+    boj: { pravidla: { ...vychoziStav.boj.pravidla, ...(z.boj?.pravidla ?? {}) }, tah: z.boj?.tah ?? null, pohyb: z.boj?.pohyb ?? null },
     nastenka: { ...vychoziStav.nastenka, ...(z.nastenka ?? {}) },
     kameraSleduje: Boolean(z.kameraSleduje),
   };
@@ -942,8 +942,11 @@ export interface StrankaKroniky {
 /* ------------------------------------------------------------------ bojový režim */
 
 export interface PravidlaBoje {
-  /** počítání úhlopříček: '5' = každé políčko 1,5 m (pravidla 2024), '5-10-5' = každá druhá úhlopříčka 3 m */
-  diagonaly: '5' | '5-10-5';
+  /**
+   * počítání vzdáleností: '5' = úhlopříčka 1 pole (pravidla 2024), '5-10-5' = každá druhá úhlopříčka 2 pole,
+   * 'euklid' = skutečná vzdálenost (zaokrouhlená na celá pole), 'manhattan' = bez úhlopříček (jen vodorovně a svisle)
+   */
+  diagonaly: '5' | '5-10-5' | 'euklid' | 'manhattan';
   /** hlídání pohybu na tahu: vypnuto / jen varovat (červená trasa) / zablokovat pohyb nad limit */
   hlidatPohyb: 'vypnuto' | 'varovat' | 'blokovat';
   /** hráči smí hýbat svým žetonem z mobilu jen na svém tahu (a v rámci zbývajícího pohybu podle hlídání) */
@@ -975,7 +978,21 @@ export interface TahBoje {
   cil: string | null;
 }
 
+/** Poslední dokončený přesun žetonu – TV a telefony ho na ~2 s ukážou (i přes Chromecast, bez živého vysílání). */
+export interface PosledniPohyb {
+  /** jedinečné id přesunu (podle něj se pozná nový přesun) */
+  id: string;
+  mapaId: number;
+  tokenId: string;
+  /** body trasy od startu po cíl (px podkladu) */
+  trasa: [number, number][];
+  /** popisek, např. „4 pole · 6 m“ */
+  text: string;
+}
+
 export interface StavBoje {
   pravidla: PravidlaBoje;
   tah: TahBoje | null;
+  /** poslední přesun žetonu (ukáže se na TV a telefonech) */
+  pohyb?: PosledniPohyb | null;
 }

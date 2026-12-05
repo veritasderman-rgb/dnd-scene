@@ -9,6 +9,7 @@
  * Kanál je jeden na dobrodružství: `dnd-scena-<id>`.
  */
 import type { Mapa, Stav, Udalost } from '../types';
+import type { VykresTazeni } from '../mapa/tazeni';
 
 export type ZmenaMapyKanal = Partial<Pick<Mapa, 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled' | 'steny' | 'dynamika' | 'doplnky'>>;
 
@@ -26,6 +27,8 @@ export type ZpravaKanalu =
   | { druh: 'mapa'; od: string; seq: number; mapaId: number; zmena: ZmenaMapyKanal }
   | { druh: 'mapaOk'; od: string; seq: number; mapaId: number; verze: number }
   | { druh: 'mapaChyba'; od: string; seq: number; mapaId: number }
+  /** PJ táhne žeton (živá trasa pro TV); konec = puštěno (data = hotový přesun) nebo zrušeno (data = null) */
+  | { druh: 'tazeni'; od: string; mapaId: number; data: VykresTazeni | null; konec?: boolean }
   /** něco se na serveru změnilo (nahraná scéna, preset…) – kdo poslouchá, ať se hned zeptá */
   | { druh: 'obnovit'; od: string };
 

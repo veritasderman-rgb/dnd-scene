@@ -4,7 +4,7 @@ import { api, ChybaApi, odkazTv, spustitPolling, ulozitPin } from '../api';
 import { zmensitObrazek } from '../obrazky';
 import { novyOdpocet, posunoutTah as posunoutTahStavu } from '../odpocty';
 import { pridatStavNaZeton, zpracovatVyprsele } from '../ovladac/vyprsele';
-import type { DoplnkyMapy, Dynamika, EfektNaMape, Iniciativa, KategorieZetonu, Mapa, MapaPrehled, MlhaTah, Mrizka, Nepritel, Odpocet, PolozkaIniciativy, PolozkaKnihovny, PolozkaStatbloku, SablonaDosahu, SadaNepratel, Stena, Stul, Token, TrasaMapy, Ucastnik, Udalost, ZonaZvuku, Zeton } from '../types';
+import type { DoplnkyMapy, Dynamika, PosledniPohyb, PravidlaBoje, StavBoje, EfektNaMape, Iniciativa, KategorieZetonu, Mapa, MapaPrehled, MlhaTah, Mrizka, Nepritel, Odpocet, PolozkaIniciativy, PolozkaKnihovny, PolozkaStatbloku, SablonaDosahu, SadaNepratel, Stena, Stul, Token, TrasaMapy, Ucastnik, Udalost, ZonaZvuku, Zeton } from '../types';
 import { aplikovatZraneni } from '../zraneni';
 import HromadneAkce from '../mapa/HromadneAkce';
 import { SadaDialog, rozestavitSadu } from '../mapa/Sady';
@@ -15,7 +15,9 @@ import type { NovyEfekt } from '../mapa/PanelAtmosfery';
 import { sloucitStav, vychoziMrizka } from '../types';
 import { napomer } from '../mapa/kamera';
 import PlatnoEditoru, { JE_MLHA, JE_ZED } from '../mapa/PlatnoEditoru';
-import type { Nastroj, NovaSablona, PlatnoApi } from '../mapa/PlatnoEditoru';
+import type { Nastroj, NovaSablona, PlatnoApi, PresunZetonu } from '../mapa/PlatnoEditoru';
+import { idPohybu, posledniPohybZetonu, textTazeni, ukoncitVysilani, zapamatovatPohyb, zapomenoutPohyb } from '../mapa/tazeni';
+import type { InfoPohybu } from '../mapa/tazeni';
 import HorniLista from '../spolecne/HorniLista';
 import PrvniKroky from '../mapa/PrvniKroky';
 import LevyPanel from '../mapa/LevyPanel';
@@ -41,7 +43,8 @@ import type { VysledekHodu } from '../bestiar';
 import UkoncitBoj from '../boj/UkoncitBoj';
 import { posouditPohybSeZdmi, polickaText } from '../boj/dosah';
 import { rychlostZetonuBoj } from '../boj/model';
-import { maxPohyb } from '../boj/vzdalenost';
+import { maxPohyb, novyTah, posouditTrasu } from '../boj/vzdalenost';
+import type { TahBoje } from '../types';
 
 type Faze = 'nacitani' | 'ok' | 'pin' | 'nenalezeno' | 'chyba';
 interface Toast {
@@ -106,7 +109,7 @@ const TIPY: Record<Nastroj, string> = {
   dvere: 'Dvě kliknutí = dveře · v režimu výběru (V) je otevřeš / zavřeš kliknutím',
   okno: 'Klikej body okna – blokuje pohyb, ale ne výhled · Esc ukončí',
   dosah: 'Klik = počátek šablony, tažení = směr a velikost · klik na šablonu ji vybere, táhni ji nebo její úchyty · Delete smaže · Esc ukončí',
-  pravitko: 'Táhni mezi dvěma body – na bojové mapě políčka a stopy, na mapě světa míle a dny cesty',
+  pravitko: 'Klikáním přidáváš rohy, dvojklik nebo Enter měření ukončí, Esc zruší (tažením změříš jednu úsečku) – na bojové mapě pole a metry, na mapě světa míle a dny cesty',
   trasa: 'Klik přidá zastávku na konec trasy · táhni zastávku pro posun · Delete smaže vybranou zastávku · Esc ukončí',
   efekt: 'Klik položí efekt (nastavení v záložce Efekty) · klik na efekt ho vybere, tažení posune (Alt = volně) · Delete smaže',
   zona: 'Klikej body obrysu zóny · dvojklik / Enter uzavře · Backspace smaže bod · klik do zóny ji vybere, táhni její vrcholy · Delete smaže',
@@ -474,7 +477,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
   }, [zmenit]);
 
   const onTokeny = useCallback(
-    (tokeny: Token[], konec: boolean) => {
+    (tokeny: Token[], konec: boolean, presun?: PresunZetonu) => {
       if (!konec) {
         ukladac.current?.naplanovat('tokeny', tokeny, { jak: 'throttle', ms: 250 });
         return;
@@ -483,24 +486,50 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       // bojový režim: přesun žetonu na tahu se započítá do pohybu tahu (stejně jako na bojové obrazovce)
       const sb = stulRef.current;
       const stb = sb ? sloucitStav(sb.stav) : null;
-      const tah = stb?.boj.tah;
       const m0 = mapaRef.current;
-      if (sb && stb && m0 && tah?.tokenId && stb.iniciativa.zapnuta && polozkaNaTahu(stb.iniciativa)?.id === tah.polozkaId) {
+      // tah žetonu na tahu (když ještě nevznikl nebo patří jiné položce, začne nový od výchozí pozice)
+      const polozka = stb?.iniciativa.zapnuta ? polozkaNaTahu(stb.iniciativa) : null;
+      const ulozeny = stb?.boj.tah;
+      const p00 = polozka?.tokenId ? pred.get(polozka.tokenId) : undefined;
+      const tah: TahBoje | null = polozka?.tokenId && p00 ? (ulozeny && ulozeny.polozkaId === polozka.id && ulozeny.tokenId === polozka.tokenId ? ulozeny : novyTah(polozka.id, p00)) : null;
+      let novyBoj: StavBoje | null = null;
+      let zapocteno: { bodu: number } | null = null;
+      if (sb && stb && m0 && tah?.tokenId) {
         const p0 = pred.get(tah.tokenId);
         const n0 = tokeny.find((t) => t.id === tah.tokenId);
         if (p0 && n0 && (p0.x !== n0.x || p0.y !== n0.y)) {
           const rychlost = rychlostZetonuBoj(n0, sb.nepratele.find((x) => x.id === n0.nepritelId) ?? null, sb.hraci);
-          const r = posouditPohybSeZdmi(stb.boj.pravidla, rychlost, m0.mrizka, tah, n0, n0.x, n0.y, m0.steny, m0.podklad.sirka, m0.podklad.vyska);
+          // změřená trasa z plátna (zastávky, cesta kolem zdí) – jinak nejkratší cesta k cíli
+          const r =
+            presun && presun.tokenId === n0.id
+              ? posouditTrasu(stb.boj.pravidla, rychlost, m0.mrizka, tah, presun.trasa)
+              : posouditPohybSeZdmi(stb.boj.pravidla, rychlost, m0.mrizka, tah, n0, n0.x, n0.y, m0.steny, m0.podklad.sirka, m0.podklad.vyska);
           if (stb.boj.pravidla.hlidatPohyb !== 'vypnuto' && !r.povoleno) {
             tokeny = tokeny.map((t) => (t.id === n0.id ? { ...t, x: p0.x, y: p0.y } : t));
             toast(`Nad limit pohybu – zbývá ${polickaText(Math.max(0, maxPohyb(rychlost, m0.mrizka, tah) - tah.ujito))}`);
+            if (presun) ukoncitVysilani(id, m0.id, null);
+            presun = undefined;
           } else {
-            const boj = { ...stb.boj, tah: r.nove };
-            setStul((x) => (x ? { ...x, stav: { ...x.stav, boj } } : x));
-            api.zmenitStav(id, { boj }).catch(() => undefined);
+            novyBoj = { ...stb.boj, tah: r.nove };
+            zapocteno = { bodu: r.nove.trasa.length - tah.trasa.length };
             if (r.prekroceno > 0 && stb.boj.pravidla.hlidatPohyb === 'varovat') toast(`${n0.nazev}: +${polickaText(r.prekroceno)} nad limit`);
           }
         }
+      }
+      // poslední přesun: zapamatovat (↩ Vrátit pohyb) a ukázat na TV / telefonech
+      if (presun && m0 && stb) {
+        const t = tokeny.find((x) => x.id === presun!.tokenId);
+        zapamatovatPohyb(m0.id, presun.tokenId, { trasa: presun.trasa, policek: presun.policek, naTahu: Boolean(zapocteno && tah?.tokenId === presun.tokenId), bodu: zapocteno?.bodu ?? 0, vykres: presun.vykres });
+        if (t && !t.skryty) {
+          const pohyb: PosledniPohyb = { id: idPohybu(), mapaId: m0.id, tokenId: presun.tokenId, trasa: presun.trasa, text: textTazeni(presun.policek, null, m0.mrizka, presun.vykres.zed) };
+          novyBoj = { ...(novyBoj ?? stb.boj), pohyb };
+          ukoncitVysilani(id, m0.id, { ...presun.vykres, id: pohyb.id });
+        }
+      }
+      if (novyBoj) {
+        const boj = novyBoj;
+        setStul((x) => (x ? { ...x, stav: { ...x.stav, boj } } : x));
+        api.zmenitStav(id, { boj }).catch(() => undefined);
       }
       const hracSePohnul = tokeny.some((t) => {
         const p = pred.get(t.id);
@@ -510,6 +539,54 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       if (hracSePohnul) aktualizovatProzkoumano();
     },
     [zmenit, aktualizovatProzkoumano, toast, setStul, id],
+  );
+
+  /** Rychlost a tah žetonu pro měření při tažení. */
+  const infoPohybu = useCallback((t: Token): InfoPohybu => {
+    const sb = stulRef.current;
+    const rychlost = sb ? rychlostZetonuBoj(t, sb.nepratele.find((x) => x.id === t.nepritelId) ?? null, sb.hraci) : t.rychlost || 30;
+    const stb = sb ? sloucitStav(sb.stav) : null;
+    const polozka = stb?.iniciativa.zapnuta ? polozkaNaTahu(stb.iniciativa) : null;
+    const naTahu = Boolean(polozka && polozka.tokenId === t.id);
+    const ulozeny = stb?.boj.tah;
+    const tah = naTahu && ulozeny && ulozeny.polozkaId === polozka!.id && ulozeny.tokenId === t.id ? ulozeny : null;
+    return { rychlost, naTahu, ujito: tah ? tah.ujito : 0, sprint: tah ? tah.sprint : false, obtiznyTeren: tah ? tah.obtiznyTeren : false };
+  }, []);
+
+  /** ↩ Vrátit pohyb: žeton zpět na začátek posledního přesunu (u žetonu na tahu se odečtou i ušlá políčka). */
+  const vratitPohyb = useCallback(
+    (tokenId: string) => {
+      const m = mapaRef.current;
+      if (!m) return;
+      const t = m.tokeny.find((x) => x.id === tokenId);
+      const p = posledniPohybZetonu(m.id, t);
+      if (!t || !p) return;
+      const [sx, sy] = p.trasa[0];
+      zmenit('tokeny', m.tokeny.map((x) => (x.id === tokenId ? { ...x, x: sx, y: sy } : x)), { historie: true });
+      zapomenoutPohyb(m.id, tokenId);
+      const sb = stulRef.current;
+      const stb = sb ? sloucitStav(sb.stav) : null;
+      const tah = stb?.boj.tah;
+      if (stb && tah && p.naTahu && tah.tokenId === tokenId) {
+        const boj = { ...stb.boj, tah: { ...tah, ujito: Math.max(0, tah.ujito - p.policek), trasa: tah.trasa.length > p.bodu ? tah.trasa.slice(0, tah.trasa.length - p.bodu) : [[sx, sy] as [number, number]] } };
+        setStul((x) => (x ? { ...x, stav: { ...x.stav, boj } } : x));
+        api.zmenitStav(id, { boj }).catch(() => undefined);
+      }
+      toast(`${t.nazev}: pohyb vrácen`);
+    },
+    [zmenit, setStul, id, toast],
+  );
+
+  const zmenitDiagonaly = useCallback(
+    (d: PravidlaBoje['diagonaly']) => {
+      const sb = stulRef.current;
+      if (!sb) return;
+      const stb = sloucitStav(sb.stav);
+      const boj = { ...stb.boj, pravidla: { ...stb.boj.pravidla, diagonaly: d } };
+      setStul((x) => (x ? { ...x, stav: { ...x.stav, boj } } : x));
+      api.zmenitStav(id, { boj }).catch(() => undefined);
+    },
+    [setStul, id],
   );
 
   /* ------------------------------------------------------------------ zdi a dynamická mlha */
@@ -2004,6 +2081,10 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
               apiRef={platnoApi}
               onVyber={onVyber}
               onTokeny={onTokeny}
+              diagonaly={stul ? sloucitStav(stul.stav).boj.pravidla.diagonaly : '5'}
+              onDiagonaly={zmenitDiagonaly}
+              infoPohybu={infoPohybu}
+              onVratitPohyb={vratitPohyb}
               onTah={pridatTah}
               onKalibrace={onKalibrace}
               onDrop={onDrop}

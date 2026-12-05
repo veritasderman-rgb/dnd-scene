@@ -5,7 +5,7 @@ import { inicialy, barvaHp } from '../mapa/tokeny';
 import type { Odpocet, PolozkaStatbloku, PravidlaBoje, TahBoje } from '../types';
 import { polickaText } from './dosah';
 import { BARVY_KRYTU, IKONY_KRYTU, TEXT_KRYTU, type Bojovnik, type InfoCile } from './model';
-import { metryText, stopyNaMetry } from './vzdalenost';
+import { NAZVY_MERENI, ZPUSOBY_MERENI, metryText, stopyNaMetry } from './vzdalenost';
 
 export interface HodPj {
   id: number;
@@ -150,12 +150,10 @@ export default function PanelTahu(pr: Props) {
           {nastaveni && (
             <div className="bjp-nastaveni">
               <div className="bjp-radek">
-                <span>Úhlopříčky</span>
-                <div className="bj-segment">
-                  {(['5', '5-10-5'] as const).map((d) => (
-                    <button key={d} type="button" className={pr.pravidla.diagonaly === d ? 'zap' : ''} onClick={() => pr.onPravidla({ ...pr.pravidla, diagonaly: d })}>{d === '5' ? 'vždy 1,5 m' : '1,5 / 3 m'}</button>
-                  ))}
-                </div>
+                <span>Měření</span>
+                <select className="bj-vyber-mereni" value={pr.pravidla.diagonaly} onChange={(e) => pr.onPravidla({ ...pr.pravidla, diagonaly: e.target.value as typeof pr.pravidla.diagonaly })} aria-label="Měření vzdáleností">
+                  {ZPUSOBY_MERENI.map((d) => <option key={d} value={d}>{NAZVY_MERENI[d]}</option>)}
+                </select>
               </div>
               <div className="bjp-radek">
                 <span>Hlídání pohybu</span>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type { EfektNaMape, Mapa, MlhaTah, SablonaDosahu, Stena, Token, TrasaMapy, ZonaZvuku } from '../types';
+import type { EfektNaMape, Mapa, MlhaTah, PravidlaBoje, SablonaDosahu, Stena, Token, TrasaMapy, ZonaZvuku } from '../types';
 import type { Kamera, Obdelnik } from './kamera';
 import { MAX_ZOOM, MIN_ZOOM, easeOut, naMapu, napomer, prizpusobit, viditelnyObdelnik, zoomKolem } from './kamera';
 import { DetektorKolecka, dotykoveZarizeni, nacistPredvolby, ulozitPredvolby } from './navigace';
@@ -16,6 +16,10 @@ import { BARVA_TRASY, TEMPA, bodVSablone, pxNaStopy, textCesty, textDni, textMil
 import type { TvarSablony } from './doplnky';
 import { BARVA_ZONY, aktivniZony } from './efekty';
 import { bodVPolygonu } from './vyhled';
+import { kreslitTazeni, odebratZastavku, posledniPohybZetonu, posunoutTazeni, pridatZastavku, trasaTazeni, ukoncitVysilani, vysilatTazeni, zacitTazeni } from './tazeni';
+import type { Bod, InfoPohybu, Tazeni, VykresTazeni } from './tazeni';
+import { NAZVY_MERENI, ZPUSOBY_MERENI, VYCHOZI_RYCHLOST, delkaTrasy, metryText, poleText } from '../boj/vzdalenost';
+import { stulZAdresy } from '../hdmi/kanal';
 
 export type Nastroj =
   | 'vyber'
@@ -106,6 +110,14 @@ export interface PlatnoApi {
 
 export const MIME_ZETON = 'application/x-dnd-zeton';
 
+/** Dokončený přesun žetonu s měřením (trasa od startu přes zastávky do cíle). */
+export interface PresunZetonu {
+  tokenId: string;
+  trasa: Bod[];
+  policek: number;
+  vykres: VykresTazeni;
+}
+
 interface Props {
   mapa: Mapa;
   nastroj: Nastroj;
@@ -117,8 +129,15 @@ interface Props {
   naTv: boolean;
   apiRef: RefObject<PlatnoApi | null>;
   onVyber: (ids: string[]) => void;
-  /** konec = false během tažení (náhled k průběžnému uložení), true po puštění */
-  onTokeny: (tokeny: Token[], konec: boolean) => void;
+  /** konec = false během tažení (náhled k průběžnému uložení), true po puštění; presun = změřená trasa taženého žetonu */
+  onTokeny: (tokeny: Token[], konec: boolean, presun?: PresunZetonu) => void;
+  /** způsob měření vzdáleností (Stav.boj.pravidla.diagonaly) */
+  diagonaly?: PravidlaBoje['diagonaly'];
+  onDiagonaly?: (d: PravidlaBoje['diagonaly']) => void;
+  /** rychlost a tah žetonu pro měření při tažení */
+  infoPohybu?: (t: Token) => InfoPohybu;
+  /** „↩ Vrátit pohyb“ u vybraného žetonu (poslední zapamatovaný přesun) */
+  onVratitPohyb?: (tokenId: string) => void;
   onTah: (tah: MlhaTah) => void;
   onKalibrace: (x1: number, y1: number, x2: number, y2: number) => void;
   onDrop: (data: string, x: number, y: number) => void;
@@ -208,6 +227,12 @@ type Akce =
       sx: number;
       sy: number;
       odeslano: number;
+      /** měření při tažení (trasa, zastávky, prošlá políčka) */
+      tazeni: Tazeni | null;
+      /** dotyk: prst chvíli stojí → zastávka */
+      drzeni: { x: number; y: number; t: number } | null;
+      /** poslední zastávka (proti dvojitému přidání pravým tlačítkem) */
+      zastavkaCas: number;
     }
   | { typ: 'ram'; x0: number; y0: number; x1: number; y1: number; pridat: boolean; puvodni: string[] }
   | { typ: 'obdelnik'; x0: number; y0: number; x1: number; y1: number; ucel: 'odkryt' | 'zakryt' | 'kalibrace' }
@@ -217,7 +242,7 @@ type Akce =
   | { typ: 'bodTrasy'; i: number; sx: number; sy: number; pohnuto: boolean }
   | { typ: 'bodZony'; id: string; i: number; sx: number; sy: number; pohnuto: boolean }
   | { typ: 'efekt'; id: string; offX: number; offY: number; sx: number; sy: number; pohnuto: boolean }
-  | { typ: 'pravitko' };
+  | { typ: 'pravitko'; sx: number; sy: number; novy: boolean };
 
 const zaokr = (v: number) => Math.round(v * 10) / 10;
 
@@ -287,8 +312,12 @@ export default function PlatnoEditoru(props: Props) {
     nahledSablon: null as SablonaDosahu[] | null,
     nahledTrasy: null as TrasaMapy | null,
     najetyBodTrasy: null as number | null,
-    /** změřená úsečka (nástroj Pravítko), zůstává do dalšího kliknutí */
-    pravitko: null as [number, number, number, number] | null,
+    /** pravítko (nástroj M): body lomené čáry, živý konec; aktivni = ještě se měří (klik přidá roh) */
+    pravitko: null as { body: Bod[]; konec: Bod; aktivni: boolean } | null,
+    /** Ctrl / ⌘ držený (tažení žetonu rovně skrz zdi) */
+    ctrl: false,
+    /** poslední pravítko odvysílané na TV (klíč) */
+    pravitkoTv: '',
     /** rozkreslená zvuková zóna (body mnohoúhelníku) */
     zona: [] as number[],
     nahledZon: null as ZonaZvuku[] | null,
@@ -429,6 +458,7 @@ export default function PlatnoEditoru(props: Props) {
       vybranaZona: propsRef.current.vybranaZona ?? null,
       aktivniZony: zony.length ? new Set(aktivniZony({ tokeny: st.nahled ?? mapa.tokeny, doplnky: { ...mapa.doplnky, zony } }).map((z) => z.id)) : undefined,
       vybranyEfekt: propsRef.current.vybranyEfekt ?? null,
+      podZetony: kreslitPodZetony,
     });
     // pulzování (žeton na tahu, zasažené žetony, poslední zastávka trasy, efekty, mihotání světel)
     if (animaceMapy || tokenNaTahu || zasazene?.size || (trasa?.body.length && (!nahledHracu || trasa.verejna))) naplanovat();
@@ -714,48 +744,28 @@ export default function PlatnoEditoru(props: Props) {
       ctx.stroke();
     }
 
-    // pravítko (nástroj)
-    if (st.pravitko) {
-      const [x0, y0, x1, y1] = st.pravitko;
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-      ctx.beginPath();
-      ctx.moveTo(sx(x0), sy(y0));
-      ctx.lineTo(sx(x1), sy(y1));
-      ctx.stroke();
-      ctx.setLineDash([8, 5]);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#7dd3fc';
-      ctx.stroke();
-      ctx.setLineDash([]);
-      for (const [x, y] of [
-        [x0, y0],
-        [x1, y1],
-      ]) {
-        ctx.beginPath();
-        ctx.arc(sx(x), sy(y), 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#7dd3fc';
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-        ctx.stroke();
-      }
-      ctx.restore();
-      if (Math.hypot(x1 - x0, y1 - y0) > 0.5) {
-        const radky = popisVzdalenosti(x1 - x0, y1 - y0, mapa, true);
-        radky.forEach((r, i) => stitek(ctx, r, sx(x1), sy(y1) - 22 - (radky.length - 1 - i) * 26, i === 0 ? '#7dd3fc' : '#bfe8fb'));
+    // pravítko (nástroj M): lomená čára s rohy
+    const pv = vykresPravitka();
+    if (pv) {
+      kreslitTazeni(ctx, pv, k, st.dpr, mapa.mrizka, {});
+      if (mapa.doplnky.svet && pv.trasa.length >= 2) {
+        const mil = milTrasy(pv.trasa, mapa);
+        const [pomale, , rychle] = TEMPA;
+        const konec = pv.trasa[pv.trasa.length - 1];
+        stitek(ctx, `pomalým tempem ${textDni(mil / pomale.mil)} · rychlým ${textDni(mil / rychle.mil)}`, sx(konec[0]), sy(konec[1]) - 48, '#bfe8fb');
       }
     }
+    vysilatPravitko(pv);
 
-    // pravítko při tažení žetonu
-    if (a?.typ === 'zeton' && a.pohnuto) {
+    // měření při tažení žetonu (popisek nad žetony; políčka a trasa se kreslí pod žetony)
+    if (a?.typ === 'zeton' && a.pohnuto && a.tazeni) {
+      kreslitTazeni(ctx, a.tazeni.vykres, k, st.dpr, mapa.mrizka, { cast: 'nad' });
+    } else if (a?.typ === 'zeton' && a.pohnuto) {
+      // mapa světa: míle a dny cesty
       const z = a.start.get(a.primarni);
       const t = (st.nahled ?? mapa.tokeny).find((x) => x.id === a.primarni);
       if (z && t) {
         const m = mapa.mrizka;
-        const pole = vzdalenostPolicek(t.x - z.x, t.y - z.y, m);
         ctx.save();
         ctx.setLineDash([6, 5]);
         ctx.lineWidth = 2;
@@ -765,18 +775,61 @@ export default function PlatnoEditoru(props: Props) {
         ctx.lineTo(sx(t.x), sy(t.y));
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.arc(sx(z.x), sy(z.y), 4, 0, Math.PI * 2);
-        ctx.fillStyle = '#f0cf7e';
-        ctx.fill();
         ctx.restore();
         const r = (t.velikost * m.velikost * k.zoom) / 2;
-        if (mapa.doplnky.svet) {
-          const radky = popisVzdalenosti(t.x - z.x, t.y - z.y, mapa, false);
-          radky.forEach((txt, i) => stitek(ctx, txt, sx(t.x), sy(t.y) - r - 16 - (radky.length - 1 - i) * 26, '#f0cf7e'));
-        } else stitek(ctx, `${pole} ${pole === 1 ? 'pole' : pole >= 2 && pole <= 4 ? 'pole' : 'polí'} · ${pole * m.stopy} ft`, sx(t.x), sy(t.y) - r - 16, '#f0cf7e');
+        const radky = popisVzdalenosti(t.x - z.x, t.y - z.y, mapa, false);
+        radky.forEach((txt, i) => stitek(ctx, txt, sx(t.x), sy(t.y) - r - 16 - (radky.length - 1 - i) * 26, '#f0cf7e'));
       }
     }
+  }
+
+  /** Pod žetony: zapamatovaná poslední trasa vybraného žetonu a rozpracované tažení. */
+  function kreslitPodZetony(ctx: CanvasRenderingContext2D) {
+    const st = s.current;
+    const { mapa, vybrane, nahledHracu } = propsRef.current;
+    const a = st.akce;
+    if (a?.typ === 'zeton' && a.pohnuto && a.tazeni) {
+      kreslitTazeni(ctx, a.tazeni.vykres, st.kamera, st.dpr, mapa.mrizka, { cast: 'pod' });
+      return;
+    }
+    if (nahledHracu || vybrane.length !== 1 || a) return;
+    const p = posledniPohybZetonu(mapa.id, mapa.tokeny.find((t) => t.id === vybrane[0]));
+    if (p) kreslitTazeni(ctx, p.vykres, st.kamera, st.dpr, mapa.mrizka, { cast: 'pod', slabe: true, alfa: 0.75 });
+  }
+
+  /** Pravítko jako vykreslitelná trasa (null = nic k měření). */
+  function vykresPravitka(): VykresTazeni | null {
+    const p = s.current.pravitko;
+    if (!p) return null;
+    const { mapa, diagonaly } = propsRef.current;
+    const posl = p.body[p.body.length - 1];
+    const trasa: Bod[] = p.aktivni && (Math.abs(posl[0] - p.konec[0]) > 0.5 || Math.abs(posl[1] - p.konec[1]) > 0.5) ? [...p.body, p.konec] : p.body;
+    if (trasa.length < 2) return null;
+    const m = mapa.mrizka;
+    let text: string;
+    if (mapa.doplnky.svet) {
+      const mil = milTrasy(trasa, mapa);
+      text = `${textMil(mil)} · ${textCesty(mil)}`;
+    } else {
+      const n = delkaTrasy(trasa, m, diagonaly ?? '5');
+      text = `${poleText(n)} · ${metryText(n * (m.stopy || 5))}`;
+    }
+    const konec = trasa[trasa.length - 1];
+    const zastavky: number[] = [];
+    for (let i = 1; i < trasa.length - 1; i++) zastavky.push(i);
+    return { tokenId: '', x: konec[0], y: konec[1], trasa, zastavky, bunky: [], velikost: 0.5, barva: '#7dd3fc', barvaCary: '#7dd3fc', text, pasmo: 0 };
+  }
+
+  /** Pravítko na TV (předvolba „Ukázat měření na TV“) – posílá se jen při změně. */
+  function vysilatPravitko(pv: VykresTazeni | null) {
+    const st = s.current;
+    const klic = pv && predvolbyRef.current.mereniNaTv ? `${pv.text}|${pv.trasa.map((b) => b.join(',')).join(';')}` : '';
+    if (klic === st.pravitkoTv) return;
+    const bylo = st.pravitkoTv;
+    st.pravitkoTv = klic;
+    const stul = stulZAdresy();
+    if (pv && klic) vysilatTazeni(stul, propsRef.current.mapa.id, pv);
+    else if (bylo) ukoncitVysilani(stul, propsRef.current.mapa.id, null);
   }
 
   /* ------------------------------------------------------------------ životní cyklus */
@@ -1263,9 +1316,18 @@ export default function PlatnoEditoru(props: Props) {
       return;
     }
     if (n === 'pravitko') {
-      const [x, y] = pr.mapa.doplnky.svet ? [mx, my] : prichytitPul(mx, my, e.altKey);
-      st.pravitko = [x, y, x, y];
-      st.akce = { typ: 'pravitko' };
+      const b: Bod = pr.mapa.doplnky.svet ? [mx, my] : prichytitPul(mx, my, e.altKey);
+      const p = st.pravitko;
+      if (!p || !p.aktivni) {
+        st.pravitko = { body: [b], konec: b, aktivni: true };
+        st.akce = { typ: 'pravitko', sx: px, sy: py, novy: true };
+      } else {
+        const posl = p.body[p.body.length - 1];
+        // druhé kliknutí dvojkliku (stejný bod) roh nepřidá
+        if (Math.abs(posl[0] - b[0]) > 0.5 || Math.abs(posl[1] - b[1]) > 0.5) p.body.push(b);
+        p.konec = b;
+        st.akce = { typ: 'pravitko', sx: px, sy: py, novy: false };
+      }
       zachytit(e.pointerId);
       naplanovat();
       return;
@@ -1290,7 +1352,7 @@ export default function PlatnoEditoru(props: Props) {
         }
         const start = new Map<string, { x: number; y: number }>();
         for (const tk of pr.mapa.tokeny) if (vyber.includes(tk.id)) start.set(tk.id, { x: tk.x, y: tk.y });
-        st.akce = { typ: 'zeton', primarni: t.id, start, offX: mx - t.x, offY: my - t.y, dx: 0, dy: 0, pohnuto: false, sx: px, sy: py, odeslano: 0 };
+        st.akce = { typ: 'zeton', primarni: t.id, start, offX: mx - t.x, offY: my - t.y, dx: 0, dy: 0, pohnuto: false, sx: px, sy: py, odeslano: 0, tazeni: null, drzeni: null, zastavkaCas: 0 };
       } else if (e.shiftKey || e.ctrlKey || e.metaKey) {
         // Shift + tažení po prázdné ploše = rámeček výběru (přidává k výběru)
         st.akce = { typ: 'ram', x0: mx, y0: my, x1: mx, y1: my, pridat: true, puvodni: pr.vybrane };
@@ -1328,13 +1390,72 @@ export default function PlatnoEditoru(props: Props) {
     naplanovat();
   };
 
+  /* ------------------------------------------------------------------ měření při tažení */
+  type AkceZeton = Extract<Akce, { typ: 'zeton' }>;
+  /** Zastávka trasy na aktuálním políčku (Mezerník, pravé tlačítko, podržení prstu). */
+  const zastavka = (a: AkceZeton): boolean => {
+    if (!a.tazeni) return false;
+    const ted = performance.now();
+    if (ted - a.zastavkaCas < 150) return false;
+    a.zastavkaCas = ted;
+    const ok = pridatZastavku(a.tazeni);
+    if (ok) poslatTazeni(a);
+    naplanovat();
+    return ok;
+  };
+  const poslatTazeni = (a: AkceZeton) => {
+    const pr = propsRef.current;
+    const t = pr.mapa.tokeny.find((x) => x.id === a.primarni);
+    if (a.tazeni && t && !t.skryty) vysilatTazeni(stulZAdresy(), pr.mapa.id, a.tazeni.vykres);
+  };
+  /** Klávesy během tažení žetonu: Mezerník = zastávka, Backspace = zpět o zastávku, Esc = zrušit, Ctrl = skrz zdi. */
+  const klavesaTazeni = (e: KeyboardEvent): boolean => {
+    const st = s.current;
+    const a = st.akce;
+    if (a?.typ !== 'zeton' || !a.pohnuto) return false;
+    if (e.key === 'Escape') {
+      zrusitAkci();
+      return true;
+    }
+    if (!a.tazeni) return false;
+    if (e.code === 'Space') {
+      if (!e.repeat) zastavka(a);
+      return true;
+    }
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+      if (odebratZastavku(a.tazeni)) {
+        poslatTazeni(a);
+        naplanovat();
+      }
+      return true;
+    }
+    if (e.key === 'Control' || e.key === 'Meta') return false;
+    // ostatní klávesy (přepnutí nástroje apod.) během tažení nic nedělají
+    return !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key.length === 1;
+  };
+  /** Změna Ctrl během tažení: přepočítat trasu (skrz zdi / kolem). */
+  const ctrlTazeni = (drzi: boolean) => {
+    const st = s.current;
+    st.ctrl = drzi;
+    const a = st.akce;
+    if (a?.typ !== 'zeton' || !a.tazeni || !a.pohnuto) return;
+    if (posunoutTazeni(a.tazeni, a.tazeni.kurzor[0], a.tazeni.kurzor[1], drzi)) {
+      poslatTazeni(a);
+      naplanovat();
+    }
+  };
+
   /* ------------------------------------------------------------------ dotyk: sevření a dlouhý stisk */
   const zrusitAkci = () => {
     const st = s.current;
     const a = st.akce;
     const pr = propsRef.current;
     if (a?.typ === 'zeton' && a.odeslano > 0) pr.onTokeny(pr.mapa.tokeny, false);
-    if (a?.typ === 'pravitko') st.pravitko = null;
+    if (a?.typ === 'zeton') {
+      if (a.drzeni) clearTimeout(a.drzeni.t);
+      if (a.tazeni && a.pohnuto) ukoncitVysilani(stulZAdresy(), pr.mapa.id, null);
+    }
+    if (a?.typ === 'pravitko' && a.novy) st.pravitko = null;
     st.akce = null;
     st.nahled = null;
     st.nahledSten = null;
@@ -1453,6 +1574,10 @@ export default function PlatnoEditoru(props: Props) {
     const [mx, my] = naMapu(st.kamera, px, py);
     const pr = propsRef.current;
     const a = st.akce;
+    st.ctrl = e.ctrlKey || e.metaKey;
+    if (st.pravitko?.aktivni && pr.nastroj === 'pravitko') {
+      st.pravitko.konec = pr.mapa.doplnky.svet ? [mx, my] : prichytitPul(mx, my, e.altKey);
+    }
     if (!a) {
       if (pr.nastroj === 'vyber') {
         const t = zasah(mx, my);
@@ -1568,10 +1693,6 @@ export default function PlatnoEditoru(props: Props) {
       return;
     }
     if (a.typ === 'pravitko') {
-      if (st.pravitko) {
-        const [x, y] = pr.mapa.doplnky.svet ? [mx, my] : prichytitPul(mx, my, e.altKey);
-        st.pravitko = [st.pravitko[0], st.pravitko[1], x, y];
-      }
       naplanovat();
       return;
     }
@@ -1600,16 +1721,44 @@ export default function PlatnoEditoru(props: Props) {
       return;
     }
     if (a.typ === 'zeton') {
+      // pravé tlačítko během tažení = zastávka (tlačítko přibylo k levému → pointermove s button 2)
+      if (e.button === 2 && (e.buttons & 2) && a.pohnuto) {
+        zastavka(a);
+        return;
+      }
       if (!a.pohnuto && Math.hypot(px - a.sx, py - a.sy) < 3) return;
-      a.pohnuto = true;
       const z = a.start.get(a.primarni)!;
       const t = pr.mapa.tokeny.find((x) => x.id === a.primarni);
+      if (!a.pohnuto && t && !pr.mapa.doplnky.svet) {
+        a.tazeni = zacitTazeni({ token: { ...t, x: z.x, y: z.y }, mapa: pr.mapa, diag: pr.diagonaly ?? '5', info: pr.infoPohybu?.(t) ?? { rychlost: t.rychlost || VYCHOZI_RYCHLOST, naTahu: false, ujito: 0 }, obchazet: predvolbyRef.current.obchazetZdi });
+      }
+      a.pohnuto = true;
       let nx = mx - a.offX;
       let ny = my - a.offY;
       const bezMrizky = pr.mapa.doplnky.svet && !pr.mapa.mrizka.zapnuta;
       if (!e.altKey && !bezMrizky && t) [nx, ny] = prichytit(nx, ny, t.velikost, pr.mapa.mrizka);
       a.dx = nx - z.x;
       a.dy = ny - z.y;
+      if (a.tazeni) {
+        posunoutTazeni(a.tazeni, zaokr(nx), zaokr(ny), e.ctrlKey || e.metaKey);
+        if (t && !t.skryty) vysilatTazeni(stulZAdresy(), pr.mapa.id, a.tazeni.vykres);
+        // dotyk: prst chvíli stojí na místě → zastávka
+        if (e.pointerType === 'touch') {
+          if (!a.drzeni || Math.hypot(px - a.drzeni.x, py - a.drzeni.y) > 8) {
+            if (a.drzeni) clearTimeout(a.drzeni.t);
+            a.drzeni = { x: px, y: py, t: window.setTimeout(() => {
+              if (s.current.akce !== a) return;
+              if (zastavka(a)) {
+                try {
+                  navigator.vibrate?.(10);
+                } catch {
+                  /* nic */
+                }
+              }
+            }, 450) };
+          }
+        }
+      }
       st.nahled = pr.mapa.tokeny.map((tk) => {
         const p0 = a.start.get(tk.id);
         return p0 ? { ...tk, x: zaokr(p0.x + a.dx), y: zaokr(p0.y + a.dy) } : tk;
@@ -1703,8 +1852,20 @@ export default function PlatnoEditoru(props: Props) {
     } else if (a.typ === 'posun') {
       if (a.vyprazdnit && !a.pohnuto && pr.vybrane.length) pr.onVyber([]);
     } else if (a.typ === 'zeton') {
-      if (a.pohnuto && st.nahled && (a.dx !== 0 || a.dy !== 0)) pr.onTokeny(st.nahled, true);
+      if (a.drzeni) clearTimeout(a.drzeni.t);
+      const t = pr.mapa.tokeny.find((x) => x.id === a.primarni);
+      if (a.pohnuto && st.nahled && (a.dx !== 0 || a.dy !== 0)) {
+        const presun: PresunZetonu | undefined = a.tazeni ? { tokenId: a.primarni, trasa: trasaTazeni(a.tazeni), policek: a.tazeni.policek, vykres: a.tazeni.vykres } : undefined;
+        pr.onTokeny(st.nahled, true, presun);
+      } else if (a.tazeni && a.pohnuto && t && !t.skryty) ukoncitVysilani(stulZAdresy(), pr.mapa.id, null);
       st.nahled = null;
+    } else if (a.typ === 'pravitko') {
+      // stisk – táhnutí – puštění = jedna úsečka (jako dřív); klikání = rohy, dvojklik / Enter = konec
+      const p = st.pravitko;
+      if (p && a.novy && Math.hypot(px - a.sx, py - a.sy) > 6) {
+        p.body.push(p.konec);
+        p.aktivni = false;
+      }
     } else if (a.typ === 'obdelnik') {
       const w = Math.abs(a.x1 - a.x0);
       const h = Math.abs(a.y1 - a.y0);
@@ -1723,6 +1884,17 @@ export default function PlatnoEditoru(props: Props) {
       pr.onTah({ typ: a.ucel, tvar: 'stetec', body: b, polomer: zaokr(pr.polomerStetce * pr.mapa.mrizka.velikost) });
     }
     aktualizovatKurzor();
+    naplanovat();
+  };
+
+  /** Dokončí pravítko (dvojklik, Enter): živý konec se stane posledním bodem, měření zůstane vidět. */
+  const ukoncitPravitko = () => {
+    const p = s.current.pravitko;
+    if (!p || !p.aktivni) return;
+    const posl = p.body[p.body.length - 1];
+    if (Math.abs(posl[0] - p.konec[0]) > 0.5 || Math.abs(posl[1] - p.konec[1]) > 0.5) p.body.push(p.konec);
+    p.aktivni = false;
+    if (p.body.length < 2) s.current.pravitko = null;
     naplanovat();
   };
 
@@ -1785,6 +1957,36 @@ export default function PlatnoEditoru(props: Props) {
     };
     const dolu = (e: KeyboardEvent) => {
       if (vPoli(e)) return;
+      if (e.key === 'Control' || e.key === 'Meta') ctrlTazeni(true);
+      if (klavesaTazeni(e)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      const pv = s.current.pravitko;
+      if (propsRef.current.nastroj === 'pravitko' && pv) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          s.current.pravitko = null;
+          naplanovat();
+          return;
+        }
+        if (pv.aktivni && e.key === 'Enter') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          ukoncitPravitko();
+          return;
+        }
+        if (pv.aktivni && (e.key === 'Backspace' || e.key === 'Delete')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (pv.body.length > 1) pv.body.pop();
+          else s.current.pravitko = null;
+          naplanovat();
+          return;
+        }
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         if (!s.current.mezernik) {
@@ -1835,6 +2037,7 @@ export default function PlatnoEditoru(props: Props) {
       }
     };
     const nahoru = (e: KeyboardEvent) => {
+      if (e.key === 'Control' || e.key === 'Meta') ctrlTazeni(false);
       if (e.code === 'Space') {
         s.current.mezernik = false;
         aktualizovatKurzor();
@@ -1854,6 +2057,10 @@ export default function PlatnoEditoru(props: Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // „↩ Vrátit pohyb“: vybraný jeden žeton, který stojí v cíli zapamatovaného přesunu
+  const jedenVybrany = props.vybrane.length === 1 && props.onVratitPohyb && !props.nahledHracu ? props.mapa.tokeny.find((t) => t.id === props.vybrane[0]) : undefined;
+  const vratitPohyb = jedenVybrany && posledniPohybZetonu(props.mapa.id, jedenVybrany) ? jedenVybrany : null;
 
   return (
     <div className="me-platno-obal" ref={obalRef}>
@@ -1879,12 +2086,17 @@ export default function PlatnoEditoru(props: Props) {
           const n = propsRef.current.nastroj;
           if (n === 'odkrytMnohouhelnik' || n === 'zakrytMnohouhelnik') uzavritMnohouhelnik();
           if (n === 'zona') uzavritZonu();
+          if (n === 'pravitko') ukoncitPravitko();
           if (JE_ZED[n]) {
             s.current.retez = null;
             naplanovat();
           }
         }}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          const a = s.current.akce;
+          if (a?.typ === 'zeton' && a.pohnuto) zastavka(a);
+        }}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes(MIME_ZETON)) {
             e.preventDefault();
@@ -1900,6 +2112,25 @@ export default function PlatnoEditoru(props: Props) {
           propsRef.current.onDrop(data, mx, my);
         }}
       />
+      {vratitPohyb && (
+        <button type="button" className="me-vratit-pohyb" onClick={() => props.onVratitPohyb?.(vratitPohyb.id)} title={`Vrátit ${vratitPohyb.nazev} na začátek posledního přesunu`}>
+          ↩ Vrátit pohyb <small>{vratitPohyb.nazev}</small>
+        </button>
+      )}
+      {props.nastroj === 'pravitko' && (
+        <button
+          type="button"
+          className={`me-mereni-tv ${predvolby.mereniNaTv ? 'zap' : ''}`}
+          aria-pressed={predvolby.mereniNaTv}
+          onClick={() => {
+            setPredvolby({ mereniNaTv: !predvolby.mereniNaTv });
+            naplanovat();
+          }}
+          title="Ukázat měření pravítkem i na televizi"
+        >
+          📺 Měření na TV: {predvolby.mereniNaTv ? 'zapnuto' : 'vypnuto'}
+        </button>
+      )}
       <div className="me-navigace" ref={navigaceRef}>
         {props.mapa.podklad.sirka > 0 && (
           <Minimapa
@@ -1990,6 +2221,26 @@ export default function PlatnoEditoru(props: Props) {
             <label className="me-nav-zatrzitko">
               <input type="checkbox" checked={predvolby.minimapa} onChange={(e) => setPredvolby({ minimapa: e.target.checked })} /> Přehled mapy (minimapa)
             </label>
+            <div className="me-nav-nadpis">Měření a pohyb</div>
+            {props.onDiagonaly && (
+              <label className="me-nav-vyber">
+                <span>Měření vzdáleností</span>
+                <select value={props.diagonaly ?? '5'} onChange={(e) => props.onDiagonaly?.(e.target.value as PravidlaBoje['diagonaly'])}>
+                  {ZPUSOBY_MERENI.map((d) => (
+                    <option key={d} value={d}>
+                      {NAZVY_MERENI[d]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="me-nav-zatrzitko">
+              <input type="checkbox" checked={predvolby.obchazetZdi} onChange={(e) => setPredvolby({ obchazetZdi: e.target.checked })} /> Trasa obchází zdi
+            </label>
+            <label className="me-nav-zatrzitko">
+              <input type="checkbox" checked={predvolby.mereniNaTv} onChange={(e) => setPredvolby({ mereniNaTv: e.target.checked })} /> Ukázat měření na TV (pravítko M)
+            </label>
+            <p className="me-nav-pozn">Při tažení žetonu: Mezerník nebo pravé tlačítko = bod trasy, Backspace = zpět o bod, Esc = zrušit, Ctrl = rovně skrz zeď, Alt = bez přichytávání. Na dotyku bod trasy přidáš podržením prstu.</p>
             <p className="me-nav-pozn">Tažení po prázdné ploše posouvá mapu, Shift + tažení vybírá rámečkem. Šipky na klávesnici posouvají, když nic není vybrané.</p>
           </div>
         )}
@@ -2027,6 +2278,13 @@ function popisVzdalenosti(dx: number, dy: number, mapa: Mapa, tempa: boolean): s
   const m = mapa.mrizka;
   const pole = vzdalenostPolicek(dx, dy, m);
   return [`${pole} ${pole === 1 ? 'pole' : pole >= 2 && pole <= 4 ? 'pole' : 'polí'} · ${(pole * m.stopy).toLocaleString('cs-CZ')} ft`];
+}
+
+/** Délka lomené čáry v mílích (mapa světa). */
+function milTrasy(trasa: Bod[], mapa: Mapa): number {
+  let mil = 0;
+  for (let i = 1; i < trasa.length; i++) mil += vzdalenostMil(trasa[i][0] - trasa[i - 1][0], trasa[i][1] - trasa[i - 1][1], mapa.mrizka, mapa.doplnky);
+  return mil;
 }
 
 function stitek(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, barva: string) {

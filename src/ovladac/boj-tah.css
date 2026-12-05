@@ -111,3 +111,5 @@
 
 /* list zásahu: při jediném tlačítku přes celou šířku */
 .zs-akce:has(> :only-child) { grid-template-columns: 1fr; }
+.bt-pravidla .ov-segment.mrizka { grid-template-columns: repeat(2, 1fr); }
+.bt-pravidla .ov-segment.mrizka button { font-size: 13px; line-height: 1.25; padding: 6px 8px; }

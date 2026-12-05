@@ -79,6 +79,8 @@ export interface VstupVykresleni {
   vybranyEfekt?: string | null;
   /** bojový režim: dosah pohybu, trasa tahu, výchozí pozice a čára k cíli (kreslí se pod žetony) */
   boj?: PrekryvBoje | null;
+  /** vlastní kreslení těsně pod žetony (měření při tažení); transformace = dpr, souřadnice obrazovky */
+  podZetony?: (ctx: CanvasRenderingContext2D) => void;
 }
 
 /** Geometrie prstenců stavů kolem žetonu (v px obrazovky). */
@@ -191,6 +193,7 @@ export class VykreslovacMapy {
       kreslitEf(spodni);
       this.kreslitDoplnky(ctx, v);
       if (v.boj) kreslitPrekryvBoje(ctx, v.boj, k, dpr, true);
+      this.podZetony(ctx, v);
       this.kreslitTokeny(ctx, { ...v, tokeny });
       kreslitEf(horni);
       this.kreslitMlhu(ctx, v);
@@ -203,6 +206,7 @@ export class VykreslovacMapy {
       if (v.kreslitZony && d?.zony?.length) kreslitZony(ctx, d.zony, { kamera: k, dpr, vybrana: v.vybranaZona, aktivni: v.aktivniZony });
       this.kreslitDoplnky(ctx, v);
       if (v.boj) kreslitPrekryvBoje(ctx, v.boj, k, dpr, false);
+      this.podZetony(ctx, v);
       this.kreslitTokeny(ctx, v);
       kreslitEf(horni);
     }
@@ -210,6 +214,15 @@ export class VykreslovacMapy {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     return animuje;
+  }
+
+  private podZetony(ctx: CanvasRenderingContext2D, v: VstupVykresleni) {
+    if (!v.podZetony) return;
+    ctx.save();
+    ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+    v.podZetony(ctx);
+    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   /** Trasa družiny a šablony dosahu (TV: jen veřejné). */

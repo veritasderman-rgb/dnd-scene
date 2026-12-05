@@ -2,7 +2,7 @@ import { chyba, json, nacistMapu, nahledYoutube, overitPin, parametr, smazatSoub
 import type { Mapa, TahBoje } from '../src/types.js';
 import { sloucitStav, vychoziMrizka } from '../src/types.js';
 import { seraditIniciativu } from '../src/odpocty.js';
-import { VYCHOZI_RYCHLOST, maxPohyb, novyTah, posouditPohyb } from '../src/boj/vzdalenost.js';
+import { VYCHOZI_RYCHLOST, delkaTrasy, maxPohyb, metryText, novyTah, overitTrasu, poleText, posouditPohyb, posouditTrasu } from '../src/boj/vzdalenost.js';
 
 const bezDiakritiky = (s: string | null | undefined) =>
   (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
@@ -26,12 +26,14 @@ export async function POST(req: Request) {
   const db = sql();
 
   /**
-   * POST /api/mapa?id=MAPA&akce=pohybHrace  { tokenId, x, y, k } — hráč z mobilu posouvá SVŮJ žeton (bez PINu).
+   * POST /api/mapa?id=MAPA&akce=pohybHrace  { tokenId, x, y, k, trasa? } — hráč z mobilu posouvá SVŮJ žeton (bez PINu).
    * k = tajný klíč z osobního odkazu hráče. Povoleno jen když PJ zapnul pohled hráčů s pohybem žetonů a token.hrac === id hráče.
+   * trasa (nepovinná) = body cesty [[x, y], …] (nejvýš 40, poslední = x, y; první smí být start): pohyb se pak počítá
+   * po úsecích (cesta kolem zdí jako na telefonu), jinak vzdušnou čarou od posledního bodu tahu.
    */
   if (akce === 'pohybHrace') {
     const id = Number(parametr(req, 'id'));
-    const t = (await req.json().catch(() => ({}))) as { tokenId?: string; x?: number; y?: number; k?: string };
+    const t = (await req.json().catch(() => ({}))) as { tokenId?: string; x?: number; y?: number; k?: string; trasa?: unknown };
     const mapa = await nacistMapu(id);
     if (!mapa) return chyba('Mapa neexistuje', 404);
     const st = (await db`SELECT stav->'hraci' AS hraci, stav->'boj' AS boj, stav->'iniciativa' AS iniciativa FROM stoly WHERE id = ${mapa.stulId}`) as {
@@ -52,6 +54,14 @@ export async function POST(req: Request) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return chyba('Neplatná pozice');
     const nx = Math.max(0, Math.min(mapa.podklad.sirka, x));
     const ny = Math.max(0, Math.min(mapa.podklad.vyska, y));
+    let trasa: [number, number][] | null = null;
+    if (t.trasa !== undefined && t.trasa !== null) {
+      trasa = overitTrasu(t.trasa, 40);
+      if (!trasa) return chyba('Neplatná trasa');
+      const posl = trasa[trasa.length - 1];
+      if (Math.abs(posl[0] - x) > 0.5 || Math.abs(posl[1] - y) > 0.5) return chyba('Trasa nekončí v cíli');
+      trasa[trasa.length - 1] = [nx, ny];
+    }
 
     // bojový režim: kdo je na tahu a kolik smí ještě ujít
     const stavBoje = sloucitStav({ boj: st[0].boj, iniciativa: st[0].iniciativa } as never);
@@ -69,7 +79,7 @@ export async function POST(req: Request) {
         const puvodni = stavBoje.boj.tah;
         const tah: TahBoje = puvodni && puvodni.polozkaId === naTahu.id && puvodni.tokenId === token.id ? puvodni : novyTah(naTahu.id, token);
         const rychlost = Number(token.rychlost) || Number(hrac[0].bonusy?.rychlost) || VYCHOZI_RYCHLOST;
-        const v = posouditPohyb(pravidla, rychlost, mapa.mrizka, tah, nx, ny);
+        const v = trasa ? posouditTrasu(pravidla, rychlost, mapa.mrizka, tah, trasa) : posouditPohyb(pravidla, rychlost, mapa.mrizka, tah, nx, ny);
         zbyva = maxPohyb(rychlost, mapa.mrizka, v.nove) - v.nove.ujito;
         if (!v.povoleno) return json({ chyba: 'Nad limit pohybu', zbyva: maxPohyb(rychlost, mapa.mrizka, tah) - tah.ujito }, 409);
         novaTah = v.nove;
@@ -78,13 +88,20 @@ export async function POST(req: Request) {
 
     const nove = mapa.tokeny.map((k) => (k.id === token.id ? { ...k, x: nx, y: ny } : k));
     await db`UPDATE mapy SET tokeny = ${JSON.stringify(nove)}::jsonb, verze = verze + 1, upraveno = now() WHERE id = ${id}`;
-    if (novaTah) {
-      const boj = { pravidla, tah: novaTah };
-      await db`UPDATE stoly SET stav = stav || jsonb_build_object('boj', ${JSON.stringify(boj)}::jsonb), verze = verze + 1, upraveno = now() WHERE id = ${mapa.stulId}`;
-    } else {
-      await zvysitVerzi(mapa.stulId);
+    // poslední přesun: TV a telefony ho na chvíli ukážou (trasa a popisek „4 pole · 6 m“)
+    const bodyPohybu: [number, number][] = [[token.x, token.y]];
+    for (const b of trasa ?? [[nx, ny]]) {
+      const p = bodyPohybu[bodyPohybu.length - 1];
+      if (Math.abs(p[0] - b[0]) > 0.5 || Math.abs(p[1] - b[1]) > 0.5) bodyPohybu.push(b);
     }
-    return json({ ok: true, ...(zbyva != null ? { zbyva } : {}) });
+    const ujito = delkaTrasy(bodyPohybu, mapa.mrizka, pravidla.diagonaly);
+    const pohyb = token.skryty
+      ? null
+      : { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, mapaId: id, tokenId: token.id, trasa: bodyPohybu, text: `${poleText(ujito)} · ${metryText(ujito * (mapa.mrizka.stopy || 5))}` };
+    // jen dotčené klíče boje (pravidla a tah, které mezitím změnil PJ, zůstanou)
+    const zmenaBoje = novaTah ? { tah: novaTah, pohyb } : { pohyb };
+    await db`UPDATE stoly SET stav = stav || jsonb_build_object('boj', coalesce(stav->'boj', '{}'::jsonb) || ${JSON.stringify(zmenaBoje)}::jsonb), verze = verze + 1, upraveno = now() WHERE id = ${mapa.stulId}`;
+    return json({ ok: true, ujito: novaTah?.ujito ?? null, ...(zbyva != null ? { zbyva } : {}) });
   }
 
   /**

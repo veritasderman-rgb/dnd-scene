@@ -10,6 +10,9 @@ import { polozkaNaTahu } from '../mapa/stavy';
 import { VykreslovacMapy } from '../mapa/vykreslovac';
 import { VideoPozadi } from '../mapa/videoPozadi';
 import { naZmenuDpr, zmerPlatno } from './platno';
+import { DOZNIVANI_MS, UKAZAT_POHYB_MS, kreslitTazeni, pohybViditelny, vykresZPohybu } from '../mapa/tazeni';
+import type { VykresTazeni } from '../mapa/tazeni';
+import { poslouchat, stulZAdresy } from '../hdmi/kanal';
 
 const KAMERA_MS = 800;
 /** přesun kamery za žetonem na tahu */
@@ -26,6 +29,15 @@ interface StavSablony {
   s: SablonaDosahu;
   t0: number;
   ven: boolean;
+}
+
+/** Tažení žetonu / pravítko z editoru (živě) nebo hotový přesun (doznívá). */
+interface ZiveTazeni {
+  d: VykresTazeni;
+  /** čas puštění (null = pořád se táhne) */
+  konec: number | null;
+  /** smí to hráči vidět (skrytý žeton / mlha) */
+  ok: boolean;
 }
 
 interface AnimTokenu {
@@ -78,6 +90,11 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
     sablony: new Map<string, StavSablony>(),
     trasaBodu: 0,
     trasaT0: 0,
+    /** živá tažení a doznívající přesuny podle id žetonu ('' = pravítko) */
+    zive: new Map<string, ZiveTazeni>(),
+    /** id přesunů, které TV už ukázala (kanál i polling) */
+    videnePohyby: new Set<string>(),
+    pohybInit: false,
     w: 0,
     h: 0,
     dpr: 1,
@@ -121,7 +138,14 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
     }
     const k = s.kamera;
 
+    // tažení: doznívání a živá pozice taženého žetonu
+    for (const [id, z] of s.zive) {
+      if (z.konec != null && ted - z.konec > UKAZAT_POHYB_MS + DOZNIVANI_MS) s.zive.delete(id);
+      else animuje = true;
+    }
     const tokeny: Token[] = s.mapa.tokeny.map((tk) => {
+      const z = s.zive.get(tk.id);
+      if (z && z.ok && z.konec == null) return { ...tk, x: z.d.x, y: z.d.y };
       const a = s.tokeny.get(tk.id);
       if (!a) return tk;
       const t = Math.min(1, (ted - a.t0) / TOKEN_MS);
@@ -195,9 +219,75 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
       postupTrasy: easeInOut(postupTrasy),
       hodina: s.hodina,
       boj: prekryv,
+      podZetony: s.zive.size ? (c) => kreslitZive(c, 'pod', ted) : undefined,
     });
+    if (s.zive.size) kreslitZive(ctx, 'nad', ted);
     if (animuje || animaceMapy || s.naTahu) naplanovat();
   };
+
+  /** Živá tažení a doznívající přesuny (jen ty, které smí hráči vidět). */
+  function kreslitZive(ctx: CanvasRenderingContext2D, cast: 'pod' | 'nad', ted: number) {
+    const s = stavRef.current;
+    if (!s.mapa || !s.kamera) return;
+    for (const z of s.zive.values()) {
+      if (!z.ok) continue;
+      const po = z.konec == null ? 0 : ted - z.konec;
+      const alfa = po <= UKAZAT_POHYB_MS ? 1 : Math.max(0, 1 - (po - UKAZAT_POHYB_MS) / DOZNIVANI_MS);
+      kreslitTazeni(ctx, z.d, s.kamera, s.dpr, s.mapa.mrizka, { tv: true, alfa, cast });
+    }
+  }
+
+  /** Smí hráči vidět tažení? Skrytý žeton nikdy, nepřítel jen celou trasou v odkryté oblasti a ve výhledu. */
+  const viditelne = (d: VykresTazeni): boolean => {
+    const s = stavRef.current;
+    if (!s.mapa) return false;
+    if (!d.tokenId) return true; // pravítko PJ (předvolba „Ukázat měření na TV“)
+    const t = s.mapa.tokeny.find((x) => x.id === d.tokenId);
+    return pohybViditelny(s.mapa, t, [...d.trasa, [d.x, d.y]], vykreslovacRef.current?.posledniVyhled ?? null);
+  };
+
+  // tažení z editoru / bojové obrazovky v jiném okně téhož prohlížeče (TV přes HDMI)
+  useEffect(() => {
+    const stul = stulZAdresy();
+    if (!stul) return;
+    return poslouchat(stul, (z) => {
+      if (z.druh !== 'tazeni') return;
+      const s = stavRef.current;
+      if (!s.mapa || s.mapa.id !== z.mapaId) return;
+      if (!z.data) {
+        for (const [id, x] of s.zive) if (x.konec == null) s.zive.delete(id);
+      } else {
+        if (z.konec && z.data.id) {
+          if (s.videnePohyby.has(z.data.id)) return;
+          s.videnePohyby.add(z.data.id);
+        }
+        s.zive.set(z.data.tokenId, { d: z.data, konec: z.konec ? performance.now() : null, ok: viditelne(z.data) });
+      }
+      naplanovat();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // hotový přesun ze stavu (polling – i Chromecast): ukázat na ~2 s
+  const posledniPohyb = boj?.pohyb ?? null;
+  useEffect(() => {
+    const s = stavRef.current;
+    const p = posledniPohyb;
+    if (!s.pohybInit) {
+      // při načtení TV staré přesuny neukazuj
+      s.pohybInit = true;
+      if (p) s.videnePohyby.add(p.id);
+      return;
+    }
+    if (!p || s.videnePohyby.has(p.id)) return;
+    s.videnePohyby.add(p.id);
+    if (!s.mapa || s.mapa.id !== p.mapaId) return;
+    const d = vykresZPohybu(p, s.mapa.tokeny.find((x) => x.id === p.tokenId));
+    d.id = p.id;
+    s.zive.set(p.tokenId, { d, konec: performance.now(), ok: viditelne(d) });
+    naplanovat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posledniPohyb?.id]);
 
   // vykreslovač a velikost plátna
   useEffect(() => {
@@ -307,6 +397,12 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
       const aktivni = new Set<string>();
       for (const t of m.tokeny) {
         aktivni.add(t.id);
+        const zt = s.zive.get(t.id);
+        if (zt && Math.abs(zt.d.x - t.x) < 0.6 && Math.abs(zt.d.y - t.y) < 0.6) {
+          // žeton přišel tam, kam ho TV už ukázala při tažení – bez animace zpět a znovu
+          s.tokeny.delete(t.id);
+          continue;
+        }
         const a = s.tokeny.get(t.id);
         const pred = predchozi.get(t.id);
         let zX: number;

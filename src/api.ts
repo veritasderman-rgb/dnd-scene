@@ -202,8 +202,8 @@ export const api = {
 
   /* ---------------------------------------------------------------- pohled hráčů (bez PINu) */
   /** k = tajný klíč z osobního odkazu hráče (?k=…) */
-  pohybHrace: (mapaId: number, tokenId: string, x: number, y: number, k: string) =>
-    volat<{ ok: true }>(`/api/mapa?id=${mapaId}&akce=pohybHrace`, { method: 'POST', body: JSON.stringify({ tokenId, x, y, k }) }),
+  pohybHrace: (mapaId: number, tokenId: string, x: number, y: number, k: string, trasa?: [number, number][]) =>
+    volat<{ ok: true; ujito?: number | null; zbyva?: number }>(`/api/mapa?id=${mapaId}&akce=pohybHrace`, { method: 'POST', body: JSON.stringify(trasa ? { tokenId, x, y, k, trasa } : { tokenId, x, y, k }) }),
   hodHrace: (id: string, k: string, hod: { vzorec: string; vysledky: number[]; modifikator: number; soucet: number; popis: string }) =>
     volat<{ id: number }>(`/api/stul?id=${id}&akce=hodHrace`, { method: 'POST', body: JSON.stringify({ ...hod, k }) }),
   /** Hráč si upraví HP své postavy (záporné = zásah). */

@@ -225,7 +225,7 @@ export interface InfoCile {
   naDosah: boolean;
 }
 
-export function popsatCile(aktivni: Bojovnik | null, bojovnici: Bojovnik[], mapa: Mapa | null, diag: '5' | '5-10-5'): InfoCile[] {
+export function popsatCile(aktivni: Bojovnik | null, bojovnici: Bojovnik[], mapa: Mapa | null, diag: StavBoje['pravidla']['diagonaly']): InfoCile[] {
   const out: InfoCile[] = [];
   for (const b of bojovnici) {
     if (aktivni && b.p.id === aktivni.p.id) continue;
