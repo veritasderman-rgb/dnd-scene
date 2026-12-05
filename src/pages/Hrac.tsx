@@ -24,11 +24,21 @@ const ZALOZKY: Zalozka[] = ['mapa', 'kostky', 'boj', 'kouzla', 'denik'];
 
 type Nacitani = { stav: 'nacitam' } | { stav: 'neplatny' } | { stav: 'chyba'; zprava: string } | { stav: 'ok'; ja: Ja };
 
-/** Pohled hráče na mobilu: /hrac/:id?k=KLIC */
-export default function Hrac({ id }: { id: string }) {
+/** Přepíše adresu na dobrodružství, kde hráč skutečně je (družina kampaně se mezi dobrodružstvími přesouvá). */
+function opravitAdresu(stulId: string) {
+  if (location.pathname !== `/hrac/${stulId}`) history.replaceState(history.state, '', `/hrac/${stulId}${location.search}${location.hash}`);
+}
+
+/**
+ * Pohled hráče na mobilu: /hrac/:id?k=KLIC
+ * Hráče určuje jen klíč `k` – id z adresy je jen nápověda. Všechno (polling, mapa, kostky) jede přes `stulId`, který vrátí server;
+ * když se družina kampaně přesune do jiného dobrodružství, starý odkaz dál funguje a adresa se tiše opraví.
+ */
+export default function Hrac({ id: idZAdresy }: { id: string }) {
   const klic = useMemo(() => new URLSearchParams(location.search).get('k')?.trim() || '', []);
   const [nacitani, setNacitani] = useState<Nacitani>(klic ? { stav: 'nacitam' } : { stav: 'neplatny' });
   const [pokus, setPokus] = useState(0);
+  const stulRef = useRef<string>(idZAdresy);
 
   useEffect(() => {
     if (!klic) return;
@@ -38,8 +48,9 @@ export default function Hrac({ id }: { id: string }) {
       .hracPodleKlice(klic)
       .then((ja) => {
         if (zruseno) return;
-        if (String(ja.stulId) !== id) setNacitani({ stav: 'neplatny' });
-        else setNacitani({ stav: 'ok', ja });
+        stulRef.current = String(ja.stulId);
+        opravitAdresu(String(ja.stulId));
+        setNacitani({ stav: 'ok', ja: { ...ja, stulId: String(ja.stulId) } });
       })
       .catch((e) => {
         if (zruseno) return;
@@ -49,7 +60,30 @@ export default function Hrac({ id }: { id: string }) {
     return () => {
       zruseno = true;
     };
-  }, [klic, id, pokus]);
+  }, [klic, pokus]);
+
+  /** Ověří, jestli se hráč (s družinou) nepřesunul jinam – při podezření z pollingu a jednou za 30 s. */
+  const overitPresun = useCallback(() => {
+    if (!klic) return;
+    api
+      .hracPodleKlice(klic)
+      .then((ja) => {
+        const novy = String(ja.stulId);
+        if (novy === stulRef.current) return;
+        stulRef.current = novy;
+        opravitAdresu(novy);
+        setNacitani({ stav: 'ok', ja: { ...ja, stulId: novy } });
+      })
+      .catch((e) => {
+        if (e instanceof ChybaApi && (e.status === 404 || e.status === 403)) setNacitani({ stav: 'neplatny' });
+      });
+  }, [klic]);
+  const jeOk = nacitani.stav === 'ok';
+  useEffect(() => {
+    if (!jeOk) return;
+    const t = setInterval(overitPresun, 30_000);
+    return () => clearInterval(t);
+  }, [jeOk, overitPresun]);
 
   if (nacitani.stav === 'neplatny') {
     return (
@@ -81,7 +115,8 @@ export default function Hrac({ id }: { id: string }) {
       </Obrazovka>
     );
   }
-  return <PohledHrace id={id} klic={klic} ja={nacitani.ja} />;
+  const stulId = String(nacitani.ja.stulId ?? idZAdresy);
+  return <PohledHrace key={stulId} id={stulId} klic={klic} ja={nacitani.ja} onMoznaPresun={overitPresun} />;
 }
 
 function Obrazovka({ children }: { children: React.ReactNode }) {
@@ -92,7 +127,7 @@ function Obrazovka({ children }: { children: React.ReactNode }) {
   );
 }
 
-function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
+function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string; ja: Ja; onMoznaPresun: () => void }) {
   const [stul, setStul] = useState<Stul | null>(null);
   const [spojeno, setSpojeno] = useState(true);
   const [neexistuje, setNeexistuje] = useState(false);
@@ -127,6 +162,8 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
   }, [toast]);
 
   /* ------------------------------------------------------------ polling */
+  const presunRef = useRef(onMoznaPresun);
+  presunRef.current = onMoznaPresun;
   useEffect(() => {
     let ztrata: ReturnType<typeof setTimeout> | undefined;
     const poll = spustitPolling(id, {
@@ -134,9 +171,14 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
       onZmena: (s) => {
         setNeexistuje(false);
         setStul(s);
+        // hráč z dobrodružství zmizel → nejspíš se družina kampaně přesunula jinam
+        if (Array.isArray(s.hraci) && !s.hraci.some((h) => Number(h.id) === Number(ja.id))) presunRef.current();
       },
       onChyba: (e) => {
-        if (e instanceof ChybaApi && e.status === 404) setNeexistuje(true);
+        if (e instanceof ChybaApi && e.status === 404) {
+          setNeexistuje(true);
+          presunRef.current();
+        }
       },
       onSpojeni: (ok) => {
         if (ok) {
@@ -152,7 +194,7 @@ function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
       pollRef.current = null;
       clearTimeout(ztrata);
     };
-  }, [id]);
+  }, [id, ja.id]);
 
   const stav = useMemo(() => sloucitStav(stul?.stav), [stul?.stav]);
 

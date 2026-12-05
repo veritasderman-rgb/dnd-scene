@@ -13,16 +13,23 @@ function radek(req: Request, r: Ucastnik & { klic: string }, stul: string): Ucas
 /**
  * GET /api/hraci?stul=STUL — hráči dobrodružství s osobními odkazy (PIN).
  * GET /api/hraci?k=KLIC — hráč se podle svého tajného klíče z odkazu dozví, kdo je (bez PINu).
+ *   Vrací i aktuální `stulId` – člen družiny kampaně se s ní přesouvá mezi dobrodružstvími a klient podle toho přesměruje.
+ * Všechny akce hráče s klíčem se ověřují proti hráčovu AKTUÁLNÍMU stul_id z databáze, nikdy proti id z URL.
  */
 export async function GET(req: Request) {
   const db = sql();
   const k = parametr(req, 'k');
   /** ?k=…&zapisky | ?k=…&zpravy — zápisník družiny a moje zprávy od PJ */
   if (k && (parametr(req, 'zapisky') !== null || parametr(req, 'zpravy') !== null)) {
-    const h = (await db`SELECT id, stul_id AS "stulId" FROM ucastnici WHERE klic = ${k}`) as { id: number; stulId: string }[];
+    const h = (await db`SELECT id, stul_id AS "stulId", kampan_id AS "kampanId" FROM ucastnici WHERE klic = ${k}`) as { id: number; stulId: string; kampanId: string | null }[];
     if (!h.length) return chyba('Neplatný odkaz hráče', 404);
     if (parametr(req, 'zapisky') !== null) {
-      const rows = await db`SELECT id, autor, ucastnik_id AS "ucastnikId", text, vytvoreno FROM zapisky WHERE stul_id = ${h[0].stulId} ORDER BY vytvoreno DESC LIMIT 300`;
+      // člen družiny kampaně vidí zápisník ze všech dobrodružství kampaně (družina si ho nese s sebou)
+      const rows = h[0].kampanId
+        ? await db`SELECT z.id, z.autor, z.ucastnik_id AS "ucastnikId", z.text, z.vytvoreno FROM zapisky z
+            WHERE z.stul_id = ${h[0].stulId} OR z.stul_id IN (SELECT s.id FROM stoly s WHERE s.kampan_id = ${h[0].kampanId})
+            ORDER BY z.vytvoreno DESC LIMIT 300`
+        : await db`SELECT id, autor, ucastnik_id AS "ucastnikId", text, vytvoreno FROM zapisky WHERE stul_id = ${h[0].stulId} ORDER BY vytvoreno DESC LIMIT 300`;
       return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id) })));
     }
     const rows = await db`SELECT id, ucastnik_id AS "ucastnikId", text, precteno, vytvoreno FROM zpravy WHERE ucastnik_id = ${h[0].id} ORDER BY vytvoreno DESC LIMIT 100`;
@@ -184,8 +191,10 @@ export async function POST(req: Request) {
   }
   const rows = (id
     ? await db`UPDATE ucastnici SET jmeno = ${jmeno}, postava = ${postava}, email = ${email}, barva = ${barva} WHERE id = ${id} AND stul_id = ${stul} RETURNING id`
-    : await db`INSERT INTO ucastnici (stul_id, jmeno, postava, email, klic, barva, portret, zeton)
-        VALUES (${stul}, ${jmeno}, ${postava}, ${email}, ${nahodneId(24)}, ${barva}, ${portret ?? null}, ${zeton ?? null}) RETURNING id`) as { id: number }[];
+    : // nový hráč v dobrodružství, kde je právě družina kampaně, se k družině rovnou přidá
+      await db`INSERT INTO ucastnici (stul_id, jmeno, postava, email, klic, barva, portret, zeton, kampan_id)
+        VALUES (${stul}, ${jmeno}, ${postava}, ${email}, ${nahodneId(24)}, ${barva}, ${portret ?? null}, ${zeton ?? null},
+          (SELECT k.id FROM kampane k WHERE k.aktivni_stul = ${stul} LIMIT 1)) RETURNING id`) as { id: number }[];
   if (!rows.length) return chyba('Hráč neexistuje', 404);
   await zvysitVerzi(stul);
   return json({ id: Number(rows[0].id) });

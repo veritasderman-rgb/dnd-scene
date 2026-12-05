@@ -37,6 +37,8 @@ export interface Stav {
   zahada: { id: number | null; viditelna: boolean };
   /** Nástěnka zjištění na TV. */
   nastenka: { viditelna: boolean };
+  /** Scénář sezení: který scénář je otevřený a na kterém kroku (index) se hra nachází – synchronizuje se mezi zařízeními PJ. */
+  scenar: { id: number | null; krok: number };
   /** TV kamera na mapě plynule sleduje žeton, který je na tahu. */
   kameraSleduje: boolean;
 }
@@ -164,6 +166,7 @@ export const vychoziStav: Stav = {
   npc: { id: null, viditelny: false },
   zahada: { id: null, viditelna: false },
   nastenka: { viditelna: false },
+  scenar: { id: null, krok: 0 },
   kameraSleduje: false,
 };
 
@@ -185,6 +188,7 @@ export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
     reakce: Array.isArray(z.reakce) ? z.reakce : vychoziStav.reakce,
     npc: { ...vychoziStav.npc, ...(z.npc ?? {}) },
     zahada: { ...vychoziStav.zahada, ...(z.zahada ?? {}) },
+    scenar: { ...vychoziStav.scenar, ...(z.scenar ?? {}) },
     nastenka: { ...vychoziStav.nastenka, ...(z.nastenka ?? {}) },
     kameraSleduje: Boolean(z.kameraSleduje),
   };
@@ -216,6 +220,8 @@ export interface StulPrehled {
   upraveno?: string;
   pocetScen: number;
   pocetHracu?: number;
+  /** id kampaně, do které dobrodružství patří */
+  kampanId?: string | null;
 }
 
 export interface Stul {
@@ -234,10 +240,13 @@ export interface Stul {
   cutsceny: Cutscena[];
   zahady: Zahada[];
   sadyNepratel: SadaNepratel[];
+  scenare: Scenar[];
   /** veřejné údaje hráčů (bez e-mailů a klíčů) – pro vizitky, iniciativu, zprávy */
   hraci: HracVerejny[];
   /** Celá mapa, kterou má televize ukázat (stav.rezim === 'mapa' && stav.mapa), jinak null. */
   aktivniMapa: Mapa | null;
+  /** kampaň, do které dobrodružství patří (null = samostatné) */
+  kampan?: KampanInfo | null;
 }
 
 /* ------------------------------------------------------------------ mapy */
@@ -793,4 +802,123 @@ export interface Nastenka {
   karty: KartaNastenky[];
   nite: NitNastenky[];
   verze: number;
+}
+
+/* ------------------------------------------------------------------ scénář sezení */
+
+/** Jeden krok (beat) sezení: co se ukáže na TV + tahák pro PJ. */
+export interface KrokScenare {
+  /** stabilní id kroku (crypto.randomUUID) */
+  id: string;
+  nazev: string;
+  /** tahák pro PJ: co říct, co se stane, obtížnosti hodů, odměny… (vidí jen PJ) */
+  poznamka: string;
+  /** klíče stavu, které se při spuštění kroku nastaví (stejně jako preset); prázdné = TV se nemění */
+  stav: Preset['data'];
+  /** volitelně při spuštění: ukázat kartu NPC „kdo mluví“ */
+  npc?: number | null;
+  /** volitelně: ukázat handout */
+  handout?: number | null;
+  /** volitelně: přehrát cut-scénu */
+  cutscena?: number | null;
+  /** volitelně: ukázat past/hádanku */
+  zahada?: number | null;
+  /** volitelně: sada nepřátel připravená „do boje“ (jen nabídka tlačítka, nespouští se sama) */
+  sadaNepratel?: number | null;
+  /** odhad trvání v minutách (pro přehled délky sezení) */
+  minuty?: number | null;
+}
+
+export interface Scenar {
+  id: number;
+  nazev: string;
+  kroky: KrokScenare[];
+  poradi: number;
+}
+
+/* ------------------------------------------------------------------ kampaně */
+
+/** Kampaň, do které dobrodružství patří (v Stul.kampan). */
+export interface KampanInfo {
+  id: string;
+  nazev: string;
+  /** dobrodružství, kde je právě družina */
+  aktivniStul: string | null;
+}
+
+/** Člen družiny kampaně – jen veřejné údaje. */
+export interface ClenDruziny {
+  id: number;
+  jmeno: string;
+  postava: string;
+  barva: string;
+  zeton: string | null;
+  portret: string | null;
+  /** dobrodružství, kde hráč právě je */
+  stulId?: string;
+}
+
+export interface KampanPrehled {
+  id: string;
+  nazev: string;
+  popis: string;
+  aktivniStul: string | null;
+  aktivniNazev: string | null;
+  vytvoreno: string;
+  upraveno: string;
+  dobrodruzstvi: { id: string; nazev: string }[];
+  druzina: ClenDruziny[];
+}
+
+export interface DobrodruzstviKampane {
+  id: string;
+  nazev: string;
+  vytvoreno: string;
+  upraveno: string;
+  /** poslední změna obsahu nebo poslední zápis v deníku */
+  posledniZmena: string;
+  pocetScen: number;
+  pocetMap: number;
+  pocetNpc: number;
+  pocetNepratel: number;
+  /** hráči dobrodružství, kteří nepatří do družiny */
+  pocetMistnichHracu: number;
+  cas: HerniCas | null;
+}
+
+export interface NpcKampane extends Npc {
+  stulId: string;
+  stulNazev: string;
+}
+
+export interface NepritelKampane {
+  id: number;
+  nazev: string;
+  kategorie: KategorieZetonu;
+  obrazek: string | null;
+  zaklad: string | null;
+  uprava: UpravaNepritele;
+  cr: number | null;
+  typ: string | null;
+  stulId: string;
+  stulNazev: string;
+}
+
+export interface KampanDetail {
+  kampan: { id: string; nazev: string; popis: string; aktivniStul: string | null; vytvoreno: string; upraveno: string };
+  dobrodruzstvi: DobrodruzstviKampane[];
+  druzina: ClenDruziny[];
+  npc: NpcKampane[];
+  nepratele: NepritelKampane[];
+}
+
+export interface ZaznamKroniky extends ZaznamDeniku {
+  stulId: string;
+  stulNazev: string;
+}
+
+export interface StrankaKroniky {
+  zaznamy: ZaznamKroniky[];
+  /** kurzor pro další (starší) stránku, null = konec */
+  dalsi: string | null;
 }

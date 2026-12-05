@@ -91,6 +91,16 @@ export const KAPITOLY: Kapitola[] = [
       ] },
       { t: 'h', x: 'Nástěnka zjištění' },
       { t: 'p', x: '[Nástěnka](/nastenka/{d}) je tabule s kartami (NPC, místa, stopy) propojenými nitěmi. Každá karta i nit může být veřejná. Veřejné karty můžeš zapnout na televizi, takže družina vidí, co už zjistila. Veřejná nit se ukáže jen tehdy, když jsou veřejné obě karty, které spojuje.' },
+      { t: 'h', x: 'Kampaň: družina napříč dobrodružstvími' },
+      { t: 'p', x: 'Hraješ-li dlouhou kampaň na více místech, spoj dobrodružství do **kampaně** (na úvodní stránce: Nová kampaň, u dobrodružství „Přidat do kampaně“). Družina je vždy v jednom **aktivním dobrodružství**. Když ho přepneš, hráči se přesunou i se svými žetony, bonusy, kouzly a portréty, jejich osobní odkazy dál fungují a přenese se i herní čas. Na stránce kampaně najdeš NPC ze všech dobrodružství (můžeš je převzít), kopírování vlastních nepřátel a společnou **kroniku**, kterou si stáhneš jako text.' },
+      { t: 'h', x: 'Scénář sezení' },
+      { t: 'p', x: 'Večer si můžeš připravit jako sled kroků v záložce **Scénář** ([otevřít](/ovladac/{d}#scenar)). Každý krok má název, tvůj **tahák** (co říct, obtížnosti hodů, odměny) a to, co se při spuštění ukáže na televizi: scénu, mapu, hudbu, ambience, tmu nebo text. Ke kroku můžeš přidat NPC, handout, cut-scénu, hádanku nebo sadu nepřátel.' },
+      { t: 'ol', x: [
+        'Vytvoř scénář, třeba „Sezení 1 – Příjezd do Bryn Shanderu“.',
+        'Přidej kroky. Nejrychlejší je nastavit televizi tak, jak ji chceš mít, a v kroku klepnout na **Vzít aktuální stav TV**.',
+        'Ke krokům dopiš poznámky a odhad minut. Nahoře uvidíš celkovou délku sezení.',
+      ] },
+      { t: 'p', x: 'Hráčské žetony vytvoříš u každého hráče: **Žeton postavy** → nahraj nebo vyber obrázek, posuň a přibliž ho v kruhu, vyber rámeček. Tlačítko **Na mapu** žeton položí na mapu a přiřadí hráči. E-mail hráče je nepovinný.' },
       { t: 'h', x: 'Hráči a pozvánky e-mailem' },
       { t: 'ol', x: [
         'V ovladači otevři Menu → **Hráči** (nebo rovnou [tady](/ovladac/{d}#hraci)).',
@@ -134,6 +144,8 @@ export const KAPITOLY: Kapitola[] = [
     nazev: 'Během hry',
     uvod: 'Všechno, co ovládáš z mobilu u stolu.',
     bloky: [
+      { t: 'h', x: 'Hraní podle scénáře' },
+      { t: 'p', x: 'V záložce **Scénář** spusť herní režim. Na mobilu vidíš velký tahák aktuálního kroku, tlačítkem **Další** přejdeš na další krok a televize se sama přepne. Dole vidíš, co přijde dál, a seznamem můžeš skočit na libovolný krok. Přepínač **jen poznámky** posouvá tahák bez změny televize, hodí se, když družina odbočí.' },
       { t: 'h', x: 'Scény a hudba' },
       { t: 'p', x: 'Záložka **Scény**: klepni na obrázek a televize se plynule přepne. **Pomalý pohyb obrazu** (Ken Burns) obrázek jemně přibližuje. Přepínač zobrazení volí, jestli se obrázek vejde celý, nebo vyplní obrazovku. Záložka **Hudba** spustí nebo zastaví playlist, přeskočí skladbu a nastaví hlasitost.' },
       { t: 'h', x: 'Efekty a zvuky' },

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { api, ChybaApi } from '../api';
+import { api, apiKampane, ChybaApi } from '../api';
 import type { Stul, Ucastnik } from '../types';
 import Tip from '../spolecne/Tip';
 
@@ -9,6 +9,8 @@ interface Data {
   hraci: Ucastnik[] | null;
   nastenka: number | null;
   nacteno: number;
+  /** počet hráčů družiny kampaně (null = dobrodružství není v kampani) */
+  druzina?: number | null;
 }
 
 const VYCHOZI_NAZEV = 'Nové dobrodružství';
@@ -83,7 +85,8 @@ export default function Pruvodce({ id, onZpet, onPrejmenovano }: { id: string; o
         api.hraci(id).catch(() => null),
         api.nastenka(id).then((n) => n.karty.length).catch(() => null),
       ]);
-      setData({ stul, hraci, nastenka, nacteno: Date.now() });
+      const druzina = stul.kampan ? await apiKampane.detail(stul.kampan.id).then((k) => k.druzina.length).catch(() => null) : null;
+      setData({ stul, hraci, nastenka, nacteno: Date.now(), druzina });
       setChyba(null);
       if (!upravuje.current) setNazev(stul.nazev);
     } catch (e) {
@@ -160,7 +163,9 @@ export default function Pruvodce({ id, onZpet, onPrejmenovano }: { id: string; o
   const sady = stul.sadyNepratel.length;
   const sEmailem = hraci?.filter((h) => h.email.trim()) ?? [];
   const pozvani = sEmailem.filter((h) => h.pozvano);
-  const hraciHotovo = sEmailem.length > 0 && pozvani.length === sEmailem.length;
+  // dobrodružství v kampani s družinou: hráči jsou družina kampaně (přijdou sem s ní)
+  const zKampane = Boolean(stul.kampan && (data.druzina ?? 0) > 0);
+  const hraciHotovo = zKampane || (sEmailem.length > 0 && pozvani.length === sEmailem.length);
   const nepovinneDrobnosti = [
     { klic: 'npc', nazev: 'Postavy (NPC)', n: stul.npc.length, kde: 'Ovladač → Text → Postavy (NPC)', href: `/ovladac/${id}#npc` },
     { klic: 'handouty', nazev: 'Handouty', n: stul.handouty.length, kde: 'Ovladač → Handouty', href: `/ovladac/${id}#handouty` },
@@ -292,10 +297,12 @@ export default function Pruvodce({ id, onZpet, onPrejmenovano }: { id: string; o
 
         <Krok
           cislo={6}
-          nadpis="Hráči a pozvánky"
+          nadpis={zKampane ? 'Družina z kampaně' : 'Hráči a pozvánky'}
           hotovo={hraciHotovo}
           stav={
-            hraci === null
+            zKampane && stul.kampan
+              ? `${pocet(data.druzina ?? 0, 'hráč', 'hráči', 'hráčů')} v družině kampaně „${stul.kampan.nazev}“${stul.kampan.aktivniStul === id ? ' – družina je tady.' : ' – sem se přesunou, až sem družina dorazí.'}`
+              : hraci === null
               ? 'Nepodařilo se zjistit, kdo je ve hře.'
               : hraci.length === 0
                 ? 'Zatím žádný hráč. Přidej jména a e-maily, každý dostane osobní odkaz pro svůj telefon.'

@@ -17,6 +17,7 @@ import TabEfekty from '../ovladac/TabEfekty';
 import TabHudba from '../ovladac/TabHudba';
 import TabMapy from '../ovladac/TabMapy';
 import TabSceny from '../ovladac/TabSceny';
+import TabScenar from '../ovladac/Scenar';
 import TabText from '../ovladac/TabText';
 import { useStul } from '../ovladac/useStul';
 import { ZahadySheet } from '../ovladac/Zahady';
@@ -354,6 +355,12 @@ export default function Ovladac({ id }: { id: string }) {
           <button type="button" className="ov-nazev" onClick={prejmenovat} title="Přejmenovat dobrodružství">
             {stul.nazev}
           </button>
+          {stul.kampan && (
+            <a className="ov-kampan" href={`/kampan/${stul.kampan.id}`} title="Otevřít kampaň: družina, NPC napříč dobrodružstvími, kronika">
+              ⚔ {stul.kampan.nazev}
+              {stul.kampan.aktivniStul && stul.kampan.aktivniStul !== stul.id && <span className="ov-kampan-pozor"> · družina je jinde</span>}
+            </a>
+          )}
           <div className="ov-hraje">
             <span className={`ov-tecka ${online ? 'ok' : 'off'}`} title={online ? 'Spojeno' : 'Bez spojení'} />
             <span className="ov-hraje-text">
@@ -391,6 +398,9 @@ export default function Ovladac({ id }: { id: string }) {
             </div>
           </div>
           <div className="ov-sloupec">
+            <div data-ov-tab="scenar">
+              <TabScenar c={c} />
+            </div>
             <div data-ov-tab="boj">
               <TabBoj c={c} />
             </div>
@@ -415,6 +425,7 @@ export default function Ovladac({ id }: { id: string }) {
               {tab === 'efekty' && <TabEfekty c={c} />}
               {tab === 'hudba' && <TabHudba c={c} />}
               {tab === 'text' && <TabText c={c} />}
+              {tab === 'scenar' && <TabScenar c={c} />}
             </div>
           </main>
           <nav className="ov-nav" aria-label="Sekce">

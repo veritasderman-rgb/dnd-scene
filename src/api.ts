@@ -184,6 +184,9 @@ export const api = {
   /* ---------------------------------------------------------------- krok 6 (PJ) */
   ulozitZahadu: (id: string, z: Omit<Zahada, 'id' | 'poradi'> & { id?: number }) =>
     volat<{ id: number }>(`/api/stul?id=${id}&akce=zahada`, { method: 'POST', body: JSON.stringify(z) }),
+  ulozitScenar: (id: string, s: { id?: number; nazev: string; kroky: import('./types').KrokScenare[] }) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=scenar`, { method: 'POST', body: JSON.stringify(s), headers: { 'content-type': 'application/json' } }),
+  smazatScenar: (id: string, scenarId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&scenar=${scenarId}`, { method: 'DELETE' }),
   smazatZahadu: (id: string, zahadaId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&zahada=${zahadaId}`, { method: 'DELETE' }),
   ulozitSadu: (id: string, s: Omit<SadaNepratel, 'id'> & { id?: number }) =>
     volat<{ id: number }>(`/api/stul?id=${id}&akce=sada`, { method: 'POST', body: JSON.stringify(s) }),
@@ -340,3 +343,55 @@ export function knihovnaOblibena(polozka: number, oblibena?: boolean) {
 export function knihovnaPouzito(polozka: number) {
   return volat<{ ok: true }>(`/api/knihovna?akce=pouzito`, { method: 'POST', body: JSON.stringify({ polozka }) });
 }
+
+/* ---------------------------------------------------------------- kampaně (družina putuje mezi dobrodružstvími) */
+export const apiKampane = {
+  seznam: () => volat<import('./types').KampanPrehled[]>('/api/kampane'),
+  detail: (id: string) => volat<import('./types').KampanDetail>(`/api/kampane?id=${encodeURIComponent(id)}`),
+  /** Společný deník kampaně (nejnovější první); `od` = kurzor z předchozí stránky, `vse` = i hody a kola. */
+  denik: (id: string, f: { od?: string | null; stul?: string | null; vse?: boolean } = {}) => {
+    const p = new URLSearchParams({ id, denik: '' });
+    if (f.od) p.set('od', f.od);
+    if (f.stul) p.set('stul', f.stul);
+    if (f.vse) p.set('vse', '1');
+    return volat<import('./types').StrankaKroniky>(`/api/kampane?${p}`);
+  },
+  ulozit: (k: { id?: string; nazev: string; popis?: string }) =>
+    volat<{ id: string }>('/api/kampane', { method: 'POST', body: JSON.stringify(k) }),
+  smazat: (id: string) => volat<{ ok: true }>(`/api/kampane?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  pridat: (kampan: string, stul: string, pripojitHrace: boolean) =>
+    volat<{ ok: true; aktivni: string | null }>('/api/kampane?akce=pridat', { method: 'POST', body: JSON.stringify({ kampan, stul, pripojitHrace }) }),
+  odebrat: (kampan: string, stul: string) =>
+    volat<{ ok: true; presunutoDo: string | null }>('/api/kampane?akce=odebrat', { method: 'POST', body: JSON.stringify({ kampan, stul }) }),
+  /** Družina se přesouvá do dobrodružství `stul` (přenese se herní čas). */
+  presunout: (kampan: string, stul: string) =>
+    volat<{ ok: true; aktivni: string }>('/api/kampane?akce=aktivni', { method: 'POST', body: JSON.stringify({ kampan, stul }) }),
+  prevzitNpc: (kampan: string, npc: number, cil: string) =>
+    volat<{ id: number }>('/api/kampane?akce=prevzitNpc', { method: 'POST', body: JSON.stringify({ kampan, npc, do: cil }) }),
+  prevzitNepratele: (kampan: string, ids: number[], cil: string) =>
+    volat<{ pocet: number }>('/api/kampane?akce=prevzitNepratele', { method: 'POST', body: JSON.stringify({ kampan, ids, do: cil }) }),
+  /** Nové dobrodružství rovnou v kampani. */
+  noveDobrodruzstvi: (kampanId: string, nazev: string) =>
+    volat<{ id: string; nazev: string }>('/api/stoly', { method: 'POST', body: JSON.stringify({ nazev, kampanId }) }),
+  /** Stáhne kroniku kampaně (.md) – přes fetch kvůli PINu. */
+  async stahnoutKroniku(id: string) {
+    const headers = new Headers();
+    const pin = nacistPin();
+    if (pin) headers.set('x-pin', pin);
+    const res = await fetch(`/api/kampane?id=${encodeURIComponent(id)}&kronika`, { headers, cache: 'no-store' });
+    if (!res.ok) {
+      const d = (await res.json().catch(() => ({}))) as { chyba?: string };
+      throw new ChybaApi(d.chyba || `Chyba ${res.status}`, res.status);
+    }
+    const nazev = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'kronika.md';
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nazev;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  },
+};

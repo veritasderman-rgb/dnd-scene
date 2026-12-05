@@ -4,7 +4,7 @@ import type { Stav } from '../src/types.js';
 const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba', 'hod', 'cutscena', 'losovani', 'vizitka', 'kouzloKarta']);
 const KLICE_STAVU = new Set<keyof Stav>([
   'rezim', 'mapa', 'scena', 'prizpusobeni', 'kenBurns', 'prezentace', 'atmosfera', 'intenzita', 'tma', 'nadech', 'text', 'hudba',
-  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci', 'reakce', 'npc', 'zahada', 'nastenka', 'kameraSleduje',
+  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci', 'reakce', 'npc', 'zahada', 'nastenka', 'kameraSleduje', 'scenar',
 ]);
 
 /** Celý stůl: stav, scény a zvuky. Čte ho i televize, proto bez PINu. ?denik = deník sezení (s PINem). */
@@ -222,6 +222,20 @@ export async function POST(req: Request) {
   }
 
   /* ---------- pasti a hádanky: { id?, nazev, typ, zadani, napovedy[], reseni, obrazek, poznamky } */
+  /* ---------- scénář sezení: { id?, nazev, kroky } */
+  if (akce === 'scenar') {
+    const sid = Number(telo.id) || 0;
+    const nazev = String(telo.nazev || '').trim().slice(0, 120) || 'Sezení';
+    const kroky = JSON.stringify(Array.isArray(telo.kroky) ? (telo.kroky as unknown[]).slice(0, 200) : []);
+    const rows = (sid
+      ? await db`UPDATE scenare SET nazev = ${nazev}, kroky = ${kroky}::jsonb WHERE id = ${sid} AND stul_id = ${id} RETURNING id`
+      : await db`INSERT INTO scenare (stul_id, nazev, kroky, poradi)
+          VALUES (${id}, ${nazev}, ${kroky}::jsonb, (SELECT coalesce(max(poradi), -1) + 1 FROM scenare WHERE stul_id = ${id})) RETURNING id`) as { id: number }[];
+    if (!rows.length) return chyba('Scénář neexistuje', 404);
+    await zvysitVerzi(id);
+    return json({ id: Number(rows[0].id) });
+  }
+
   if (akce === 'zahada') {
     const zid = Number(telo.id) || 0;
     const nazev = String(telo.nazev || '').trim().slice(0, 120) || 'Hádanka';
@@ -330,9 +344,11 @@ export async function DELETE(req: Request) {
   const zahada = parametr(req, 'zahada');
   const sada = parametr(req, 'sada');
   const zapisek = parametr(req, 'zapisek');
+  const scenar = parametr(req, 'scenar');
   if (!id) return chyba('Chybí parametry');
   const db = sql();
-  if (zahada || sada || zapisek) {
+  if (zahada || sada || zapisek || scenar) {
+    if (scenar) await db`DELETE FROM scenare WHERE id = ${Number(scenar)} AND stul_id = ${id}`;
     if (zahada) await db`DELETE FROM zahady WHERE id = ${Number(zahada)} AND stul_id = ${id}`;
     if (sada) await db`DELETE FROM sady_nepratel WHERE id = ${Number(sada)} AND stul_id = ${id}`;
     if (zapisek) await db`DELETE FROM zapisky WHERE id = ${Number(zapisek)} AND stul_id = ${id}`;

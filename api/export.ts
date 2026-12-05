@@ -5,7 +5,9 @@ interface Zaloha {
   format: 'dnd-scene-zaloha';
   verze: 1 | 2;
   exportovano: string;
-  stul: Omit<Stul, 'aktivniMapa' | 'mapy' | 'verze' | 'hraci'> & { mapy: Mapa[] };
+  stul: Omit<Stul, 'aktivniMapa' | 'mapy' | 'verze' | 'hraci' | 'kampan'> & { mapy: Mapa[] };
+  /** jen pro informaci: kampaň, do které dobrodružství patřilo (při obnovení se členství v kampani neobnovuje) */
+  kampan?: { id: string; nazev: string } | null;
   denik: { cas: string; typ: string; text: string; data: unknown }[];
   /** od verze 2: hráči včetně e-mailů (klíče odkazů se při obnovení vygenerují nové), nástěnka, zápisník */
   ucastnici?: { id: number; jmeno: string; postava: string; email: string | null; barva: string; portret: string | null; zeton?: string | null; citat: string; popis: string; bonusy: Record<string, number>; kouzla: string[] }[];
@@ -27,10 +29,11 @@ export async function GET(req: Request) {
   const ucastnici = (await db`SELECT id, jmeno, postava, email, barva, portret, zeton, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${id} ORDER BY id`) as NonNullable<Zaloha['ucastnici']>;
   const nastenkaR = (await db`SELECT data FROM nastenky WHERE stul_id = ${id}`) as { data: { karty: unknown[]; nite: unknown[] } }[];
   const zapisky = (await db`SELECT autor, ucastnik_id AS "ucastnikId", text, vytvoreno FROM zapisky WHERE stul_id = ${id} ORDER BY vytvoreno`) as NonNullable<Zaloha['zapisky']>;
-  const { aktivniMapa: _a, mapy: _m, verze: _v, hraci: _h, ...zbytek } = stul;
+  const { aktivniMapa: _a, mapy: _m, verze: _v, hraci: _h, kampan, ...zbytek } = stul;
   const zaloha: Zaloha = {
     format: 'dnd-scene-zaloha',
     verze: 2,
+    kampan: kampan ? { id: kampan.id, nazev: kampan.nazev } : null,
     ucastnici: ucastnici.map((u) => ({ ...u, id: Number(u.id), bonusy: u.bonusy ?? {}, kouzla: u.kouzla ?? [] })),
     nastenka: nastenkaR[0]?.data ?? null,
     zapisky: zapisky.map((x) => ({ ...x, ucastnikId: x.ucastnikId == null ? null : Number(x.ucastnikId) })),
@@ -122,6 +125,16 @@ export async function POST(req: Request) {
     if (data.scena) data.scena = scenaMapa.get(data.scena) ?? null;
     if (data.mapa) data.mapa = mapaMapa.get(data.mapa) ?? null;
     await db`INSERT INTO presety (stul_id, nazev, ikona, data, poradi) VALUES (${id}, ${p.nazev}, ${p.ikona}, ${JSON.stringify(data)}::jsonb, ${p.poradi})`;
+  }
+  for (const sc of s.scenare ?? []) {
+    const kroky = (sc.kroky ?? []).map((k) => ({
+      ...k,
+      stav: { ...k.stav, ...(k.stav?.scena ? { scena: scenaMapa.get(k.stav.scena) ?? null } : {}), ...(k.stav?.mapa ? { mapa: mapaMapa.get(k.stav.mapa) ?? null } : {}) },
+      npc: k.npc ? npcMapa.get(k.npc) ?? null : null,
+      handout: null, cutscena: null, zahada: null,
+      sadaNepratel: null,
+    }));
+    await db`INSERT INTO scenare (stul_id, nazev, kroky, poradi) VALUES (${id}, ${sc.nazev}, ${JSON.stringify(kroky)}::jsonb, ${sc.poradi ?? 0})`;
   }
   for (const h of s.handouty ?? []) await db`INSERT INTO handouty (stul_id, nazev, url, text, poradi) VALUES (${id}, ${h.nazev}, ${h.url}, ${h.text}, ${h.poradi})`;
   for (const d of z.denik ?? []) await db`INSERT INTO denik (stul_id, cas, typ, text, data) VALUES (${id}, ${d.cas}, ${d.typ}, ${d.text}, ${JSON.stringify(d.data ?? {})}::jsonb)`;

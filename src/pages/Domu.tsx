@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, ChybaApi, nacistPin } from '../api';
+import { api, apiKampane, ChybaApi, nacistPin } from '../api';
 import Pruvodce from '../navod/Pruvodce';
 import { PinVyzva } from '../ovladac/Komponenty';
-import type { StulPrehled } from '../types';
+import type { KampanPrehled, StulPrehled } from '../types';
+import { AvataryDruziny } from '../kampan/spolecne';
 import './ovladac.css';
 import './domu.css';
 
@@ -50,13 +51,19 @@ export default function Domu() {
   const [mazat, setMazat] = useState<Karta | null>(null);
   const [maze, setMaze] = useState(false);
   const [vic, setVic] = useState<string | null>(null);
+  const [kampane, setKampane] = useState<KampanPrehled[]>([]);
+  const [novaKampan, setNovaKampan] = useState<{ nazev: string; popis: string } | null>(null);
+  const [pridatDo, setPridatDo] = useState<{ stul: Karta; kampan: string; nazevNove: string; pripojit: boolean } | null>(null);
+  const [vyjmout, setVyjmout] = useState<Karta | null>(null);
+  const [pracuje, setPracuje] = useState(false);
   const souborVstup = useRef<HTMLInputElement>(null);
   const novyVstup = useRef<HTMLInputElement>(null);
 
   const nacist = useCallback(async () => {
     try {
-      const s = await api.seznamStolu();
+      const [s, k] = await Promise.all([api.seznamStolu(), apiKampane.seznam().catch(() => [] as KampanPrehled[])]);
       setStoly(s as Karta[]); // API vrací nejnověji upravená dobrodružství první
+      setKampane(k);
       setChyba(null);
       setPin(false);
     } catch (e) {
@@ -174,6 +181,61 @@ export default function Domu() {
     }
   };
 
+  const zalozitKampan = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!novaKampan?.nazev.trim()) return;
+    setPracuje(true);
+    try {
+      const r = await apiKampane.ulozit({ nazev: novaKampan.nazev.trim(), popis: novaKampan.popis.trim() });
+      location.href = `/kampan/${r.id}`;
+    } catch (err) {
+      setPracuje(false);
+      chybaApi(err, 'Nepodařilo se založit kampaň');
+    }
+  };
+
+  const otevritPridani = (st: Karta) => {
+    setVic(null);
+    setPridatDo({ stul: st, kampan: kampane[0]?.id ?? 'nova', nazevNove: '', pripojit: true });
+  };
+
+  const potvrditPridani = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pridatDo) return;
+    setPracuje(true);
+    try {
+      let kid = pridatDo.kampan;
+      if (kid === 'nova') {
+        const n = pridatDo.nazevNove.trim();
+        if (!n) {
+          setPracuje(false);
+          return;
+        }
+        kid = (await apiKampane.ulozit({ nazev: n })).id;
+      }
+      await apiKampane.pridat(kid, pridatDo.stul.id, pridatDo.pripojit);
+      setPridatDo(null);
+      await nacist();
+    } catch (err) {
+      chybaApi(err, 'Nepodařilo se přidat dobrodružství do kampaně');
+    }
+    setPracuje(false);
+  };
+
+  const potvrditVyjmuti = async () => {
+    if (!vyjmout?.kampanId) return;
+    setPracuje(true);
+    try {
+      await apiKampane.odebrat(vyjmout.kampanId, vyjmout.id);
+      setVyjmout(null);
+      await nacist();
+    } catch (err) {
+      chybaApi(err, 'Nepodařilo se vyjmout dobrodružství z kampaně');
+      setVyjmout(null);
+    }
+    setPracuje(false);
+  };
+
   if (pin) {
     return (
       <div className="ov-stred">
@@ -183,6 +245,100 @@ export default function Domu() {
   }
 
   const prazdno = stoly !== null && stoly.length === 0;
+  const idKampani = new Set(kampane.map((k) => k.id));
+  const samostatna = (stoly ?? []).filter((x) => !x.kampanId || !idKampani.has(x.kampanId));
+
+  const vykreslitKartu = (s: Karta, kampan?: KampanPrehled) => {
+    const tady = Boolean(kampan && kampan.aktivniStul === s.id);
+    return (
+      <li key={s.id} className={`dm-karta ${kampan ? 'v-kampani' : ''} ${tady ? 'druzina-tady' : ''}`}>
+        <div className="dm-karta-hlava">
+          {prejmenovat?.id === s.id ? (
+            <form className="dm-prejmenovat" onSubmit={ulozitPrejmenovani}>
+              <input
+                autoFocus
+                type="text"
+                value={prejmenovat.text}
+                maxLength={80}
+                aria-label={`Nový název dobrodružství ${s.nazev}`}
+                onChange={(e) => setPrejmenovat({ id: s.id, text: e.target.value })}
+                onKeyDown={(e) => e.key === 'Escape' && setPrejmenovat(null)}
+              />
+              <button type="submit" className="dm-tl zlate maly" disabled={!prejmenovat.text.trim()}>
+                Uložit
+              </button>
+              <button type="button" className="dm-tl maly" onClick={() => setPrejmenovat(null)}>
+                Zrušit
+              </button>
+            </form>
+          ) : (
+            <>
+              <h3 title={s.nazev}>{s.nazev}</h3>
+              <button type="button" className="dm-vic" aria-label={`Další možnosti: ${s.nazev}`} aria-expanded={vic === s.id} onClick={() => setVic(vic === s.id ? null : s.id)}>
+                ⋯
+              </button>
+            </>
+          )}
+        </div>
+        <div className="dm-cipy">
+          {tady && <span className="dm-cip-druzina">Družina je tady</span>}
+          <span>{sceny(s.pocetScen)}</span>
+          <span>{hraci(s.pocetHracu ?? 0)}</span>
+          <span className="dm-cip-cas">{s.upraveno ? `upraveno ${kdy(s.upraveno)}` : `založeno ${kdy(s.vytvoreno)}`}</span>
+        </div>
+        <div className="dm-tlacitka">
+          <a className="dm-tl zlate" href={`/ovladac/${s.id}`}>
+            Ovladač
+          </a>
+          <a className="dm-tl" href={`/mapa/${s.id}`}>
+            Mapy
+          </a>
+          <a className="dm-tl" href={`/tv/${s.id}`} target="_blank" rel="noreferrer">
+            TV
+          </a>
+          <a
+            className="dm-tl"
+            href={`/?priprava=${encodeURIComponent(s.id)}`}
+            onClick={(e) => {
+              e.preventDefault();
+              otevritPripravu(s.id);
+            }}
+          >
+            Příprava
+          </a>
+        </div>
+        {vic === s.id && (
+          <div className="dm-vic-menu">
+            <a className="dm-tl maly" href={`/knihovna/${s.id}`}>
+              Knihovna
+            </a>
+            <a className="dm-tl maly" href={`/bestiar/${s.id}`}>
+              Bestiář
+            </a>
+            {kampan ? (
+          <button type="button" className="dm-tl maly" onClick={() => { setVic(null); setVyjmout(s); }}>
+            Vyjmout z kampaně
+          </button>
+        ) : (
+          <button type="button" className="dm-tl maly" onClick={() => otevritPridani(s)}>
+            Přidat do kampaně…
+          </button>
+        )}
+        <button type="button" className="dm-tl maly" onClick={() => { setVic(null); setPrejmenovat({ id: s.id, text: s.nazev }); }}>
+              Přejmenovat
+            </button>
+            <button type="button" className="dm-tl maly" disabled={zaloha === s.id} onClick={() => stahnout(s)} title="Stáhnout zálohu dobrodružství jako soubor JSON">
+              {zaloha === s.id ? 'Stahuji…' : 'Záloha'}
+            </button>
+            <button type="button" className="dm-tl maly nebezpecne" onClick={() => { setVic(null); setMazat(s); }}>
+              Smazat
+            </button>
+          </div>
+        )}
+      </li>
+    );
+  };
+
 
   const formularNovy = (
     <form className="dm-novy" onSubmit={zalozit}>
@@ -268,87 +424,60 @@ export default function Domu() {
 
               <section className="dm-sekce">
                 <div className="dm-sekce-hlava">
-                  <h2>Tvoje dobrodružství</h2>
-                  <span className="dm-tlumene">{stoly.length}</span>
+                  <h2>Kampaně</h2>
+                  <button type="button" className="dm-tl maly" onClick={() => setNovaKampan({ nazev: '', popis: '' })}>
+                    + Nová kampaň
+                  </button>
                 </div>
-                <ul className="dm-seznam">
-                  {stoly.map((s) => (
-                    <li key={s.id} className="dm-karta">
-                      <div className="dm-karta-hlava">
-                        {prejmenovat?.id === s.id ? (
-                          <form className="dm-prejmenovat" onSubmit={ulozitPrejmenovani}>
-                            <input
-                              autoFocus
-                              type="text"
-                              value={prejmenovat.text}
-                              maxLength={80}
-                              aria-label={`Nový název dobrodružství ${s.nazev}`}
-                              onChange={(e) => setPrejmenovat({ id: s.id, text: e.target.value })}
-                              onKeyDown={(e) => e.key === 'Escape' && setPrejmenovat(null)}
-                            />
-                            <button type="submit" className="dm-tl zlate maly" disabled={!prejmenovat.text.trim()}>
-                              Uložit
-                            </button>
-                            <button type="button" className="dm-tl maly" onClick={() => setPrejmenovat(null)}>
-                              Zrušit
-                            </button>
-                          </form>
-                        ) : (
-                          <>
-                            <h3 title={s.nazev}>{s.nazev}</h3>
-                            <button type="button" className="dm-vic" aria-label={`Další možnosti: ${s.nazev}`} aria-expanded={vic === s.id} onClick={() => setVic(vic === s.id ? null : s.id)}>
-                              ⋯
-                            </button>
-                          </>
-                        )}
+                {kampane.length === 0 && (
+                  <p className="dm-tlumene dm-kampan-tip">
+                    Hrajete dlouhou kampaň přes víc míst? Založ kampaň a přidej do ní dobrodružství – družina se mezi nimi přesouvá i se svými odkazy, žetony a herním časem.
+                  </p>
+                )}
+                {kampane.map((k) => {
+                  const jeji = (stoly ?? []).filter((x) => x.kampanId === k.id);
+                  return (
+                    <div key={k.id} className="dm-kampan">
+                      <div className="dm-kampan-hlava">
+                        <div className="dm-kampan-titul">
+                          <span className="dm-kampan-pretitul">Kampaň</span>
+                          <h3 title={k.nazev}>{k.nazev}</h3>
+                          {k.popis.trim() && <p className="dm-kampan-popis">{k.popis}</p>}
+                        </div>
+                        <AvataryDruziny druzina={k.druzina} max={6} velikost={38} />
                       </div>
                       <div className="dm-cipy">
-                        <span>{sceny(s.pocetScen)}</span>
-                        <span>{hraci(s.pocetHracu ?? 0)}</span>
-                        <span className="dm-cip-cas">{s.upraveno ? `upraveno ${kdy(s.upraveno)}` : `založeno ${kdy(s.vytvoreno)}`}</span>
+                        {k.aktivniNazev ? <span className="dm-cip-druzina">Družina je v: {k.aktivniNazev}</span> : <span>Zatím bez dobrodružství</span>}
+                        <span>{jeji.length === 1 ? '1 dobrodružství' : `${jeji.length} dobrodružství`}</span>
                       </div>
-                      <div className="dm-tlacitka">
-                        <a className="dm-tl zlate" href={`/ovladac/${s.id}`}>
-                          Ovladač
-                        </a>
-                        <a className="dm-tl" href={`/mapa/${s.id}`}>
-                          Mapy
-                        </a>
-                        <a className="dm-tl" href={`/tv/${s.id}`} target="_blank" rel="noreferrer">
-                          TV
-                        </a>
-                        <a
-                          className="dm-tl"
-                          href={`/?priprava=${encodeURIComponent(s.id)}`}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            otevritPripravu(s.id);
-                          }}
-                        >
-                          Příprava
+                      <div className="dm-kampan-tl">
+                        {k.aktivniStul ? (
+                          <a className="dm-tl zlate" href={`/ovladac/${k.aktivniStul}`}>
+                            Hrát
+                          </a>
+                        ) : (
+                          <button type="button" className="dm-tl zlate" disabled>
+                            Hrát
+                          </button>
+                        )}
+                        <a className="dm-tl" href={`/kampan/${k.id}`}>
+                          Kampaň
                         </a>
                       </div>
-                      {vic === s.id && (
-                        <div className="dm-vic-menu">
-                          <a className="dm-tl maly" href={`/knihovna/${s.id}`}>
-                            Knihovna
-                          </a>
-                          <a className="dm-tl maly" href={`/bestiar/${s.id}`}>
-                            Bestiář
-                          </a>
-                          <button type="button" className="dm-tl maly" onClick={() => { setVic(null); setPrejmenovat({ id: s.id, text: s.nazev }); }}>
-                            Přejmenovat
-                          </button>
-                          <button type="button" className="dm-tl maly" disabled={zaloha === s.id} onClick={() => stahnout(s)} title="Stáhnout zálohu dobrodružství jako soubor JSON">
-                            {zaloha === s.id ? 'Stahuji…' : 'Záloha'}
-                          </button>
-                          <button type="button" className="dm-tl maly nebezpecne" onClick={() => { setVic(null); setMazat(s); }}>
-                            Smazat
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
+                      {jeji.length > 0 && <ul className="dm-seznam dm-kampan-seznam">{jeji.map((s) => vykreslitKartu(s, k))}</ul>}
+                    </div>
+                  );
+                })}
+              </section>
+
+              <section className="dm-sekce">
+                <div className="dm-sekce-hlava">
+                  <h2>{kampane.length ? 'Samostatná dobrodružství' : 'Tvoje dobrodružství'}</h2>
+                  <span className="dm-tlumene">{samostatna.length}</span>
+                </div>
+                {samostatna.length === 0 && <p className="dm-tlumene dm-kampan-tip">Všechna dobrodružství patří do kampaní.</p>}
+                <ul className="dm-seznam">
+                  {samostatna.map((s) => vykreslitKartu(s))}
                 </ul>
               </section>
             </>
@@ -377,12 +506,125 @@ export default function Domu() {
         </>
       )}
 
+      {novaKampan && (
+        <div className="dm-zavesa" role="presentation" onClick={() => !pracuje && setNovaKampan(null)}>
+          <form className="dm-dialog" role="dialog" aria-modal="true" aria-labelledby="dm-kampan-nadpis" onClick={(e) => e.stopPropagation()} onSubmit={zalozitKampan}>
+            <h3 id="dm-kampan-nadpis">Nová kampaň</h3>
+            <p className="dm-tlumene">Kampaň spojuje dobrodružství (místa), mezi kterými putuje jedna družina.</p>
+            <label className="dm-pole">
+              <span>Název</span>
+              <input type="text" autoFocus maxLength={120} value={novaKampan.nazev} placeholder="Např. Ztracený důl Phandelveru" onChange={(e) => setNovaKampan({ ...novaKampan, nazev: e.target.value })} />
+            </label>
+            <label className="dm-pole">
+              <span>Popis (nepovinný)</span>
+              <textarea rows={3} maxLength={4000} value={novaKampan.popis} onChange={(e) => setNovaKampan({ ...novaKampan, popis: e.target.value })} />
+            </label>
+            <div className="dm-dialog-tl">
+              <button type="button" className="dm-tl" disabled={pracuje} onClick={() => setNovaKampan(null)}>
+                Zrušit
+              </button>
+              <button type="submit" className="dm-tl zlate" disabled={pracuje || !novaKampan.nazev.trim()}>
+                {pracuje ? 'Zakládám…' : 'Založit kampaň'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {pridatDo && (() => {
+        const cil = kampane.find((k) => k.id === pridatDo.kampan) ?? null;
+        const prvni = !cil || !cil.aktivniStul;
+        const maHrace = (pridatDo.stul.pocetHracu ?? 0) > 0;
+        return (
+          <div className="dm-zavesa" role="presentation" onClick={() => !pracuje && setPridatDo(null)}>
+            <form className="dm-dialog" role="dialog" aria-modal="true" aria-labelledby="dm-pridat-nadpis" onClick={(e) => e.stopPropagation()} onSubmit={potvrditPridani}>
+              <h3 id="dm-pridat-nadpis">Přidat do kampaně</h3>
+              <p>
+                Dobrodružství <b>„{pridatDo.stul.nazev}“</b>
+              </p>
+              <div className="dm-volby" role="radiogroup" aria-label="Kampaň">
+                {kampane.map((k) => (
+                  <label key={k.id} className={`dm-volba ${pridatDo.kampan === k.id ? 'vybrana' : ''}`}>
+                    <input type="radio" name="kampan" checked={pridatDo.kampan === k.id} onChange={() => setPridatDo({ ...pridatDo, kampan: k.id })} />
+                    <span>{k.nazev}</span>
+                  </label>
+                ))}
+                <label className={`dm-volba ${pridatDo.kampan === 'nova' ? 'vybrana' : ''}`}>
+                  <input type="radio" name="kampan" checked={pridatDo.kampan === 'nova'} onChange={() => setPridatDo({ ...pridatDo, kampan: 'nova' })} />
+                  <span>Nová kampaň</span>
+                </label>
+                {pridatDo.kampan === 'nova' && (
+                  <input type="text" className="dm-volba-vstup" autoFocus maxLength={120} placeholder="Název nové kampaně" aria-label="Název nové kampaně" value={pridatDo.nazevNove} onChange={(e) => setPridatDo({ ...pridatDo, nazevNove: e.target.value })} />
+                )}
+              </div>
+              {prvni ? (
+                <p className="dm-poznamka">Je to první dobrodružství kampaně – {maHrace ? 'jeho hráči se stanou družinou.' : 'hráče pak přidej v ovladači a stanou se družinou.'}</p>
+              ) : maHrace ? (
+                <div className="dm-volby" role="radiogroup" aria-label="Hráči dobrodružství">
+                  <label className={`dm-volba ${pridatDo.pripojit ? 'vybrana' : ''}`}>
+                    <input type="radio" name="hraci" checked={pridatDo.pripojit} onChange={() => setPridatDo({ ...pridatDo, pripojit: true })} />
+                    <span>
+                      Hráči tohoto dobrodružství se připojí k družině
+                      <small>Přesunou se tam, kde je družina ({cil?.aktivniNazev}).</small>
+                    </span>
+                  </label>
+                  <label className={`dm-volba ${!pridatDo.pripojit ? 'vybrana' : ''}`}>
+                    <input type="radio" name="hraci" checked={!pridatDo.pripojit} onChange={() => setPridatDo({ ...pridatDo, pripojit: false })} />
+                    <span>
+                      Nechat je jen v tomto dobrodružství
+                      <small>Družina kampaně se jich netýká.</small>
+                    </span>
+                  </label>
+                </div>
+              ) : (
+                <p className="dm-poznamka">Družina je teď v dobrodružství {cil?.aktivniNazev}. Přesunout ji sem můžeš na stránce kampaně.</p>
+              )}
+              <div className="dm-dialog-tl">
+                <button type="button" className="dm-tl" disabled={pracuje} onClick={() => setPridatDo(null)}>
+                  Zrušit
+                </button>
+                <button type="submit" className="dm-tl zlate" disabled={pracuje || (pridatDo.kampan === 'nova' && !pridatDo.nazevNove.trim())}>
+                  {pracuje ? 'Přidávám…' : 'Přidat'}
+                </button>
+              </div>
+            </form>
+          </div>
+        );
+      })()}
+
+      {vyjmout && (() => {
+        const k = kampane.find((x) => x.id === vyjmout.kampanId);
+        const tady = k?.aktivniStul === vyjmout.id;
+        const dalsi = (stoly ?? []).filter((x) => x.kampanId === vyjmout.kampanId && x.id !== vyjmout.id).length;
+        return (
+          <div className="dm-zavesa" role="presentation" onClick={() => !pracuje && setVyjmout(null)}>
+            <div className="dm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dm-vyjmout-nadpis" onClick={(e) => e.stopPropagation()}>
+              <h3 id="dm-vyjmout-nadpis">Vyjmout z kampaně?</h3>
+              <p>
+                Dobrodružství <b>„{vyjmout.nazev}“</b> přestane patřit do kampaně {k ? <b>„{k.nazev}“</b> : null}. Nic se nesmaže.
+                {tady && dalsi > 0 && ' Družina je teď tady – přesune se do naposledy upraveného dobrodružství kampaně.'}
+                {tady && dalsi === 0 && ' Je to poslední dobrodružství kampaně – hráči družiny v něm zůstanou jako jeho hráči.'}
+              </p>
+              <div className="dm-dialog-tl">
+                <button type="button" className="dm-tl" disabled={pracuje} onClick={() => setVyjmout(null)} autoFocus>
+                  Ponechat
+                </button>
+                <button type="button" className="dm-tl zlate" disabled={pracuje} onClick={potvrditVyjmuti}>
+                  {pracuje ? 'Vyjímám…' : 'Vyjmout'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {mazat && (
         <div className="dm-zavesa" role="presentation" onClick={() => !maze && setMazat(null)}>
           <div className="dm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dm-mazat-nadpis" onClick={(e) => e.stopPropagation()}>
             <h3 id="dm-mazat-nadpis">Smazat dobrodružství?</h3>
             <p>
               Dobrodružství <b>„{mazat.nazev}“</b> zmizí i se všemi scénami, mapami, hráči a nahranými soubory. Nejde to vrátit. Můžeš si předtím stáhnout zálohu.
+              {mazat.kampanId && kampane.some((k) => k.aktivniStul === mazat.id) && ' Družina kampaně se před smazáním přesune do jiného dobrodružství kampaně (pokud nějaké má).'}
             </p>
             <div className="dm-dialog-tl">
               <button type="button" className="dm-tl" disabled={maze} onClick={() => setMazat(null)} autoFocus>

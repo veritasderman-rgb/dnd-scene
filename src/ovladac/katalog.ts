@@ -1,6 +1,6 @@
 /** Katalog všech částí ovladače: pro hledání (Hledat…), menu ⋯ a odkazy typu #hraci. */
 
-export type Tab = 'sceny' | 'mapy' | 'boj' | 'efekty' | 'hudba' | 'text';
+export type Tab = 'sceny' | 'mapy' | 'boj' | 'efekty' | 'hudba' | 'text' | 'scenar';
 export type List = 'hraci' | 'npc' | 'zahady' | 'denik' | 'zapisnik' | 'statistiky';
 export type AkceKlic = 'odkazTv' | 'prejmenovat' | 'skrytObraz';
 export type SkupinaMenu = 'Příprava' | 'Během hry' | 'Hráči' | 'Záznamy' | 'Nastavení' | 'Další stránky';
@@ -31,6 +31,7 @@ export const TABY: { klic: Tab; popisek: string; ikona: string }[] = [
   { klic: 'efekty', popisek: 'Efekty', ikona: '⚡' },
   { klic: 'hudba', popisek: 'Hudba', ikona: '♪' },
   { klic: 'text', popisek: 'Text', ikona: '✎' },
+  { klic: 'scenar', popisek: 'Scénář', ikona: '📜' },
 ];
 
 export const SKUPINY_MENU: SkupinaMenu[] = ['Příprava', 'Během hry', 'Hráči', 'Záznamy', 'Nastavení', 'Další stránky'];
@@ -47,6 +48,9 @@ export const POLOZKY: Polozka[] = [
   { id: 'tab-efekty', nazev: 'Efekty', popis: 'Blesk, atmosféra, tma, zvuky, čas a počasí', ikona: '⚡', klice: 'efekt efekty blesk otres vybuch atmosfera pocasi dest snih tma noc zvuk', cil: t('efekty') },
   { id: 'tab-hudba', nazev: 'Hudba', popis: 'YouTube playlisty, ambience, hlasitost', ikona: '♪', klice: 'hudba pisnicka playlist youtube skladba music zvuk hlasitost prehravac', cil: t('hudba') },
   { id: 'tab-text', nazev: 'Text', popis: 'Titulky, řeč postav, NPC, pasti a hádanky', ikona: '✎', klice: 'text titulek podtitulek rec dialog replika napis', cil: t('text') },
+
+  { id: 'tab-scenar', nazev: 'Scénář sezení', popis: 'Kroky večera s taháky: Další krok změní TV', ikona: '📜', klice: 'scenar scenare sezeni plan priprava vecera beat krok kroky tahak poznamky hrat dalsi pruvodce osnova', cil: t('scenar'), menu: 'Příprava' },
+  { id: 'scenar-hrat', nazev: 'Hrát scénář (herní režim)', popis: 'Další krok, tahák velkým písmem, postava a boj', ikona: '▶', klice: 'scenar hrat hra herni rezim dalsi krok tahak sezeni pokracovat predchozi', cil: t('scenar', 'scenar') },
 
   /* ------------------------------------------------------------ Scény */
   { id: 'sceny-pridat', nazev: 'Přidat nebo nahrát scénu', popis: 'Nahrát obrázky, animovaná scéna z YouTube, odkaz, knihovna', ikona: '＋', klice: 'nahrat upload pridat obrazek obrazky youtube video animovana odkaz url knihovna scena', cil: t('sceny', 'sceny-seznam') },
@@ -123,6 +127,7 @@ export const HASHE: Record<string, Cil> = {
   efekty: { druh: 'tab', tab: 'efekty' },
   hudba: { druh: 'tab', tab: 'hudba' },
   text: { druh: 'tab', tab: 'text' },
+  scenar: { druh: 'tab', tab: 'scenar', sekce: 'scenar' },
   hraci: { druh: 'list', list: 'hraci' },
   denik: { druh: 'list', list: 'denik' },
   zapisnik: { druh: 'list', list: 'zapisnik' },
