@@ -90,3 +90,31 @@ export async function zmensitObrazek(file: File, max = 2560): Promise<{ blob: Bl
     z.zavrit();
   }
 }
+
+/**
+ * Scéna pro televizi: až 3840 px na delší straně (ostré i na 4K přes HDMI), pořád do 4 MB.
+ * Nejdřív se ubírá kvalita JPEGu, teprve potom rozlišení. Menší obrázky se nezvětšují.
+ */
+export async function zmensitScenu(file: File): Promise<{ blob: Blob; sirka: number; vyska: number }> {
+  const z = await nacist(file);
+  try {
+    const stupne: [number, number][] = [
+      [3840, 0.9],
+      [3840, 0.84],
+      [3840, 0.78],
+      [3840, 0.72],
+      [3200, 0.8],
+      [2560, 0.8],
+      [2560, 0.7],
+      [2048, 0.7],
+    ];
+    let v: Awaited<ReturnType<typeof vykreslit>> | null = null;
+    for (const [max, kvalita] of stupne) {
+      v = await vykreslit(z, max, kvalita);
+      if (v.blob.size <= LIMIT) return v;
+    }
+    return v!;
+  } finally {
+    z.zavrit();
+  }
+}

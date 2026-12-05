@@ -4,6 +4,7 @@ import type { MapaPrehled } from '../types';
 import { haptika, Prepinac, Sekce } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import UrlFormular from './UrlFormular';
+import PohledTv from './PohledTv';
 
 type Patro = { skupina: string; nazev: string; poradi: number } | null;
 
@@ -126,67 +127,70 @@ export default function TabMapy({ c }: { c: Ctx }) {
   };
 
   return (
-    <Sekce klic="mapy-seznam" nadpis="Mapy" tip="Klepnutím na mapu ji pustíš na TV. Žetony, mřížku a mlhu války upravuješ v mapovém editoru na počítači.">
-      <p className="ov-napoveda">Žetony, mřížku a mlhu upravuj v mapovém editoru na počítači.</p>
-      <div className="ov-dva">
-        <button type="button" className={`ov-tl ${!naMape ? 'aktivni' : ''}`} onClick={() => c.zmenit({ rezim: 'scena' })}>
-          Zpět na scénu
+    <>
+      {naMape && stav.mapa != null && stul.mapy.some((m) => m.id === stav.mapa) && <PohledTv c={c} mapaId={stav.mapa} />}
+      <Sekce klic="mapy-seznam" nadpis="Mapy" tip="Klepnutím na mapu ji pustíš na TV. Žetony, mřížku a mlhu války upravuješ v mapovém editoru na počítači.">
+        <p className="ov-napoveda">Žetony, mřížku a mlhu upravuj v mapovém editoru na počítači.</p>
+        <div className="ov-dva">
+          <button type="button" className={`ov-tl ${!naMape ? 'aktivni' : ''}`} onClick={() => c.zmenit({ rezim: 'scena' })}>
+            Zpět na scénu
+          </button>
+          <a className="ov-tl" href={odkazMapy(id)} target="_blank" rel="noreferrer">
+            Otevřít mapový editor (PC)
+          </a>
+        </div>
+
+        {stul.mapy.length === 0 ? (
+          <p className="ov-prazdno">Zatím tu nejsou žádné mapy. Přidej je v mapovém editoru, z knihovny nebo z YouTube.</p>
+        ) : (
+          <ul className="mp-seznam">
+            {polozky.map((p) =>
+              p.druh === 'mapa' ? (
+                radek(p.mapa)
+              ) : (
+                <li key={`s${p.skupina}`} className="mp-skupina">
+                  <div className="mp-skupina-hlava">
+                    <span aria-hidden="true">🏰</span> {p.skupina}
+                    <small>{p.mapy.length} {p.mapy.length >= 2 && p.mapy.length <= 4 ? 'patra' : 'pater'}</small>
+                  </div>
+                  <ul className="mp-seznam mp-patra">
+                    {p.mapy.map((m) => radek(m, patro(m.id)?.nazev))}
+                  </ul>
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+
+        <button type="button" className={`ov-tl siroke ${formular ? 'aktivni' : ''}`} onClick={() => setFormular(!formular)}>
+          Animovaná mapa z YouTube
         </button>
-        <a className="ov-tl" href={odkazMapy(id)} target="_blank" rel="noreferrer">
-          Otevřít mapový editor (PC)
+        {formular && (
+          <UrlFormular
+            popisekTlacitka="Přidat animovanou mapu"
+            zastupnyUrl="https://www.youtube.com/watch?v=…"
+            zastupnyNazev="Např. Jeskyně s lávou"
+            pracuje={pracuje}
+            onOdeslat={pridatYoutube}
+            onZavrit={() => setFormular(false)}
+          />
+        )}
+        <a className="ov-tl siroke" href={`/knihovna/${id}`}>
+          Knihovna map a žetonů
         </a>
-      </div>
 
-      {stul.mapy.length === 0 ? (
-        <p className="ov-prazdno">Zatím tu nejsou žádné mapy. Přidej je v mapovém editoru, z knihovny nebo z YouTube.</p>
-      ) : (
-        <ul className="mp-seznam">
-          {polozky.map((p) =>
-            p.druh === 'mapa' ? (
-              radek(p.mapa)
-            ) : (
-              <li key={`s${p.skupina}`} className="mp-skupina">
-                <div className="mp-skupina-hlava">
-                  <span aria-hidden="true">🏰</span> {p.skupina}
-                  <small>{p.mapy.length} {p.mapy.length >= 2 && p.mapy.length <= 4 ? 'patra' : 'pater'}</small>
-                </div>
-                <ul className="mp-seznam mp-patra">
-                  {p.mapy.map((m) => radek(m, patro(m.id)?.nazev))}
-                </ul>
-              </li>
-            ),
-          )}
-        </ul>
-      )}
-
-      <button type="button" className={`ov-tl siroke ${formular ? 'aktivni' : ''}`} onClick={() => setFormular(!formular)}>
-        Animovaná mapa z YouTube
-      </button>
-      {formular && (
-        <UrlFormular
-          popisekTlacitka="Přidat animovanou mapu"
-          zastupnyUrl="https://www.youtube.com/watch?v=…"
-          zastupnyNazev="Např. Jeskyně s lávou"
-          pracuje={pracuje}
-          onOdeslat={pridatYoutube}
-          onZavrit={() => setFormular(false)}
-        />
-      )}
-      <a className="ov-tl siroke" href={`/knihovna/${id}`}>
-        Knihovna map a žetonů
-      </a>
-
-      <div className="ov-podnadpis">Na TV a nástroje</div>
-      <Prepinac zapnuto={stav.kameraSleduje} onZmena={(v) => c.zmenit({ kameraSleduje: v })} popisek="Kamera sleduje tah" tip="Když se změní kolo nebo tah, kamera na TV sama najede na žeton postavy, která je na řadě." />
-      <Prepinac zapnuto={stav.nastenka.viditelna} onZmena={(v) => c.zmenit({ nastenka: { viditelna: v } })} popisek="Nástěnka na TV" tip="Ukáže na TV nástěnku zjištění: stopy, postavy a nitě mezi nimi." />
-      <div className="ov-dva" style={{ marginTop: 12 }}>
-        <a className="ov-tl" href={`/nastenka/${id}`}>
-          🧵 Nástěnka zjištění
-        </a>
-        <a className="ov-tl" href={`/generator/${id}`}>
-          🎲 Generátor dungeonu
-        </a>
-      </div>
-    </Sekce>
+        <div className="ov-podnadpis">Na TV a nástroje</div>
+        <Prepinac zapnuto={stav.kameraSleduje} onZmena={(v) => c.zmenit({ kameraSleduje: v })} popisek="Kamera sleduje tah" tip="Když se změní kolo nebo tah, kamera na TV sama najede na žeton postavy, která je na řadě." />
+        <Prepinac zapnuto={stav.nastenka.viditelna} onZmena={(v) => c.zmenit({ nastenka: { viditelna: v } })} popisek="Nástěnka na TV" tip="Ukáže na TV nástěnku zjištění: stopy, postavy a nitě mezi nimi." />
+        <div className="ov-dva" style={{ marginTop: 12 }}>
+          <a className="ov-tl" href={`/nastenka/${id}`}>
+            🧵 Nástěnka zjištění
+          </a>
+          <a className="ov-tl" href={`/generator/${id}`}>
+            🎲 Generátor dungeonu
+          </a>
+        </div>
+      </Sekce>
+    </>
   );
 }

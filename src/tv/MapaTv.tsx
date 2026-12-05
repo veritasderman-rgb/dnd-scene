@@ -7,7 +7,7 @@ import { normalizovatMapu } from '../mapa/tokeny';
 import { polozkaNaTahu } from '../mapa/stavy';
 import { VykreslovacMapy } from '../mapa/vykreslovac';
 import { VideoPozadi } from '../mapa/videoPozadi';
-import { zmerPlatno } from './platno';
+import { naZmenuDpr, zmerPlatno } from './platno';
 
 const KAMERA_MS = 800;
 /** přesun kamery za žetonem na tahu */
@@ -179,7 +179,7 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
     const zmerit = () => {
       const c = platnoRef.current;
       if (!c) return;
-      const { w, h, dpr } = zmerPlatno(c, 2);
+      const { w, h, dpr } = zmerPlatno(c, 3);
       const s = stavRef.current;
       const zmena = w !== s.w || h !== s.h;
       s.w = w;
@@ -195,8 +195,11 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
     zmerit();
     const ro = new ResizeObserver(zmerit);
     if (platnoRef.current) ro.observe(platnoRef.current);
+    // okno přetažené na televizi s jiným měřítkem → přepočítej rozlišení plátna
+    const odhlasitDpr = naZmenuDpr(zmerit);
     return () => {
       ro.disconnect();
+      odhlasitDpr();
       v.zrusit();
       vykreslovacRef.current = null;
       cancelAnimationFrame(rafRef.current);

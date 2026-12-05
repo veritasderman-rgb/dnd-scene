@@ -20,6 +20,7 @@ import TabSceny from '../ovladac/TabSceny';
 import TabScenar from '../ovladac/Scenar';
 import TabText from '../ovladac/TabText';
 import { useStul } from '../ovladac/useStul';
+import { useTvHdmi } from '../hdmi/HdmiDialog';
 import { ZahadySheet } from '../ovladac/Zahady';
 import Zapisnik from '../ovladac/Zapisnik';
 import './ovladac.css';
@@ -102,6 +103,7 @@ export default function Ovladac({ id }: { id: string }) {
   const [predvolba, setPredvolba] = useState<{ jmeno: string; n: number } | null>(null);
   const cislo = useRef(0);
   const siroke = useSirokeOkno();
+  const hdmi = useTvHdmi(id);
   const velke = useSirokeOkno('(min-width: 1000px)');
   const naTabu = useRef<Tab>(tab);
   naTabu.current = tab;
@@ -324,6 +326,8 @@ export default function Ovladac({ id }: { id: string }) {
       else window.location.href = href;
     } else if (cil.akce === 'odkazTv') {
       void odkazTvKlik();
+    } else if (cil.akce === 'tvHdmi') {
+      hdmi.otevrit();
     } else if (cil.akce === 'prejmenovat') {
       void prejmenovat();
     } else if (cil.akce === 'skrytObraz') {
@@ -371,9 +375,14 @@ export default function Ovladac({ id }: { id: string }) {
         <span className={`ov-pilulka ${stul.stav.rezim === 'mapa' ? 'mapa' : ''}`} title="Co právě ukazuje televize">
           {naTv}
         </span>
-        <button type="button" className="ov-tl maly ov-jen-siroke" onClick={odkazTvKlik} title="Zkopírovat odkaz na televizi">
+        <button type="button" className="ov-tl maly ov-jen-siroke" onClick={odkazTvKlik} title="Zkopírovat odkaz na televizi (Chromecast, prohlížeč v televizi)">
           Odkaz na TV
         </button>
+        {!velke && (
+          <button type="button" className="ov-tl maly ov-jen-siroke" onClick={hdmi.otevrit} title="TV na druhé obrazovce: otevře obraz pro hráče v samostatném okně na televizi připojené kabelem HDMI">
+            🖥 TV přes HDMI
+          </button>
+        )}
         {!velke && (
           <button type="button" className="ov-tl maly ov-hledat" aria-label="Hledat sekci nebo akci" title="Hledat sekci nebo akci" onClick={() => setHledani(true)}>
             <span aria-hidden="true">🔍</span>
@@ -493,6 +502,7 @@ export default function Ovladac({ id }: { id: string }) {
           })}
         </Sheet>
       )}
+      {hdmi.dialog}
       {hledani && <Hledani polozky={POLOZKY} onVyber={vyberPolozku} onZavrit={() => setHledani(false)} />}
       {list === 'denik' && <Denik c={c} onZavrit={() => otevritList(null)} />}
       {list === 'hraci' && <Hraci c={c} onZavrit={() => otevritList(null)} />}

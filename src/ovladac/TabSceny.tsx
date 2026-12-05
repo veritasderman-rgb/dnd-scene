@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { api } from '../api';
-import { zmensitObrazek } from '../obrazky';
+import { zmensitScenu } from '../obrazky';
 import type { Scena } from '../types';
 import { haptika, Prepinac, Sekce } from './Komponenty';
 import { bezDiakritiky } from './katalog';
@@ -176,7 +176,7 @@ export default function TabSceny({ c }: { c: Ctx }) {
       const f = seznam[i];
       setNahrava(`Nahrávám ${i + 1} / ${seznam.length}…`);
       try {
-        const { blob, sirka, vyska } = await zmensitObrazek(f);
+        const { blob, sirka, vyska } = await zmensitScenu(f);
         const nazev = f.name.replace(/\.[^.]+$/, '') || 'Scéna';
         await api.nahratScenu(id, blob, nazev, sirka, vyska);
         c.obnovit();

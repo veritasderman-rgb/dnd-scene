@@ -122,7 +122,7 @@ export class VykreslovacMapy {
       const img = obrazek(p.url);
       if (img) {
         ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = k.zoom < 1 ? 'high' : 'medium';
+        ctx.imageSmoothingQuality = k.zoom < 1 || this.rezim === 'tv' ? 'high' : 'medium';
         if (p.typ === 'youtube') {
           // náhledy YouTube (4:3) mají u 16:9 videí černé pruhy – vezmi jen střed 16:9,
           // a stejně jako video ho přibliž (viz PRIBLIZENI_YT), ať po rozjetí videa obraz neposkočí

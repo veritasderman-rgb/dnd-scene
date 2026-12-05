@@ -1,5 +1,5 @@
 import type { Atmosfera } from '../types';
-import { noveCanvas, spriteGlow, zmerPlatno } from './platno';
+import { naZmenuDpr, noveCanvas, spriteGlow, zmerPlatno } from './platno';
 
 /**
  * Částicový engine pro atmosféru. Jedno plátno, struct-of-arrays, žádné alokace ve smyčce,
@@ -457,6 +457,7 @@ export class Efekty {
     if (this.bezi) return;
     this.bezi = true;
     window.addEventListener('resize', this.zmenVelikost);
+    this.odhlasitDpr = naZmenuDpr(this.zmenVelikost);
     this.posledni = performance.now();
     this.raf = requestAnimationFrame(this.snimek);
   }
@@ -465,7 +466,10 @@ export class Efekty {
     this.bezi = false;
     cancelAnimationFrame(this.raf);
     window.removeEventListener('resize', this.zmenVelikost);
+    this.odhlasitDpr();
   }
+
+  private odhlasitDpr: () => void = () => undefined;
 
   private snimek = (now: number) => {
     if (!this.bezi) return;

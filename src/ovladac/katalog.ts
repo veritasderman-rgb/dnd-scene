@@ -2,7 +2,7 @@
 
 export type Tab = 'sceny' | 'mapy' | 'boj' | 'efekty' | 'hudba' | 'text' | 'scenar';
 export type List = 'hraci' | 'npc' | 'zahady' | 'denik' | 'zapisnik' | 'statistiky';
-export type AkceKlic = 'odkazTv' | 'prejmenovat' | 'skrytObraz';
+export type AkceKlic = 'odkazTv' | 'prejmenovat' | 'skrytObraz' | 'tvHdmi';
 export type SkupinaMenu = 'Příprava' | 'Během hry' | 'Hráči' | 'Záznamy' | 'Nastavení' | 'Další stránky';
 
 export type Cil =
@@ -116,7 +116,8 @@ export const POLOZKY: Polozka[] = [
   { id: 'str-generator', nazev: 'Generátor dungeonu', popis: 'Náhodný dungeon jedním kliknutím', ikona: '🏰', klice: 'generator dungeon nahodny jeskyne mapa vygenerovat', cil: o((id) => `/generator/${id}`), menu: 'Další stránky' },
   { id: 'str-nastenka', nazev: 'Nástěnka zjištění', popis: 'Stopy, postavy a nitě mezi nimi', ikona: '📌', klice: 'nastenka zjisteni stopy nite vysetrovani', cil: o((id) => `/nastenka/${id}`), menu: 'Další stránky' },
   { id: 'str-navod', nazev: 'Návod', popis: 'Příprava, hraní a ovládání krok za krokem', ikona: '❓', klice: 'navod napoveda pomoc jak postup prirucka', cil: o((id) => `/navod?d=${id}`), menu: 'Další stránky' },
-  { id: 'str-tv', nazev: 'Televize (nové okno)', popis: 'Otevře obraz pro televizi v novém okně', ikona: '📺', klice: 'tv televize obraz okno nahled', cil: o((id) => `/tv/${id}`, true), menu: 'Další stránky' },
+  { id: 'str-tv', nazev: 'Televize (nové okno)', popis: 'Otevře obraz pro televizi v nové záložce (pro Chromecast)', ikona: '📺', klice: 'tv televize obraz okno nahled chromecast', cil: o((id) => `/tv/${id}`, true), menu: 'Další stránky' },
+  { id: 'tv-hdmi', nazev: 'TV přes HDMI', popis: 'Televize na kabelu jako druhá obrazovka: obraz v samostatném okně, bez zpoždění', ikona: '🖥', klice: 'hdmi kabel druha obrazovka monitor televize tv okno projektor rozsirit', cil: { druh: 'akce', akce: 'tvHdmi' }, menu: 'Další stránky' },
 ];
 
 /** Co otevřít podle #hashe v adrese. */

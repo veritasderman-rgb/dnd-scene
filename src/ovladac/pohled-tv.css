@@ -1,0 +1,57 @@
+/* Karta „Pohled na TV“ v ovladači (záložka Mapy). */
+.ptv-obal { display: flex; justify-content: center; }
+.ptv-plocha {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #000;
+  border: 1px solid var(--linka);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.ptv-plocha img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0.75; pointer-events: none; }
+.ptv-zeton {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.ptv-zeton.skryty { opacity: 0.4; }
+.ptv-zeton.na-tahu { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 2px solid var(--zlato-svetle); box-shadow: 0 0 8px var(--zlato-svetle); }
+.ptv-ramecek {
+  position: absolute;
+  border: 2.5px solid var(--zlato-svetle);
+  border-radius: 3px;
+  background: rgba(240, 207, 126, 0.1);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 0 0 9999px rgba(0, 0, 0, 0.38);
+  pointer-events: none;
+}
+.ptv-ramecek.cela { border-style: dashed; background: none; box-shadow: none; }
+.ptv-ramecek span {
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--zlato);
+  color: #1a1209;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ptv-stav { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--text-tlumeny); }
+.ptv-pozor { margin: 6px 0 0; font-size: 13px; color: var(--zlato-svetle); text-align: center; }
+.ptv-ovladani { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 10px; }
+.ptv-sipky { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); gap: 4px; }
+.ptv-sipky .ov-tl { min-width: 0; padding: 0; font-size: 20px; }
+.ptv-n { grid-column: 2; grid-row: 1; }
+.ptv-l { grid-column: 1; grid-row: 2; }
+.ptv-d { grid-column: 2; grid-row: 2; }
+.ptv-p { grid-column: 3; grid-row: 2; }
+.ptv-zoom { display: grid; gap: 4px; }
+.ptv-zoom .ov-tl { width: 56px; min-height: 52px; font-size: 22px; padding: 0; }

@@ -1,4 +1,5 @@
 import './spolecne.css';
+import { useTvHdmi } from '../hdmi/HdmiDialog';
 
 export type Sekce = 'ovladac' | 'mapy' | 'knihovna' | 'bestiar' | 'generator' | 'nastenka' | 'tv' | 'navod';
 
@@ -9,7 +10,7 @@ const POLOZKY: { sekce: Sekce; nazev: string; ikona: string; cesta: (id: string)
   { sekce: 'bestiar', nazev: 'Bestiář', ikona: '🐉', cesta: (id) => `/bestiar/${id}`, popis: 'Nepřátelé podle pravidel a jejich varianty' },
   { sekce: 'generator', nazev: 'Generátor', ikona: '🏰', cesta: (id) => `/generator/${id}`, popis: 'Náhodný dungeon jedním kliknutím' },
   { sekce: 'nastenka', nazev: 'Nástěnka', ikona: '📌', cesta: (id) => `/nastenka/${id}`, popis: 'Nástěnka zjištění: stopy, NPC a nitě' },
-  { sekce: 'tv', nazev: 'TV', ikona: '📺', cesta: (id) => `/tv/${id}`, popis: 'Otevře obraz pro televizi v novém okně', noveOkno: true },
+  { sekce: 'tv', nazev: 'TV', ikona: '📺', cesta: (id) => `/tv/${id}`, popis: 'Otevře obraz pro televizi v nové záložce (pro Chromecast)', noveOkno: true },
 ];
 
 /**
@@ -17,6 +18,7 @@ const POLOZKY: { sekce: Sekce; nazev: string; ikona: string; cesta: (id: string)
  * `vpravo` = vlastní tlačítka stránky (např. uložit). Na úzkém displeji se navigace posouvá vodorovně.
  */
 export default function HorniLista({ id, nazev, aktivni, vpravo }: { id: string; nazev?: string; aktivni: Sekce; vpravo?: React.ReactNode }) {
+  const hdmi = useTvHdmi(id);
   return (
     <header className="horni-lista">
       <a className="hl-domu" href="/" title="Všechna dobrodružství">
@@ -37,11 +39,15 @@ export default function HorniLista({ id, nazev, aktivni, vpravo }: { id: string;
             <span aria-hidden>{p.ikona}</span> {p.nazev}
           </a>
         ))}
+        <button type="button" className="hl-hdmi" onClick={hdmi.otevrit} title="TV na druhé obrazovce: otevře obraz pro hráče v samostatném okně na televizi připojené kabelem HDMI">
+          <span aria-hidden>🖥</span> TV přes HDMI
+        </button>
         <a href={`/navod?d=${id}`} className={aktivni === 'navod' ? 'aktivni' : ''} title="Návod: příprava, hraní a ovládání">
           <span aria-hidden>❓</span> Návod
         </a>
       </nav>
       {vpravo && <div className="hl-vpravo">{vpravo}</div>}
+      {hdmi.dialog}
     </header>
   );
 }

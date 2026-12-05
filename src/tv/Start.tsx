@@ -6,11 +6,13 @@ interface Props {
   id: string;
   nazev: string;
   pripravuji: boolean;
+  /** TV přes HDMI: kliknutí kamkoli zapne celou obrazovku i zvuk, místo návodu na Chromecast pokyny pro kabel */
+  hdmi?: boolean;
   onSpustit: () => void;
   onCelaObrazovka: () => void;
 }
 
-export default function Start({ id, nazev, pripravuji, onSpustit, onCelaObrazovka }: Props) {
+export default function Start({ id, nazev, pripravuji, hdmi = false, onSpustit, onCelaObrazovka }: Props) {
   const [qr, setQr] = useState('');
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function Start({ id, nazev, pripravuji, onSpustit, onCelaObrazovk
   }, [id]);
 
   return (
-    <div className="tv-start">
+    <div className={`tv-start ${hdmi ? 'hdmi' : ''}`} onClick={hdmi ? onSpustit : undefined}>
       <div className="tv-start-rez" />
       <div className="tv-start-jiskry" aria-hidden>
         {Array.from({ length: 18 }).map((_, i) => (
@@ -47,22 +49,39 @@ export default function Start({ id, nazev, pripravuji, onSpustit, onCelaObrazovk
             <b />
             <span />
           </div>
-          <div className="tv-start-tlacitka">
-            <button className="tv-start-hlavni-tl" onClick={onSpustit} disabled={pripravuji}>
-              {pripravuji ? 'Připravuji…' : 'Spustit scénu'}
-            </button>
-            <button className="tv-start-druhe-tl" onClick={onCelaObrazovka}>
-              Celá obrazovka
-            </button>
-          </div>
-          <p className="tv-start-napoveda">
-            V Chromu na počítači: <b>⋮ → Odeslat…</b> → vyber Chromecast → <b>Zdroje: Odeslat kartu.</b>
-          </p>
-          <p className="tv-start-napoveda slabe">Po spuštění stiskni F pro celou obrazovku.</p>
+          {hdmi ? (
+            <>
+              <div className="tv-start-tlacitka">
+                {/* kliknutí probublá na celou obrazovku startu (onClick výš) */}
+                <button className="tv-start-hlavni-tl" disabled={pripravuji}>
+                  {pripravuji ? 'Připravuji…' : 'Klikni pro celou obrazovku a zvuk'}
+                </button>
+              </div>
+              <p className="tv-start-napoveda">Kliknout můžeš kamkoli na tuhle obrazovku. Ovládáš z druhého okna nebo z telefonu.</p>
+              <p className="tv-start-napoveda slabe">
+                <b>F</b> = celá obrazovka · <b>Esc</b> = zpět do okna · zvuk nastav v systému na výstup do televize
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="tv-start-tlacitka">
+                <button className="tv-start-hlavni-tl" onClick={onSpustit} disabled={pripravuji}>
+                  {pripravuji ? 'Připravuji…' : 'Spustit scénu'}
+                </button>
+                <button className="tv-start-druhe-tl" onClick={onCelaObrazovka}>
+                  Celá obrazovka
+                </button>
+              </div>
+              <p className="tv-start-napoveda">
+                V Chromu na počítači: <b>⋮ → Odeslat…</b> → vyber Chromecast → <b>Zdroje: Odeslat kartu.</b>
+              </p>
+              <p className="tv-start-napoveda slabe">Po spuštění stiskni F pro celou obrazovku. S kabelem HDMI použij v ovladači „TV přes HDMI“.</p>
+            </>
+          )}
         </div>
         <div className="tv-start-qr">
           <div className="tv-start-qr-ram">{qr ? <img src={qr} alt="QR kód ovladače" /> : <div className="tv-start-qr-prazdny" />}</div>
-          <div className="tv-start-qr-popis">Naskenuj iPhonem pro ovladač</div>
+          <div className="tv-start-qr-popis">{hdmi ? 'Ovladač v telefonu' : 'Naskenuj iPhonem pro ovladač'}</div>
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { spriteGlow, zmerPlatno } from './platno';
+import { naZmenuDpr, spriteGlow, zmerPlatno } from './platno';
 
 /** Jednorázové jiskřičky: kouzlo (sbíhající se) a léčení (stoupající světélka). Běží jen když je co kreslit. */
 
@@ -43,12 +43,16 @@ export class Zablesky {
     this.spritBila = spriteGlow(24, [[0, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,255,255,0.7)'], [1, 'rgba(255,255,255,0)']]);
     this.zmenVelikost();
     window.addEventListener('resize', this.zmenVelikost);
+    this.odhlasitDpr = naZmenuDpr(this.zmenVelikost);
   }
+
+  private odhlasitDpr: () => void;
 
   zrusit() {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     window.removeEventListener('resize', this.zmenVelikost);
+    this.odhlasitDpr();
   }
 
   private zmenVelikost = () => {

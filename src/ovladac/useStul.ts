@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ChybaApi, spustitPolling } from '../api';
 import { sloucitStav } from '../types';
+import { poslouchat } from '../hdmi/kanal';
 import type { Stav, Stul } from '../types';
 
 export type Faze = 'nacitani' | 'ok' | 'nenalezeno' | 'pin' | 'chyba';
@@ -98,6 +99,20 @@ export function useStul(id: string) {
     stulRef.current = novy;
     setStul(novy);
   }, []);
+
+  // jiná záložka téhož prohlížeče (druhý ovladač, mapový editor) něco změnila → hned se zeptej serveru
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const odhlasit = poslouchat(id, (z) => {
+      if (z.druh !== 'stavOk' && z.druh !== 'obnovit' && z.druh !== 'stavChyba') return;
+      clearTimeout(t);
+      t = setTimeout(() => poll.current?.obnovit(), 60);
+    });
+    return () => {
+      clearTimeout(t);
+      odhlasit();
+    };
+  }, [id]);
 
   const obnovit = useCallback(() => poll.current?.obnovit(), []);
   const opakovat = useCallback(() => setKlic((k) => k + 1), []);

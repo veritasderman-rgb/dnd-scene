@@ -72,6 +72,7 @@ type KlicHistorie = 'tokeny' | 'mlha' | 'steny' | 'doplnky';
 
 const NASTROJE: { n: Nastroj; ikona: string; text: string; klavesa: string }[] = [
   { n: 'vyber', ikona: 'vyber', text: 'Výběr', klavesa: 'V' },
+  { n: 'posun', ikona: 'ruka', text: 'Posun mapy (ruka) – tažení vždy posouvá', klavesa: 'Q' },
   { n: 'odkrytObdelnik', ikona: 'obdelnik', text: 'Odkrýt obdélníkem', klavesa: 'R' },
   { n: 'odkrytStetec', ikona: 'stetec', text: 'Odkrýt štětcem', klavesa: 'B' },
   { n: 'odkrytMnohouhelnik', ikona: 'mnohouhelnik', text: 'Odkrýt mnohoúhelníkem', klavesa: 'P' },
@@ -89,7 +90,8 @@ const NASTROJE: { n: Nastroj; ikona: string; text: string; klavesa: string }[] =
 ];
 
 const TIPY: Record<Nastroj, string> = {
-  vyber: 'Klik = výběr · tažení = přesun (přichytí se k mřížce, Alt = volně) · rámeček na prázdném místě = výběr více · mezerník / pravé tlačítko = posun mapy',
+  vyber: 'Klik = výběr · tažení žetonu = přesun (Alt = volně) · tažení po prázdné ploše = posun mapy · Shift + tažení = rámeček výběru · touchpad: dva prsty posouvají, roztažení přibližuje',
+  posun: 'Tažení (myší i prstem) posouvá mapu · kolečko / roztažení prstů přibližuje · šipky na klávesnici posouvají · V = zpět na výběr',
   odkrytObdelnik: 'Táhni obdélník přes oblast, kterou mají hráči vidět',
   zakrytObdelnik: 'Táhni obdélník přes oblast, kterou chceš hráčům znovu zakrýt',
   odkrytStetec: 'Maluj po mapě – co přetřeš, hráči uvidí',
@@ -1637,6 +1639,9 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       case 'KeyV':
         setNastroj('vyber');
         break;
+      case 'KeyQ':
+        setNastroj('posun');
+        break;
       case 'KeyR':
         setNastroj(e.shiftKey ? 'zakrytObdelnik' : 'odkrytObdelnik');
         break;
@@ -1727,7 +1732,12 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       case 'ArrowRight':
       case 'ArrowUp':
       case 'ArrowDown':
-        if (!vyber) return;
+        if (!vyber) {
+          // bez výběru šipky posouvají pohled (Shift = rychleji)
+          const o = e.shiftKey ? 320 : 90;
+          platnoApi.current?.posunout(e.code === 'ArrowLeft' ? -o : e.code === 'ArrowRight' ? o : 0, e.code === 'ArrowUp' ? -o : e.code === 'ArrowDown' ? o : 0);
+          break;
+        }
         posunoutVybrane(e.code === 'ArrowLeft' ? -krok : e.code === 'ArrowRight' ? krok : 0, e.code === 'ArrowUp' ? -krok : e.code === 'ArrowDown' ? krok : 0);
         break;
       case 'Equal':
@@ -1827,7 +1837,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         <div className="me-skupina me-nastroje-lista" role="toolbar" aria-label="Nástroje">
           {NASTROJE.map((x, i) => (
             <span key={x.n} className="me-obal-tl">
-              {(i === 1 || i === 4 || i === 6 || i === 7 || i === 11 || i === 13) && <span className="me-oddelovac" />}
+              {(i === 2 || i === 5 || i === 7 || i === 8 || i === 12 || i === 14) && <span className="me-oddelovac" />}
               <button
                 type="button"
                 className={`me-ikona-tl ${nastroj === x.n ? 'aktivni' : ''} ${x.n.startsWith('zakryt') ? 'zakryt' : ''} ${JE_ZED[x.n] ? 'zed' : ''}`}
@@ -1999,6 +2009,8 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
               }}
               novyEfekt={novyEfekt}
               onEfekty={onEfekty}
+              onZameritTv={zameritTv}
+              onCelaMapaTv={() => zmenit('pohled', null)}
             />
             <PrvniKroky
               mapaId={mapa.id}

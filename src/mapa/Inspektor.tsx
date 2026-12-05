@@ -130,7 +130,7 @@ function PanelZetonu(p: Props) {
       <div className="me-panel">
         <div className="me-prazdny-vyber">
           <Ikona jmeno="vyber" velikost={28} />
-          <p>Klikni na žeton na mapě, nebo táhni rámeček přes víc žetonů.</p>
+          <p>Klikni na žeton na mapě, nebo se Shiftem táhni rámeček přes víc žetonů.</p>
           <p className="slabe">
             Nové žetony přetáhni z palety vlevo. <kbd>Shift</kbd> přidává do výběru, <kbd>Alt</kbd> vypne přichytávání.
           </p>

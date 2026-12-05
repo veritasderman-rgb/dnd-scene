@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { EfektNaMape, Mapa, MlhaTah, SablonaDosahu, Stena, Token, TrasaMapy, ZonaZvuku } from '../types';
 import type { Kamera, Obdelnik } from './kamera';
-import { naMapu, napomer, prizpusobit, viditelnyObdelnik, zoomKolem } from './kamera';
+import { MAX_ZOOM, MIN_ZOOM, easeOut, naMapu, napomer, prizpusobit, viditelnyObdelnik, zoomKolem } from './kamera';
+import { DetektorKolecka, dotykoveZarizeni, nacistPredvolby, ulozitPredvolby } from './navigace';
+import type { PredvolbyNavigace, RezimKolecka, RezimSipek } from './navigace';
+import Minimapa from './Minimapa';
+import type { StavMinimapy } from './Minimapa';
 import { prichytit, vzdalenostPolicek } from './tokeny';
 import { noveId } from './soubory';
 import { VykreslovacMapy, zaoblenyObdelnik } from './vykreslovac';
@@ -15,6 +19,7 @@ import { bodVPolygonu } from './vyhled';
 
 export type Nastroj =
   | 'vyber'
+  | 'posun'
   | 'odkrytObdelnik'
   | 'zakrytObdelnik'
   | 'odkrytStetec'
@@ -33,6 +38,7 @@ export type Nastroj =
 
 export const JE_MLHA: Record<Nastroj, boolean> = {
   vyber: false,
+  posun: false,
   odkrytObdelnik: true,
   zakrytObdelnik: true,
   odkrytStetec: true,
@@ -53,6 +59,7 @@ export const JE_MLHA: Record<Nastroj, boolean> = {
 /** Nástroje kreslení zdí / dveří / oken. */
 export const JE_ZED: Record<Nastroj, boolean> = {
   vyber: false,
+  posun: false,
   odkrytObdelnik: false,
   zakrytObdelnik: false,
   odkrytStetec: false,
@@ -93,6 +100,8 @@ export interface PlatnoApi {
   zoom(faktor: number): void;
   /** přesune kameru tak, aby byl bod uprostřed */
   naStred(x: number, y: number): void;
+  /** posune pohled o dx, dy pixelů obrazovky (kladné = doprava / dolů); plynule = krátká animace */
+  posunout(dx: number, dy: number, plynule?: boolean): void;
 }
 
 export const MIME_ZETON = 'application/x-dnd-zeton';
@@ -149,10 +158,44 @@ interface Props {
   novyEfekt?: Omit<EfektNaMape, 'id' | 'x' | 'y'>;
   /** nové pole efektů (po dokončení úpravy) */
   onEfekty?: (efekty: EfektNaMape[]) => void;
+  /* výřez televize (tlačítka v minimapě) */
+  /** televize ukáže právě viditelnou část mapy */
+  onZameritTv?: () => void;
+  /** televize ukáže celou mapu */
+  onCelaMapaTv?: () => void;
 }
 
+/** Údaje o stisku potřebné k zahájení akce (i se zpožděním u dotyku). */
+interface Vstup {
+  clientX: number;
+  clientY: number;
+  button: number;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  pointerId: number;
+  pointerType: string;
+}
+
+const naVstup = (e: { clientX: number; clientY: number; button: number; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean; pointerId: number; pointerType: string }): Vstup => ({
+  clientX: e.clientX,
+  clientY: e.clientY,
+  button: e.button,
+  shiftKey: e.shiftKey,
+  ctrlKey: e.ctrlKey,
+  metaKey: e.metaKey,
+  altKey: e.altKey,
+  pointerId: e.pointerId,
+  pointerType: e.pointerType,
+});
+
+/** Dotyk se potvrdí až po posunu prstu o tolik pixelů nebo po puštění (ať druhý prst stihne začít sevření). */
+const PRAH_DOTYKU = 8;
+const DLOUHY_STISK_MS = 500;
+
 type Akce =
-  | { typ: 'posun'; sx: number; sy: number; kx: number; ky: number }
+  | { typ: 'posun'; sx: number; sy: number; kx: number; ky: number; pohnuto?: boolean; vyprazdnit?: boolean }
   | {
       typ: 'zeton';
       primarni: string;
@@ -189,6 +232,36 @@ export default function PlatnoEditoru(props: Props) {
   const video = useRef<VideoPozadi | null>(null);
   const raf = useRef(0);
   const [zoomText, setZoomText] = useState('100 %');
+  const [predvolby, setPredvolbyState] = useState<PredvolbyNavigace>(nacistPredvolby);
+  const predvolbyRef = useRef(predvolby);
+  predvolbyRef.current = predvolby;
+  const setPredvolby = (zmena: Partial<PredvolbyNavigace>) => {
+    const n = { ...predvolbyRef.current, ...zmena };
+    predvolbyRef.current = n;
+    setPredvolbyState(n);
+    ulozitPredvolby(n);
+  };
+  const [nastaveni, setNastaveni] = useState(false);
+  const navigaceRef = useRef<HTMLDivElement>(null);
+  // nastavení ovládání se zavře kliknutím mimo něj nebo klávesou Esc
+  useEffect(() => {
+    if (!nastaveni) return;
+    const mimo = (e: PointerEvent) => {
+      if (!navigaceRef.current?.contains(e.target as Node)) setNastaveni(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNastaveni(false);
+    };
+    window.addEventListener('pointerdown', mimo, true);
+    window.addEventListener('keydown', esc);
+    return () => {
+      window.removeEventListener('pointerdown', mimo, true);
+      window.removeEventListener('keydown', esc);
+    };
+  }, [nastaveni]);
+  const [dotykove] = useState(dotykoveZarizeni);
+  const detektor = useRef(new DetektorKolecka());
+  const minimapaOdber = useRef<((s: StavMinimapy) => void) | null>(null);
 
   const s = useRef({
     kamera: { zoom: 1, x: 0, y: 0 } as Kamera,
@@ -220,16 +293,69 @@ export default function PlatnoEditoru(props: Props) {
     zona: [] as number[],
     nahledZon: null as ZonaZvuku[] | null,
     nahledEfektu: null as EfektNaMape[] | null,
+    /** prsty na plátně (souřadnice obrazovky) */
+    dotyky: new Map<number, { x: number; y: number }>(),
+    /** první prst čeká, jestli nepřijde druhý (sevření) nebo jestli se pohne */
+    cekajici: null as { v: Vstup; sx: number; sy: number } | null,
+    casDotyku: 0,
+    /** prst, jehož zbytek gesta se ignoruje (po dlouhém stisku) */
+    ignorovanyDotyk: null as number | null,
+    stipnuti: null as { ids: [number, number]; d0: number; mx0: number; my0: number; k0: Kamera } | null,
+    animace: 0,
   });
 
   const naplanovat = () => {
     if (!raf.current) raf.current = requestAnimationFrame(kreslit);
   };
 
+  const stavMinimapy = (): StavMinimapy | null => {
+    const st = s.current;
+    if (st.w <= 0 || st.h <= 0) return null;
+    const { mapa } = propsRef.current;
+    const p = mapa.podklad;
+    return { vyrez: viditelnyObdelnik(st.kamera, st.w, st.h), tv: napomer(mapa.pohled ?? { x: 0, y: 0, sirka: p.sirka, vyska: p.vyska }) };
+  };
+  const oznamitMinimape = () => {
+    const f = minimapaOdber.current;
+    if (!f) return;
+    const x = stavMinimapy();
+    if (x) f(x);
+  };
+
   const zmenitKameru = (k: Kamera) => {
     s.current.kamera = k;
     setZoomText(`${Math.round(k.zoom * 100)} %`);
+    oznamitMinimape();
     naplanovat();
+  };
+
+  const zrusitAnimaci = () => {
+    if (s.current.animace) cancelAnimationFrame(s.current.animace);
+    s.current.animace = 0;
+  };
+
+  /** Krátký plynulý přesun kamery (tlačítka šipek). */
+  const animovatKameru = (cil: Kamera) => {
+    zrusitAnimaci();
+    const od = s.current.kamera;
+    const t0 = performance.now();
+    const krok = () => {
+      const t = Math.min(1, (performance.now() - t0) / 200);
+      const e = easeOut(t);
+      zmenitKameru({ zoom: od.zoom + (cil.zoom - od.zoom) * e, x: od.x + (cil.x - od.x) * e, y: od.y + (cil.y - od.y) * e });
+      s.current.animace = t < 1 ? requestAnimationFrame(krok) : 0;
+    };
+    s.current.animace = requestAnimationFrame(krok);
+  };
+
+  const posunoutPohled = (dx: number, dy: number, plynule = false) => {
+    const k = s.current.kamera;
+    const cil = { ...k, x: k.x - dx, y: k.y - dy };
+    if (plynule) animovatKameru(cil);
+    else {
+      zrusitAnimaci();
+      zmenitKameru(cil);
+    }
   };
 
   const prizpusobitTed = () => {
@@ -255,6 +381,7 @@ export default function PlatnoEditoru(props: Props) {
       const p = mapa.podklad;
       st.kamera = prizpusobit({ x: 0, y: 0, sirka: p.sirka, vyska: p.vyska }, st.w, st.h, 36);
       setZoomText(`${Math.round(st.kamera.zoom * 100)} %`);
+      oznamitMinimape();
     }
     const k = st.kamera;
     const p = mapa.podklad;
@@ -678,6 +805,7 @@ export default function PlatnoEditoru(props: Props) {
       c.style.width = `${w}px`;
       c.style.height = `${h}px`;
       kreslit();
+      oznamitMinimape();
     };
     const ro = new ResizeObserver(zmerit);
     if (obalRef.current) ro.observe(obalRef.current);
@@ -740,6 +868,13 @@ export default function PlatnoEditoru(props: Props) {
     naplanovat();
   });
 
+  // změna výřezu televize → minimapa
+  const pohledKlic = JSON.stringify(props.mapa.pohled ?? null);
+  useEffect(() => {
+    oznamitMinimape();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pohledKlic, props.mapa.podklad.sirka, props.mapa.podklad.vyska]);
+
   useEffect(() => {
     s.current.mnohouhelnik = [];
     s.current.zona = [];
@@ -759,8 +894,10 @@ export default function PlatnoEditoru(props: Props) {
     zoom: (f) => zmenitKameru(zoomKolem(s.current.kamera, s.current.w / 2, s.current.h / 2, f)),
     naStred: (x, y) => {
       const k = s.current.kamera;
+      zrusitAnimaci();
       zmenitKameru({ ...k, x: s.current.w / 2 - x * k.zoom, y: s.current.h / 2 - y * k.zoom });
     },
+    posunout: posunoutPohled,
   };
 
   /* ------------------------------------------------------------------ vstup */
@@ -771,11 +908,11 @@ export default function PlatnoEditoru(props: Props) {
     const n = propsRef.current.nastroj;
     let kurzor = 'default';
     if (st.akce?.typ === 'posun') kurzor = 'grabbing';
-    else if (st.mezernik) kurzor = 'grab';
+    else if (st.mezernik || n === 'posun') kurzor = 'grab';
     else if (st.akce?.typ === 'zeton') kurzor = 'grabbing';
     else if (st.akce?.typ === 'bodSteny' || st.akce?.typ === 'bodTrasy' || st.akce?.typ === 'bodZony' || st.akce?.typ === 'efekt' || (st.akce?.typ === 'sablona' && st.akce.jak === 'posun')) kurzor = 'grabbing';
     else if (n === 'trasa' && st.najetyBodTrasy != null) kurzor = 'grab';
-    else if (n === 'vyber') kurzor = st.najety ? 'grab' : st.najetaStena ? 'pointer' : 'default';
+    else if (n === 'vyber') kurzor = st.najety ? 'move' : st.najetaStena ? 'pointer' : 'grab';
     else if (n === 'odkrytStetec' || n === 'zakrytStetec') kurzor = 'none';
     else kurzor = 'crosshair';
     if (c.style.cursor !== kurzor) c.style.cursor = kurzor;
@@ -959,19 +1096,26 @@ export default function PlatnoEditoru(props: Props) {
     naplanovat();
   };
 
-  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const zachytit = (id: number) => {
+    try {
+      platnoRef.current?.setPointerCapture(id);
+    } catch {
+      /* prst už je zvednutý */
+    }
+  };
+
+  /** Zahájí akci podle nástroje (myš hned, dotyk až po potvrzení). */
+  const zacit = (e: Vstup) => {
     const c = platnoRef.current;
     if (!c) return;
-    c.focus({ preventScroll: true });
     const st = s.current;
     const [px, py] = souradnice(e);
     const [mx, my] = naMapu(st.kamera, px, py);
     const pr = propsRef.current;
-    const posun = e.button === 1 || e.button === 2 || (e.button === 0 && st.mezernik);
+    const posun = e.button === 1 || e.button === 2 || (e.button === 0 && (st.mezernik || pr.nastroj === 'posun'));
     if (posun) {
-      e.preventDefault();
       st.akce = { typ: 'posun', sx: px, sy: py, kx: st.kamera.x, ky: st.kamera.y };
-      c.setPointerCapture(e.pointerId);
+      zachytit(e.pointerId);
       aktualizovatKurzor();
       return;
     }
@@ -992,7 +1136,7 @@ export default function PlatnoEditoru(props: Props) {
       const bod = !e.shiftKey ? zasahBodu(mx, my) : null;
       if (bod) {
         st.akce = { typ: 'bodSteny', ids: bod.ids, x0: bod.x, y0: bod.y, sx: px, sy: py, pohnuto: false };
-        c.setPointerCapture(e.pointerId);
+        zachytit(e.pointerId);
         aktualizovatKurzor();
         return;
       }
@@ -1013,7 +1157,7 @@ export default function PlatnoEditoru(props: Props) {
       const sel = pr.vybranaSablona ? sablonyTed().find((x) => x.id === pr.vybranaSablona) : null;
       const zacit = (jak: 'nova' | 'posun' | 'konec', sab: SablonaDosahu) => {
         st.akce = { typ: 'sablona', jak, id: sab.id, offX: mx - sab.x, offY: my - sab.y, sx: px, sy: py, pohnuto: false };
-        c.setPointerCapture(e.pointerId);
+        zachytit(e.pointerId);
         aktualizovatKurzor();
         naplanovat();
       };
@@ -1053,7 +1197,7 @@ export default function PlatnoEditoru(props: Props) {
         const bod = zasahBoduZony(mx, my);
         if (bod) {
           st.akce = { typ: 'bodZony', id: bod.id, i: bod.i, sx: px, sy: py, pohnuto: false };
-          c.setPointerCapture(e.pointerId);
+          zachytit(e.pointerId);
           aktualizovatKurzor();
           return;
         }
@@ -1085,7 +1229,7 @@ export default function PlatnoEditoru(props: Props) {
       if (ef) {
         pr.onVybratEfekt?.(ef.id);
         st.akce = { typ: 'efekt', id: ef.id, offX: mx - ef.x, offY: my - ef.y, sx: px, sy: py, pohnuto: false };
-        c.setPointerCapture(e.pointerId);
+        zachytit(e.pointerId);
         aktualizovatKurzor();
         naplanovat();
         return;
@@ -1105,7 +1249,7 @@ export default function PlatnoEditoru(props: Props) {
       if (i != null) {
         pr.onVybratBodTrasy?.(i);
         st.akce = { typ: 'bodTrasy', i, sx: px, sy: py, pohnuto: false };
-        c.setPointerCapture(e.pointerId);
+        zachytit(e.pointerId);
         aktualizovatKurzor();
         naplanovat();
         return;
@@ -1122,7 +1266,7 @@ export default function PlatnoEditoru(props: Props) {
       const [x, y] = pr.mapa.doplnky.svet ? [mx, my] : prichytitPul(mx, my, e.altKey);
       st.pravitko = [x, y, x, y];
       st.akce = { typ: 'pravitko' };
-      c.setPointerCapture(e.pointerId);
+      zachytit(e.pointerId);
       naplanovat();
       return;
     }
@@ -1147,10 +1291,15 @@ export default function PlatnoEditoru(props: Props) {
         const start = new Map<string, { x: number; y: number }>();
         for (const tk of pr.mapa.tokeny) if (vyber.includes(tk.id)) start.set(tk.id, { x: tk.x, y: tk.y });
         st.akce = { typ: 'zeton', primarni: t.id, start, offX: mx - t.x, offY: my - t.y, dx: 0, dy: 0, pohnuto: false, sx: px, sy: py, odeslano: 0 };
+      } else if (e.shiftKey || e.ctrlKey || e.metaKey) {
+        // Shift + tažení po prázdné ploše = rámeček výběru (přidává k výběru)
+        st.akce = { typ: 'ram', x0: mx, y0: my, x1: mx, y1: my, pridat: true, puvodni: pr.vybrane };
       } else {
-        const pridat = e.shiftKey || e.ctrlKey || e.metaKey;
-        if (!pridat && pr.vybrane.length) pr.onVyber([]);
-        st.akce = { typ: 'ram', x0: mx, y0: my, x1: mx, y1: my, pridat, puvodni: pridat ? pr.vybrane : [] };
+        // tažení po prázdné ploše = posun mapy, pouhé kliknutí zruší výběr
+        st.akce = { typ: 'posun', sx: px, sy: py, kx: st.kamera.x, ky: st.kamera.y, pohnuto: false, vyprazdnit: true };
+        zachytit(e.pointerId);
+        aktualizovatKurzor();
+        return;
       }
     } else if (n === 'odkrytObdelnik' || n === 'zakrytObdelnik' || n === 'kalibrace') {
       st.akce = { typ: 'obdelnik', x0: mx, y0: my, x1: mx, y1: my, ucel: n === 'kalibrace' ? 'kalibrace' : n === 'odkrytObdelnik' ? 'odkryt' : 'zakryt' };
@@ -1175,13 +1324,130 @@ export default function PlatnoEditoru(props: Props) {
       naplanovat();
       return;
     }
-    c.setPointerCapture(e.pointerId);
+    zachytit(e.pointerId);
     naplanovat();
+  };
+
+  /* ------------------------------------------------------------------ dotyk: sevření a dlouhý stisk */
+  const zrusitAkci = () => {
+    const st = s.current;
+    const a = st.akce;
+    const pr = propsRef.current;
+    if (a?.typ === 'zeton' && a.odeslano > 0) pr.onTokeny(pr.mapa.tokeny, false);
+    if (a?.typ === 'pravitko') st.pravitko = null;
+    st.akce = null;
+    st.nahled = null;
+    st.nahledSten = null;
+    st.nahledSablon = null;
+    st.nahledTrasy = null;
+    st.nahledZon = null;
+    st.nahledEfektu = null;
+    aktualizovatKurzor();
+    naplanovat();
+  };
+
+  const potvrditDotyk = () => {
+    const st = s.current;
+    const ck = st.cekajici;
+    if (!ck) return;
+    st.cekajici = null;
+    clearTimeout(st.casDotyku);
+    zacit(ck.v);
+  };
+
+  /** Prst chvíli stojí na žetonu (nástroj Výběr) → přidat do výběru / odebrat z něj. */
+  const dlouhyStisk = () => {
+    const st = s.current;
+    const ck = st.cekajici;
+    if (!ck || propsRef.current.nastroj !== 'vyber') return;
+    const [mx, my] = naMapu(st.kamera, ck.sx, ck.sy);
+    const t = zasah(mx, my);
+    if (!t) return;
+    st.cekajici = null;
+    st.ignorovanyDotyk = ck.v.pointerId;
+    const pr = propsRef.current;
+    pr.onVyber(pr.vybrane.includes(t.id) ? pr.vybrane.filter((x) => x !== t.id) : [...pr.vybrane, t.id]);
+    try {
+      navigator.vibrate?.(20);
+    } catch {
+      /* nic */
+    }
+    naplanovat();
+  };
+
+  const zacitStipnuti = () => {
+    const st = s.current;
+    st.cekajici = null;
+    clearTimeout(st.casDotyku);
+    st.ignorovanyDotyk = null;
+    zrusitAkci();
+    const [[ia, a], [ib, b]] = [...st.dotyky.entries()];
+    st.stipnuti = { ids: [ia, ib], d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), mx0: (a.x + b.x) / 2, my0: (a.y + b.y) / 2, k0: { ...st.kamera } };
+  };
+
+  const pohnoutStipnuti = () => {
+    const st = s.current;
+    const g = st.stipnuti;
+    if (!g) return;
+    const a = st.dotyky.get(g.ids[0]);
+    const b = st.dotyky.get(g.ids[1]);
+    if (!a || !b) return;
+    const d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const k0 = g.k0;
+    const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, k0.zoom * (d / g.d0)));
+    // bod mapy pod počátečním středem prstů zůstane pod aktuálním středem
+    const wx = (g.mx0 - k0.x) / k0.zoom;
+    const wy = (g.my0 - k0.y) / k0.zoom;
+    zmenitKameru({ zoom, x: mx - wx * zoom, y: my - wy * zoom });
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const c = platnoRef.current;
+    if (!c) return;
+    c.focus({ preventScroll: true });
+    zrusitAnimaci();
+    const st = s.current;
+    if (e.pointerType === 'touch') {
+      const [px, py] = souradnice(e);
+      st.dotyky.set(e.pointerId, { x: px, y: py });
+      zachytit(e.pointerId);
+      if (st.stipnuti) return; // třetí prst
+      if (st.dotyky.size >= 2) {
+        zacitStipnuti();
+        return;
+      }
+      // první prst počká: druhý prst = sevření, pohyb = tažení, puštění = klepnutí
+      st.cekajici = { v: naVstup(e), sx: px, sy: py };
+      st.ignorovanyDotyk = null;
+      clearTimeout(st.casDotyku);
+      if (propsRef.current.nastroj === 'vyber') st.casDotyku = window.setTimeout(dlouhyStisk, DLOUHY_STISK_MS);
+      return;
+    }
+    if (e.button === 1) e.preventDefault(); // bez automatického posouvání prohlížeče
+    zacit(naVstup(e));
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const st = s.current;
     const [px, py] = souradnice(e);
+    if (e.pointerType === 'touch') {
+      const d = st.dotyky.get(e.pointerId);
+      if (d) {
+        d.x = px;
+        d.y = py;
+      }
+      if (st.stipnuti) {
+        pohnoutStipnuti();
+        return;
+      }
+      if (st.ignorovanyDotyk === e.pointerId) return;
+      if (st.cekajici && st.cekajici.v.pointerId === e.pointerId) {
+        if (Math.hypot(px - st.cekajici.sx, py - st.cekajici.sy) < PRAH_DOTYKU) return;
+        potvrditDotyk();
+      }
+    }
     st.mys = [px, py];
     st.alt = e.altKey;
     const [mx, my] = naMapu(st.kamera, px, py);
@@ -1310,6 +1576,7 @@ export default function PlatnoEditoru(props: Props) {
       return;
     }
     if (a.typ === 'posun') {
+      if (!a.pohnuto && Math.hypot(px - a.sx, py - a.sy) >= 3) a.pohnuto = true;
       zmenitKameru({ ...st.kamera, x: a.kx + px - a.sx, y: a.ky + py - a.sy });
       return;
     }
@@ -1381,9 +1648,32 @@ export default function PlatnoEditoru(props: Props) {
 
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const st = s.current;
-    const a = st.akce;
     const c = platnoRef.current;
     if (c?.hasPointerCapture(e.pointerId)) c.releasePointerCapture(e.pointerId);
+    if (e.pointerType === 'touch') {
+      st.dotyky.delete(e.pointerId);
+      if (st.stipnuti) {
+        if (!st.stipnuti.ids.includes(e.pointerId)) return;
+        st.stipnuti = null;
+        // zbylý prst plynule pokračuje v posunu
+        const zbyly = [...st.dotyky.values()][0];
+        st.akce = zbyly ? { typ: 'posun', sx: zbyly.x, sy: zbyly.y, kx: st.kamera.x, ky: st.kamera.y, pohnuto: true } : null;
+        return;
+      }
+      if (st.ignorovanyDotyk === e.pointerId) {
+        st.ignorovanyDotyk = null;
+        return;
+      }
+      if (st.cekajici?.v.pointerId === e.pointerId) {
+        if (e.type === 'pointercancel') {
+          st.cekajici = null;
+          clearTimeout(st.casDotyku);
+          return;
+        }
+        potvrditDotyk(); // klepnutí
+      }
+    }
+    const a = st.akce;
     if (!a) return;
     st.akce = null;
     const pr = propsRef.current;
@@ -1410,6 +1700,8 @@ export default function PlatnoEditoru(props: Props) {
         st.bodZdi = st.retez;
       }
       st.nahledSten = null;
+    } else if (a.typ === 'posun') {
+      if (a.vyprazdnit && !a.pohnuto && pr.vybrane.length) pr.onVyber([]);
     } else if (a.typ === 'zeton') {
       if (a.pohnuto && st.nahled && (a.dx !== 0 || a.dy !== 0)) pr.onTokeny(st.nahled, true);
       st.nahled = null;
@@ -1443,21 +1735,45 @@ export default function PlatnoEditoru(props: Props) {
     naplanovat();
   };
 
+  /** Kolečko: touchpad dvěma prsty posouvá, sevření a kolečko myši přibližují (viz navigace.ts). */
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
+    zrusitAnimaci();
     const st = s.current;
     const [px, py] = souradnice(e);
-    const jednotka = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
-    const d = e.deltaY * jednotka;
-    const faktor = Math.exp(-d * (e.ctrlKey ? 0.01 : 0.0018));
-    zmenitKameru(zoomKolem(st.kamera, px, py, faktor));
+    const a = detektor.current.vyhodnotit(e, predvolbyRef.current.kolecko);
+    if (a.typ === 'posun') zmenitKameru({ ...st.kamera, x: st.kamera.x - a.dx, y: st.kamera.y - a.dy });
+    else zmenitKameru(zoomKolem(st.kamera, px, py, a.faktor));
   };
 
   useEffect(() => {
     const c = platnoRef.current;
     if (!c) return;
     c.addEventListener('wheel', onWheel, { passive: false });
-    return () => c.removeEventListener('wheel', onWheel);
+    // Safari: sevření na touchpadu Macu chodí jako gesture* (ne jako wheel s ctrlKey); na iPadu ho řeší dotyky
+    let meritko = 1;
+    type Gesto = Event & { scale: number; clientX: number; clientY: number };
+    const gStart = (e: Event) => {
+      e.preventDefault();
+      meritko = 1;
+    };
+    const gZmena = (e: Event) => {
+      e.preventDefault();
+      if (s.current.dotyky.size > 0) return;
+      const g = e as Gesto;
+      const f = g.scale / meritko;
+      meritko = g.scale;
+      const [px, py] = souradnice(g);
+      zmenitKameru(zoomKolem(s.current.kamera, px, py, f));
+    };
+    c.addEventListener('gesturestart', gStart);
+    c.addEventListener('gesturechange', gZmena);
+    return () => {
+      c.removeEventListener('wheel', onWheel);
+      c.removeEventListener('gesturestart', gStart);
+      c.removeEventListener('gesturechange', gZmena);
+      zrusitAnimaci();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1584,16 +1900,114 @@ export default function PlatnoEditoru(props: Props) {
           propsRef.current.onDrop(data, mx, my);
         }}
       />
-      <div className="me-zoom">
-        <button type="button" title="Oddálit (−)" onClick={() => props.apiRef.current?.zoom(1 / 1.25)}>
-          <Ikona jmeno="minus" velikost={16} />
-        </button>
-        <button type="button" className="me-zoom-text" title="Přizpůsobit (F)" onClick={prizpusobitTed}>
-          {zoomText}
-        </button>
-        <button type="button" title="Přiblížit (+)" onClick={() => props.apiRef.current?.zoom(1.25)}>
-          <Ikona jmeno="plus" velikost={16} />
-        </button>
+      <div className="me-navigace" ref={navigaceRef}>
+        {props.mapa.podklad.sirka > 0 && (
+          <Minimapa
+            podklad={props.mapa.podklad}
+            odberRef={minimapaOdber}
+            pocatecni={stavMinimapy()}
+            rozbalena={predvolby.minimapa}
+            onRozbalit={(v) => setPredvolby({ minimapa: v })}
+            naTv={props.naTv}
+            onNaStred={(x, y) => props.apiRef.current?.naStred(x, y)}
+            onZameritTv={props.onZameritTv}
+            onCelaMapaTv={props.onCelaMapaTv}
+            tvJeCela={!props.mapa.pohled}
+          />
+        )}
+        <div className="me-navigace-radek">
+          {(predvolby.sipky === 'zap' || (predvolby.sipky === 'auto' && dotykove)) && (
+            <div className="me-sipky" role="group" aria-label="Posun mapy">
+              {(
+                [
+                  ['nahoru', 0, -1, '↑', 'Posunout nahoru'],
+                  ['vlevo', -1, 0, '←', 'Posunout doleva'],
+                  ['vpravo', 1, 0, '→', 'Posunout doprava'],
+                  ['dolu', 0, 1, '↓', 'Posunout dolů'],
+                ] as const
+              ).map(([k, dx, dy, znak, text]) => (
+                <button key={k} type="button" className={`me-sipka ${k}`} title={text} aria-label={text} onClick={() => posunoutPohled((dx * s.current.w) / 2, (dy * s.current.h) / 2, true)}>
+                  {znak}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="me-zoom">
+            <button type="button" title="Oddálit (−)" aria-label="Oddálit" onClick={() => props.apiRef.current?.zoom(1 / 1.25)}>
+              <Ikona jmeno="minus" velikost={16} />
+            </button>
+            <button type="button" className="me-zoom-text" title="Přizpůsobit (F)" onClick={prizpusobitTed}>
+              {zoomText}
+            </button>
+            <button type="button" title="Přiblížit (+)" aria-label="Přiblížit" onClick={() => props.apiRef.current?.zoom(1.25)}>
+              <Ikona jmeno="plus" velikost={16} />
+            </button>
+            <button type="button" className="me-zoom-oddelene" title="Přizpůsobit mapu oknu (F)" aria-label="Přizpůsobit mapu oknu" onClick={prizpusobitTed}>
+              <Ikona jmeno="prizpusobit" velikost={15} />
+            </button>
+            <button
+              type="button"
+              className={`me-zoom-oddelene ${nastaveni ? 'aktivni' : ''}`}
+              title="Ovládání mapy: kolečko, touchpad, šipky, přehled"
+              aria-label="Ovládání mapy"
+              aria-expanded={nastaveni}
+              onClick={() => setNastaveni((v) => !v)}
+            >
+              ⚙
+            </button>
+          </div>
+        </div>
+        {nastaveni && (
+          <div className="me-nav-nastaveni" role="dialog" aria-label="Ovládání mapy">
+            <div className="me-nav-nadpis">Ovládání mapy</div>
+            <VolbaNavigace<RezimKolecka>
+              popisek="Kolečko / touchpad"
+              hodnota={predvolby.kolecko}
+              volby={[
+                ['auto', 'Automaticky'],
+                ['posun', 'Posouvá'],
+                ['zoom', 'Přibližuje'],
+              ]}
+              onZmena={(v) => setPredvolby({ kolecko: v })}
+            />
+            <p className="me-nav-pozn">
+              {predvolby.kolecko === 'auto'
+                ? 'Touchpad: dva prsty posouvají, roztažení prstů přibližuje. Kolečko myši přibližuje.'
+                : predvolby.kolecko === 'posun'
+                  ? 'Kolečko i touchpad posouvají mapu. Přiblížíš s Ctrl (⌘) nebo roztažením prstů.'
+                  : 'Kolečko i touchpad přibližují kolem kurzoru. Posun: tažení po prázdné ploše.'}
+            </p>
+            <VolbaNavigace<RezimSipek>
+              popisek="Šipky na obrazovce"
+              hodnota={predvolby.sipky}
+              volby={[
+                ['auto', 'Na dotyku'],
+                ['zap', 'Vždy'],
+                ['vyp', 'Nikdy'],
+              ]}
+              onZmena={(v) => setPredvolby({ sipky: v })}
+            />
+            <label className="me-nav-zatrzitko">
+              <input type="checkbox" checked={predvolby.minimapa} onChange={(e) => setPredvolby({ minimapa: e.target.checked })} /> Přehled mapy (minimapa)
+            </label>
+            <p className="me-nav-pozn">Tažení po prázdné ploše posouvá mapu, Shift + tažení vybírá rámečkem. Šipky na klávesnici posouvají, když nic není vybrané.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function VolbaNavigace<T extends string>({ popisek, hodnota, volby, onZmena }: { popisek: string; hodnota: T; volby: [T, string][]; onZmena: (v: T) => void }) {
+  return (
+    <div className="me-nav-volba" role="radiogroup" aria-label={popisek}>
+      <span>{popisek}</span>
+      <div>
+        {volby.map(([v, text]) => (
+          <button key={v} type="button" role="radio" aria-checked={hodnota === v} className={hodnota === v ? 'aktivni' : ''} onClick={() => onZmena(v)}>
+            {text}
+          </button>
+        ))}
       </div>
     </div>
   );

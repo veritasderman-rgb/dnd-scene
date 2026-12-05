@@ -3,6 +3,8 @@ import type {
   StulPrehled, Udalost, Scena, Ucastnik, ZaznamDeniku, Zeton, Zvuk, Npc, Cutscena, Statistiky, Zahada, SadaNepratel, Nastenka,
   KouzloPrehled, Kouzlo, Zapisek, ZpravaHraci, HracVerejny,
 } from './types';
+import { dalsiSeq, noveKid, poslat, stulZAdresy } from './hdmi/kanal';
+import type { ZmenaMapyKanal } from './hdmi/kanal';
 
 const PIN_KLIC = 'dnd-scene-pin';
 
@@ -38,7 +40,57 @@ async function volat<T>(cesta: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(cesta, { ...init, headers, cache: 'no-store' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ChybaApi((data as { chyba?: string }).chyba || `Chyba ${res.status}`, res.status);
+  // ostatní záložky (TV přes HDMI) se po změně na serveru hned zeptají, nečekají na další kolo pollingu
+  const metoda = (init.method || 'GET').toUpperCase();
+  if (metoda !== 'GET' && !BEZ_NAPOVEDY.test(cesta) && !(metoda === 'PATCH' && /^\/api\/(stul|mapa)\?id=[^&]+$/.test(cesta))) naznacitZmenu(cesta);
   return data as T;
+}
+
+/** Volání, která už posílají vlastní zprávy kanálu (nebo se TV netýkají). */
+const BEZ_NAPOVEDY = /^\/api\/(poll|hraci\?k=)|[?&]akce=(udalost|denik|zapisek|zprava)\b/;
+
+function naznacitZmenu(cesta: string) {
+  const m = /[?&](?:id|stul)=([^&]+)/.exec(cesta);
+  // u /api/stul?id=… je id dobrodružství; jinde (mapa, knihovna, upload…) ho vezmi z adresy stránky
+  const id = cesta.startsWith('/api/stul?') || cesta.startsWith('/api/upload?') || cesta.startsWith('/api/hraci?stul=') ? m?.[1] : stulZAdresy();
+  poslat(id ?? stulZAdresy(), { druh: 'obnovit' });
+}
+
+/** PATCH stavu: kanálem hned (před odpovědí serveru), po uložení i s verzí. */
+async function zmenitStavSKanalem(id: string, zmena: Partial<Stav>) {
+  const seq = dalsiSeq();
+  poslat(id, { druh: 'stav', seq, zmena });
+  try {
+    const r = await volat<{ verze: number }>(`/api/stul?id=${id}`, { method: 'PATCH', body: JSON.stringify(zmena) });
+    poslat(id, { druh: 'stavOk', seq, verze: r.verze });
+    return r;
+  } catch (e) {
+    poslat(id, { druh: 'stavChyba', seq });
+    throw e;
+  }
+}
+
+/** Událost: kanálem hned (s id z prohlížeče `kid`, podle kterého TV pozná duplicitu z pollingu), pak na server. */
+function udalostSKanalem(id: string, u: Udalost) {
+  const kid = noveKid();
+  const s = { ...u, kid };
+  poslat(id, { druh: 'udalost', u: s });
+  return volat<{ id: number }>(`/api/stul?id=${id}&akce=udalost`, { method: 'POST', body: JSON.stringify(s) });
+}
+
+/** PATCH mapy. `seq` = změna už odešla kanálem (Ukladac v editoru ji posílá hned při úpravě). */
+async function zmenitMapuSKanalem(mapaId: number, zmena: ZmenaMapyKanal, seq?: number) {
+  const stul = stulZAdresy();
+  const s = seq ?? dalsiSeq();
+  if (seq == null) poslat(stul, { druh: 'mapa', seq: s, mapaId, zmena });
+  try {
+    const r = await volat<{ verze: number }>(`/api/mapa?id=${mapaId}`, { method: 'PATCH', body: JSON.stringify(zmena) });
+    poslat(stul, { druh: 'mapaOk', seq: s, mapaId, verze: r.verze });
+    return r;
+  } catch (e) {
+    poslat(stul, { druh: 'mapaChyba', seq: s, mapaId });
+    throw e;
+  }
 }
 
 export const api = {
@@ -48,10 +100,9 @@ export const api = {
 
   stul: (id: string) => volat<Stul>(`/api/stul?id=${id}`),
   /** Pošli celé klíče nejvyšší úrovně, např. { text: {...celý objekt...} } nebo { tma: 0.5 }. */
-  zmenitStav: (id: string, zmena: Partial<Stav>) =>
-    volat<{ verze: number }>(`/api/stul?id=${id}`, { method: 'PATCH', body: JSON.stringify(zmena) }),
-  udalost: (id: string, u: Udalost) =>
-    volat<{ id: number }>(`/api/stul?id=${id}&akce=udalost`, { method: 'POST', body: JSON.stringify(u) }),
+  zmenitStav: (id: string, zmena: Partial<Stav>) => zmenitStavSKanalem(id, zmena),
+  /** Jednorázová událost; okamžitě ji dostanou i ostatní záložky (TV přes HDMI). */
+  udalost: (id: string, u: Udalost) => udalostSKanalem(id, u),
   prejmenovatStul: (id: string, nazev: string) =>
     volat<{ ok: true }>(`/api/stul?id=${id}&akce=prejmenovat`, { method: 'POST', body: JSON.stringify({ nazev }) }),
   prejmenovatScenu: (id: string, scenaId: number, nazev: string) =>
@@ -76,8 +127,8 @@ export const api = {
   /* ---------------------------------------------------------------- mapy */
   mapa: (mapaId: number) => volat<Mapa>(`/api/mapa?id=${mapaId}`),
   /** Pošli jen klíče, které se mění; každý se přepíše celý (např. celé pole tokeny). */
-  zmenitMapu: (mapaId: number, zmena: Partial<Pick<Mapa, 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled' | 'steny' | 'dynamika' | 'doplnky'>>) =>
-    volat<{ verze: number }>(`/api/mapa?id=${mapaId}`, { method: 'PATCH', body: JSON.stringify(zmena) }),
+  zmenitMapu: (mapaId: number, zmena: Partial<Pick<Mapa, 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled' | 'steny' | 'dynamika' | 'doplnky'>>, seq?: number) =>
+    zmenitMapuSKanalem(mapaId, zmena, seq),
   smazatMapu: (mapaId: number) => volat<{ ok: true }>(`/api/mapa?id=${mapaId}`, { method: 'DELETE' }),
   kopieMapy: (mapaId: number) => volat<Mapa>(`/api/mapa?id=${mapaId}&akce=kopie`, { method: 'POST' }),
   youtubeMapa: (id: string, url: string, nazev: string) =>
@@ -247,26 +298,47 @@ export function spustitPolling(
   let verze = -1;
   let posledni = -1;
   let bezi = true;
+  /** právě běží dotaz – další obnovit() se jen poznamená (souběžné dotazy by mohly vrátit starší stav až po novějším) */
+  let probiha = false;
+  let znovu = false;
+  let vynutitPristi = false;
   let casovac: ReturnType<typeof setTimeout> | undefined;
   const ctrl = new AbortController();
 
   const kolo = async () => {
     if (!bezi) return;
+    if (probiha) {
+      znovu = true;
+      return;
+    }
+    probiha = true;
+    clearTimeout(casovac);
+    const vynuceno = vynutitPristi;
+    vynutitPristi = false;
     try {
-      const r = await api.poll(id, verze, posledni, ctrl.signal);
+      const r = await api.poll(id, vynuceno ? -1 : verze, posledni, ctrl.signal);
       opts.onSpojeni?.(true);
-      if (r.stul) {
+      // verze jen roste – starší odpověď nikdy nepřepíše novější stav
+      if (r.stul && (r.verze > verze || (vynuceno && r.verze >= verze))) {
         verze = r.verze;
         opts.onZmena(r.stul);
       }
-      if (posledni >= 0) for (const u of r.udalosti) opts.onUdalost?.(u);
+      if (posledni >= 0) for (const u of r.udalosti) if (u.id > posledni) opts.onUdalost?.(u);
       posledni = Math.max(posledni, r.posledni, ...r.udalosti.map((u) => u.id));
     } catch (e) {
+      probiha = false;
       if (!bezi) return;
       opts.onSpojeni?.(false);
       opts.onChyba?.(e);
     }
-    if (bezi) casovac = setTimeout(kolo, document.hidden ? Math.max(opts.interval, 3000) : opts.interval);
+    probiha = false;
+    if (!bezi) return;
+    if (znovu) {
+      znovu = false;
+      void kolo();
+      return;
+    }
+    casovac = setTimeout(kolo, document.hidden ? Math.max(opts.interval, 3000) : opts.interval);
   };
   kolo();
 
@@ -276,11 +348,13 @@ export function spustitPolling(
       clearTimeout(casovac);
       ctrl.abort();
     },
-    /** Po vlastní změně si hned řekni o novou verzi. */
-    obnovit() {
-      clearTimeout(casovac);
-      kolo();
+    /** Po vlastní změně si hned řekni o novou verzi. `vynutit` = načti celý stůl, i když se verze nezměnila. */
+    obnovit(vynutit = false) {
+      if (vynutit) vynutitPristi = true;
+      void kolo();
     },
+    /** Verze, kterou má klient ze serveru (-1 = zatím žádnou). */
+    verze: () => verze,
   };
 }
 

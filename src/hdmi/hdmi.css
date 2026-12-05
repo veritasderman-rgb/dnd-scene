@@ -1,0 +1,42 @@
+/* ===== TV přes HDMI: dialog s pokyny (ovladač, horní lišta) ===== */
+.hdmi-zaves {
+  position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.65);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.hdmi-dialog {
+  width: 100%; max-width: 520px; max-height: calc(100dvh - 32px); overflow: auto;
+  background: var(--panel); border: 1px solid var(--linka); border-radius: 18px; padding: 18px 18px 16px;
+  color: var(--text); font: 400 15px/1.5 var(--font-ui); box-shadow: 0 18px 60px rgba(0,0,0,.6);
+}
+.hdmi-dialog h3 { margin: 0 0 10px; font-family: var(--font-nadpis); color: var(--zlato-svetle); font-size: 18px; }
+.hdmi-dialog p { margin: 0 0 10px; }
+.hdmi-dialog ol { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 6px; }
+.hdmi-dialog kbd {
+  display: inline-block; padding: 1px 6px; border: 1px solid var(--linka); border-bottom-width: 2px; border-radius: 5px;
+  background: var(--pozadi); font: 600 12.5px/1.4 var(--font-ui); color: var(--zlato-svetle);
+}
+.hdmi-pozor { padding: 10px 12px; border-radius: 10px; background: rgba(184,50,42,.12); border: 1px solid rgba(184,50,42,.45); }
+.hdmi-slabe { color: var(--text-tlumeny); font-size: 13.5px; }
+.hdmi-tip { margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); color: var(--text-tlumeny); font-size: 14px; }
+.hdmi-tip b { color: var(--text); }
+.hdmi-odkaz {
+  display: block; margin: 0 0 10px; padding: 10px 12px; background: var(--pozadi); border: 1px solid var(--linka);
+  border-radius: 10px; font-size: 14px; word-break: break-all; color: var(--zlato-svetle);
+}
+.hdmi-tlacitka { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.hdmi-tl {
+  min-height: 42px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--linka); background: var(--panel-2);
+  color: var(--text); font: 600 14.5px/1 var(--font-ui); cursor: pointer;
+}
+.hdmi-tl:hover { border-color: var(--zlato); }
+.hdmi-tl.zlate { background: linear-gradient(180deg, #e0b35a, #b88a31); border-color: #e8c06a; color: #17130f; }
+
+/* položka v horní liště (vypadá jako odkaz) */
+.hl-menu .hl-hdmi {
+  flex-shrink: 0; padding: 7px 11px; border-radius: 9px; color: var(--text-tlumeny); background: none;
+  font: 500 13.5px/1 var(--font-ui); border: 1px solid transparent; white-space: nowrap; cursor: pointer;
+}
+.hl-menu .hl-hdmi:hover { color: var(--text); background: var(--panel-2); }
+@media (max-width: 640px) {
+  .hl-menu .hl-hdmi { padding: 7px 9px; font-size: 13px; }
+}

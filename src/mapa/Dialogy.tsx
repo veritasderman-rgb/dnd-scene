@@ -334,7 +334,8 @@ export const SKUPINY_ZKRATEK: { nazev: string; polozky: [string, string][] }[] =
   {
     nazev: 'Žetony',
     polozky: [
-      ['Shift + klik / rámeček', 'Přidat do výběru'],
+      ['Shift + klik', 'Přidat do výběru / odebrat z něj'],
+      ['Shift + tažení', 'Rámeček výběru na prázdné ploše'],
       ['Ctrl + A', 'Vybrat všechny žetony'],
       ['Šipky', 'Posun výběru o políčko (Shift = 5 políček)'],
       ['Alt při tažení', 'Bez přichytávání k mřížce'],
@@ -349,8 +350,12 @@ export const SKUPINY_ZKRATEK: { nazev: string; polozky: [string, string][] }[] =
   {
     nazev: 'Pohled',
     polozky: [
-      ['Mezerník + tažení', 'Posun mapy (také prostřední / pravé tlačítko)'],
-      ['Kolečko myši', 'Přiblížení kolem kurzoru'],
+      ['Tažení po prázdné ploše', 'Posun mapy (také mezerník + tažení, prostřední / pravé tlačítko)'],
+      ['Q', 'Nástroj Posun (ruka) – tažení vždy posouvá'],
+      ['Touchpad dva prsty', 'Posun mapy (roztažení prstů přibližuje)'],
+      ['Kolečko myši', 'Přiblížení kolem kurzoru (Shift = vodorovný posun)'],
+      ['Ctrl + kolečko', 'Vždy přiblížení (i na touchpadu)'],
+      ['Šipky', 'Posun pohledu, když nic není vybrané (Shift = rychleji)'],
       ['+ / −', 'Přiblížit / oddálit'],
       ['F nebo 0', 'Přizpůsobit mapu oknu'],
       ['N', 'Náhled hráčů – to, co vidí televize'],
@@ -393,7 +398,8 @@ export function NapovedaDialog({ onZavrit }: { onZavrit: () => void }) {
         ))}
       </div>
       <p className="me-napoveda-pozn">
-        Žetony přetáhni z palety vlevo na mapu (nebo na ně klikni – objeví se uprostřed obrazovky). Hráči na televizi vidí jen odkryté části mapy; skryté žetony
+        Na iPadu: jeden prst posouvá mapu nebo táhne žeton, dva prsty posouvají a přibližují, dlouhý stisk žetonu ho přidá do výběru. Chování kolečka a touchpadu
+        přepneš v ⚙ vpravo dole. Žetony přetáhni z palety vlevo na mapu (nebo na ně klikni – objeví se uprostřed obrazovky). Hráči na televizi vidí jen odkryté části mapy; skryté žetony
         vidíš jen ty. Zkratky nefungují, když píšeš do textového pole.
       </p>
     </Modal>

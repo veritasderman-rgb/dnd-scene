@@ -36,10 +36,49 @@ import type { VizitkaAPI } from '../tv/VizitkaTv';
 import KouzloKartaTv from '../tv/KouzloKartaTv';
 import type { KouzloKartaAPI } from '../tv/KouzloKartaTv';
 import { ZonyAmbience } from '../tv/zonyAmbience';
+import { OchranaKlicu, poslouchat } from '../hdmi/kanal';
+import type { ZpravaKanalu } from '../hdmi/kanal';
+import { useWakeLock } from '../tv/wakeLock';
 
 const POCASI_ATMOSFERA: Partial<Record<string, Atmosfera>> = { dest: 'dest', bourka: 'bourka', snih: 'snih', vanice: 'vanice', mlha: 'mlha' };
 
 const rnd = Math.random;
+
+/** Kolik id událostí z kanálu si pamatovat (proti dvojímu přehrání, když stejnou událost přinese i polling). */
+const PAMET_UDALOSTI = 300;
+
+/** Přepíše chráněné klíče (změněné přes kanál a zatím neuložené / nenačtené) lokálními hodnotami. */
+function sloucitSOchranou(novy: Stul, stary: Stul | null, ochranaStav: OchranaKlicu, ochranaMapy: OchranaKlicu): Stul {
+  if (!stary) return novy;
+  const stav = { ...novy.stav } as unknown as Record<string, unknown>;
+  const staryStav = stary.stav as unknown as Record<string, unknown>;
+  let zmena = false;
+  for (const k of ochranaStav.vse()) {
+    if (ochranaStav.chraneny(k, novy.verze)) {
+      stav[k] = staryStav[k];
+      zmena = true;
+    }
+  }
+  let aktivniMapa = novy.aktivniMapa;
+  const sl = sloucitStav(stav as Partial<Stav>);
+  // lokálně už je jiná mapa, než o které server zatím ví → nech tu, kterou TV má (pokud sedí), jinak žádnou
+  if (sl.rezim === 'mapa' && (!aktivniMapa || aktivniMapa.id !== sl.mapa) && stary.aktivniMapa?.id === sl.mapa) aktivniMapa = stary.aktivniMapa;
+  if (aktivniMapa && stary.aktivniMapa && aktivniMapa.id === stary.aktivniMapa.id && aktivniMapa !== stary.aktivniMapa) {
+    const pred = `${aktivniMapa.id}:`;
+    let m: Record<string, unknown> | null = null;
+    for (const k of ochranaMapy.vse()) {
+      if (!k.startsWith(pred)) continue;
+      if (ochranaMapy.chraneny(k, aktivniMapa.verze)) {
+        m ??= { ...aktivniMapa };
+        const klic = k.slice(pred.length);
+        m[klic] = (stary.aktivniMapa as unknown as Record<string, unknown>)[klic];
+      }
+    }
+    if (m) aktivniMapa = m as unknown as Stul['aktivniMapa'];
+  }
+  if (!zmena && aktivniMapa === novy.aktivniMapa) return novy;
+  return { ...novy, stav: stav as unknown as Stav, aktivniMapa };
+}
 
 function animuj(el: HTMLElement | null, kf: Keyframe[], opt: KeyframeAnimationOptions) {
   try {
@@ -50,6 +89,8 @@ function animuj(el: HTMLElement | null, kf: Keyframe[], opt: KeyframeAnimationOp
 }
 
 export default function Tv({ id }: { id: string }) {
+  /** ?hdmi=1 – televize na kabelu jako druhá obrazovka téhož počítače (okno otevřené z ovladače) */
+  const hdmi = useMemo(() => new URLSearchParams(location.search).has('hdmi'), []);
   const [stul, setStul] = useState<Stul | null>(null);
   const [spusteno, setSpusteno] = useState(false);
   const [pripravuji, setPripravuji] = useState(false);
@@ -107,17 +148,36 @@ export default function Tv({ id }: { id: string }) {
     casovace.current.add(t);
   }, []);
 
-  /* ------------------------------------------------------------ polling */
+  /* ------------------------------------------------------------ polling + okamžitý kanál (HDMI) */
+  const pollRef = useRef<ReturnType<typeof spustitPolling> | null>(null);
+  const ochranaStav = useRef(new OchranaKlicu()).current;
+  const ochranaMapy = useRef(new OchranaKlicu()).current;
+  /** id událostí (kid) už přehraných z kanálu nebo z pollingu */
+  const videne = useRef<{ mnozina: Set<string>; fronta: string[] }>({ mnozina: new Set(), fronta: [] });
+
+  const zapamatovat = useCallback((kid: string) => {
+    const v = videne.current;
+    if (v.mnozina.has(kid)) return false;
+    v.mnozina.add(kid);
+    v.fronta.push(kid);
+    if (v.fronta.length > PAMET_UDALOSTI) v.mnozina.delete(v.fronta.shift()!);
+    return true;
+  }, []);
+
+  const nastavitStul = useCallback((s: Stul) => {
+    stulRef.current = s;
+    infoRef.current = { ...(s.stav?.info ?? {}) };
+    setStul(s);
+  }, []);
+
   useEffect(() => {
     let ztrataCasovac: ReturnType<typeof setTimeout> | undefined;
     const poll = spustitPolling(id, {
       interval: 600,
-      onZmena: (s) => {
-        stulRef.current = s;
-        infoRef.current = { ...(s.stav?.info ?? {}) };
-        setStul(s);
-      },
+      onZmena: (s) => nastavitStul(sloucitSOchranou(s, stulRef.current, ochranaStav, ochranaMapy)),
       onUdalost: (u) => {
+        const kid = (u.data as { kid?: unknown } | null)?.kid;
+        if (typeof kid === 'string' && !zapamatovat(kid)) return;
         try {
           zpracujRef.current(u);
         } catch (e) {
@@ -134,11 +194,103 @@ export default function Tv({ id }: { id: string }) {
         }
       },
     });
+    pollRef.current = poll;
     return () => {
       poll.zastavit();
+      pollRef.current = null;
       clearTimeout(ztrataCasovac);
     };
-  }, [id]);
+  }, [id, nastavitStul, ochranaStav, ochranaMapy, zapamatovat]);
+
+  // zprávy z ovladače / mapového editoru v jiném okně téhož prohlížeče: projeví se hned, server je dorovná
+  useEffect(() => {
+    let obnovaCasovac: ReturnType<typeof setTimeout> | undefined;
+    const obnovit = (vynutit = false) => {
+      clearTimeout(obnovaCasovac);
+      if (vynutit) pollRef.current?.obnovit(true);
+      else obnovaCasovac = setTimeout(() => pollRef.current?.obnovit(), 30);
+    };
+    /** Má TV vše, na co událost odkazuje? Jinak ji nech na pollingu (přijde i s novými daty). */
+    const pripravena = (u: Extract<ZpravaKanalu, { druh: 'udalost' }>['u']) => {
+      const s = stulRef.current;
+      if (!s) return false;
+      if (u.typ === 'cutscena') return s.cutsceny?.some((x) => x.id === u.id) ?? false;
+      if (u.typ === 'vizitka') return s.hraci?.some((x) => x.id === u.hracId) ?? false;
+      if (u.typ === 'zvuk' && u.zvukId != null && !u.synth) return s.zvuky.some((x) => x.id === Number(u.zvukId));
+      return true;
+    };
+    const odhlasit = poslouchat(id, (z) => {
+      const s = stulRef.current;
+      switch (z.druh) {
+        case 'stav': {
+          if (!s) return;
+          for (const k of Object.keys(z.zmena)) ochranaStav.lokalni(k, z.od, z.seq);
+          const stav = { ...s.stav, ...z.zmena } as Stav;
+          const sl = sloucitStav(stav);
+          // přepnutí na mapu, kterou TV ještě nemá načtenou → načti ji hned (souběžně s ukládáním stavu na serveru)
+          if (sl.rezim === 'mapa' && sl.mapa != null && s.aktivniMapa?.id !== sl.mapa) {
+            const mapaId = sl.mapa;
+            api
+              .mapa(mapaId)
+              .then((m) => {
+                const ted = stulRef.current;
+                if (!ted) return;
+                const st = sloucitStav(ted.stav);
+                if (st.rezim !== 'mapa' || st.mapa !== m.id || ted.aktivniMapa?.id === m.id) return;
+                nastavitStul({ ...ted, aktivniMapa: m });
+              })
+              .catch(() => obnovit());
+          }
+          if (sl.scena != null && !s.sceny.some((x) => x.id === sl.scena)) obnovit();
+          nastavitStul({ ...s, stav });
+          break;
+        }
+        case 'stavOk':
+          ochranaStav.potvrdit(z.od, z.seq, z.verze);
+          if (pollRef.current && pollRef.current.verze() < z.verze) obnovit();
+          break;
+        case 'stavChyba':
+          ochranaStav.zamitnout(z.od, z.seq);
+          obnovit(true);
+          break;
+        case 'mapa': {
+          if (!s?.aktivniMapa || s.aktivniMapa.id !== z.mapaId) return;
+          for (const k of Object.keys(z.zmena)) ochranaMapy.lokalni(`${z.mapaId}:${k}`, z.od, z.seq);
+          nastavitStul({ ...s, aktivniMapa: { ...s.aktivniMapa, ...z.zmena } });
+          break;
+        }
+        case 'mapaOk':
+          ochranaMapy.potvrdit(z.od, z.seq, z.verze);
+          break;
+        case 'mapaChyba':
+          ochranaMapy.zamitnout(z.od, z.seq);
+          obnovit(true);
+          break;
+        case 'udalost': {
+          const { kid, typ, ...data } = z.u;
+          if (videne.current.mnozina.has(kid)) return;
+          if (!pripravena(z.u)) {
+            obnovit();
+            return;
+          }
+          zapamatovat(kid);
+          try {
+            zpracujRef.current({ id: 0, typ, data: data as Record<string, unknown> });
+          } catch (e) {
+            console.warn('Událost selhala', e);
+          }
+          break;
+        }
+        case 'obnovit':
+          obnovit();
+          break;
+      }
+    });
+    return () => {
+      clearTimeout(obnovaCasovac);
+      odhlasit();
+    };
+  }, [id, nastavitStul, ochranaStav, ochranaMapy, zapamatovat]);
 
   /* ------------------------------------------------------------ scéna a prezentace */
   const sceny = useMemo(() => [...(stul?.sceny ?? [])].sort((a, b) => a.poradi - b.poradi), [stul?.sceny]);
@@ -172,7 +324,8 @@ export default function Tv({ id }: { id: string }) {
   const videoNahled = jeVideo ? aktualniScena!.url : null;
 
   /* ------------------------------------------------------------ mapa */
-  const aktivniMapa = stav.rezim === 'mapa' && stul?.aktivniMapa ? stul.aktivniMapa : null;
+  // id musí sedět se stavem: po okamžitém přepnutí z kanálu může mít TV chvíli ještě data předchozí mapy
+  const aktivniMapa = stav.rezim === 'mapa' && stul?.aktivniMapa && stul.aktivniMapa.id === stav.mapa ? stul.aktivniMapa : null;
   const mapaViditelna = Boolean(aktivniMapa);
   const [mapaPripojena, setMapaPripojena] = useState(false);
   const posledniMapa = useRef(aktivniMapa);
@@ -539,6 +692,8 @@ export default function Tv({ id }: { id: string }) {
     [id],
   );
 
+  const wakeLock = useWakeLock(spusteno);
+
   const spustit = async () => {
     if (pripravuji || spustenoRef.current) return;
     setPripravuji(true);
@@ -570,12 +725,17 @@ export default function Tv({ id }: { id: string }) {
     spustenoRef.current = true;
     setSpusteno(true);
     setPripravuji(false);
+    nahlasitInfo({ tvAktivni: new Date().toISOString() });
+  };
+
+  /** HDMI: jedno kliknutí na televizi zapne celou obrazovku i zvuk (obojí potřebuje gesto uživatele). */
+  const spustitHdmi = () => {
     try {
-      (navigator as Navigator & { wakeLock?: { request: (t: string) => Promise<unknown> } }).wakeLock?.request('screen').catch(() => {});
+      if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => {});
     } catch {
       /* nic */
     }
-    nahlasitInfo({ tvAktivni: new Date().toISOString() });
+    void spustit();
   };
 
   // tep TV, ať ovladač ví, že obrazovka běží
@@ -726,12 +886,20 @@ export default function Tv({ id }: { id: string }) {
       <div className="tv-yt-amb" ref={ambienceHostRef} aria-hidden />
       <div className="tv-yt-amb" ref={zonyHostRef} aria-hidden />
 
+      {spusteno && (
+        <div className="tv-stavovy-radek" aria-hidden>
+          {wakeLock === 'drzi' ? '🔆 Obrazovka nezhasne' : wakeLock === 'nelze' ? '⚠ Obrazovka může usnout – nech počítač v zásuvce' : '…'}
+          <span> · F = celá obrazovka</span>
+        </div>
+      )}
+
       {!spusteno && (
         <Start
           id={id}
           nazev={stul?.nazev ?? ''}
           pripravuji={pripravuji}
-          onSpustit={spustit}
+          hdmi={hdmi}
+          onSpustit={hdmi ? spustitHdmi : spustit}
           onCelaObrazovka={prepniCelouObrazovku}
         />
       )}
