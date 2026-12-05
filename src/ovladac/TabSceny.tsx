@@ -7,6 +7,7 @@ import type { Ctx } from './Komponenty';
 import UrlFormular from './UrlFormular';
 import Presety from './Presety';
 import Handouty from './Handouty';
+import Cutsceny from './Cutsceny';
 
 function Dlazdice({
   s,
@@ -164,6 +165,8 @@ export default function TabSceny({ c }: { c: Ctx }) {
   return (
     <>
       <Presety c={c} />
+
+      <Cutsceny c={c} />
 
       <Sekce nadpis="Scény">
         <div className="sc-ovladani">

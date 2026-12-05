@@ -1,3 +1,390 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import '../hrac/hrac.css';
+import { ChybaApi, api, spustitPolling } from '../api';
+import { sloucitStav } from '../types';
+import type { Mapa, Stul } from '../types';
+import { normalizovatMapu } from '../mapa/tokeny';
+import type { HodHrace, Ja } from '../hrac/pomocne';
+import { jeMojePolozka, mojeTokeny, nacistLokalne, stavIniciativy, ulozitLokalne, zpravaChyby } from '../hrac/pomocne';
+import MapaHrace from '../hrac/MapaHrace';
+import KostkyHrace from '../hrac/KostkyHrace';
+import BojHrace from '../hrac/BojHrace';
+import PostavaHrace from '../hrac/PostavaHrace';
+import HandoutHrace from '../hrac/HandoutHrace';
+import HpHrace from '../hrac/HpHrace';
+import type { RezimHp } from '../hrac/HpHrace';
+
+type Zalozka = 'mapa' | 'kostky' | 'boj' | 'postava';
+const ZALOZKY: Zalozka[] = ['mapa', 'kostky', 'boj', 'postava'];
+
+type Nacitani = { stav: 'nacitam' } | { stav: 'neplatny' } | { stav: 'chyba'; zprava: string } | { stav: 'ok'; ja: Ja };
+
+/** Pohled hráče na mobilu: /hrac/:id?k=KLIC */
 export default function Hrac({ id }: { id: string }) {
-  return <p style={{ padding: 24 }}>Pohled hráče (připravuje se) – {id}</p>;
+  const klic = useMemo(() => new URLSearchParams(location.search).get('k')?.trim() || '', []);
+  const [nacitani, setNacitani] = useState<Nacitani>(klic ? { stav: 'nacitam' } : { stav: 'neplatny' });
+  const [pokus, setPokus] = useState(0);
+
+  useEffect(() => {
+    if (!klic) return;
+    let zruseno = false;
+    setNacitani({ stav: 'nacitam' });
+    api
+      .hracPodleKlice(klic)
+      .then((ja) => {
+        if (zruseno) return;
+        if (String(ja.stulId) !== id) setNacitani({ stav: 'neplatny' });
+        else setNacitani({ stav: 'ok', ja });
+      })
+      .catch((e) => {
+        if (zruseno) return;
+        if (e instanceof ChybaApi && (e.status === 404 || e.status === 403)) setNacitani({ stav: 'neplatny' });
+        else setNacitani({ stav: 'chyba', zprava: zpravaChyby(e) });
+      });
+    return () => {
+      zruseno = true;
+    };
+  }, [klic, id, pokus]);
+
+  if (nacitani.stav === 'neplatny') {
+    return (
+      <Obrazovka>
+        <div className="hr-sigil" aria-hidden>
+          ✦
+        </div>
+        <h1>Odkaz není platný</h1>
+        <p>Odkaz není platný – požádej Pána jeskyně o nový.</p>
+      </Obrazovka>
+    );
+  }
+  if (nacitani.stav === 'chyba') {
+    return (
+      <Obrazovka>
+        <h1>Nepodařilo se připojit</h1>
+        <p>{nacitani.zprava}</p>
+        <button type="button" className="hr-tlacitko zlate" onClick={() => setPokus((p) => p + 1)}>
+          Zkusit znovu
+        </button>
+      </Obrazovka>
+    );
+  }
+  if (nacitani.stav === 'nacitam') {
+    return (
+      <Obrazovka>
+        <div className="hr-nacitani" aria-hidden />
+        <p>Připojuji ke stolu…</p>
+      </Obrazovka>
+    );
+  }
+  return <PohledHrace id={id} klic={klic} ja={nacitani.ja} />;
+}
+
+function Obrazovka({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="hr hr-obrazovka">
+      <div className="hr-obrazovka-obsah">{children}</div>
+    </div>
+  );
+}
+
+function PohledHrace({ id, klic, ja }: { id: string; klic: string; ja: Ja }) {
+  const [stul, setStul] = useState<Stul | null>(null);
+  const [spojeno, setSpojeno] = useState(true);
+  const [neexistuje, setNeexistuje] = useState(false);
+  const [zalozka, setZalozkaStav] = useState<Zalozka>(() => {
+    const z = nacistLokalne<string>(`dnd-hrac-zalozka-${klic}`, 'mapa');
+    return (ZALOZKY as string[]).includes(z) ? (z as Zalozka) : 'mapa';
+  });
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const [historie, setHistorie] = useState<HodHrace[]>(() => nacistLokalne<HodHrace[]>(`dnd-hrac-hody-${klic}`, []).slice(0, 15));
+  const [zavrenyHandout, setZavrenyHandout] = useState<number | null>(null);
+  const [zalozniMapa, setZalozniMapa] = useState<Mapa | null>(null);
+  const [hpSheet, setHpSheet] = useState<{ tokenId: string; rezim: RezimHp } | null>(null);
+  const pollRef = useRef<ReturnType<typeof spustitPolling> | null>(null);
+
+  const setZalozka = (z: Zalozka) => {
+    setZalozkaStav(z);
+    ulozitLokalne(`dnd-hrac-zalozka-${klic}`, z);
+  };
+
+  const ukazToast = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  /* ------------------------------------------------------------ polling */
+  useEffect(() => {
+    let ztrata: ReturnType<typeof setTimeout> | undefined;
+    const poll = spustitPolling(id, {
+      interval: 1500,
+      onZmena: (s) => {
+        setNeexistuje(false);
+        setStul(s);
+      },
+      onChyba: (e) => {
+        if (e instanceof ChybaApi && e.status === 404) setNeexistuje(true);
+      },
+      onSpojeni: (ok) => {
+        if (ok) {
+          clearTimeout(ztrata);
+          ztrata = undefined;
+          setSpojeno(true);
+        } else if (!ztrata) ztrata = setTimeout(() => setSpojeno(false), 3500);
+      },
+    });
+    pollRef.current = poll;
+    return () => {
+      poll.zastavit();
+      pollRef.current = null;
+      clearTimeout(ztrata);
+    };
+  }, [id]);
+
+  const stav = useMemo(() => sloucitStav(stul?.stav), [stul?.stav]);
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = `${ja.postava || ja.jmeno}${stul?.nazev ? ` – ${stul.nazev}` : ''}`;
+    return () => {
+      document.title = prev;
+    };
+  }, [ja.postava, ja.jmeno, stul?.nazev]);
+
+  // mapa pro kartu Postava a detekci tahu, i když TV zrovna ukazuje scénu
+  const aktivniMapa = stav.rezim === 'mapa' && stul?.aktivniMapa ? stul.aktivniMapa : null;
+  const verze = stul?.verze;
+  useEffect(() => {
+    if (aktivniMapa || stav.mapa == null || !stav.hraci.zapnuto) {
+      setZalozniMapa(null);
+      return;
+    }
+    let zruseno = false;
+    api
+      .mapa(stav.mapa)
+      .then((m) => {
+        if (!zruseno) setZalozniMapa(m);
+      })
+      .catch(() => {
+        if (!zruseno) setZalozniMapa(null);
+      });
+    return () => {
+      zruseno = true;
+    };
+  }, [aktivniMapa, stav.mapa, stav.hraci.zapnuto, verze]);
+
+  const mapaProPostavu = useMemo(() => {
+    const m = aktivniMapa ?? zalozniMapa;
+    return m ? normalizovatMapu(m) : null;
+  }, [aktivniMapa, zalozniMapa]);
+  const moje = useMemo(() => mojeTokeny(mapaProPostavu, ja), [mapaProPostavu, ja]);
+  const mojeIds = useMemo(() => new Set(moje.map((t) => t.id)), [moje]);
+
+  /* ------------------------------------------------------------ jsem na tahu? */
+  const { aktualni } = stavIniciativy(stav.iniciativa);
+  const naTahuJa = Boolean(stav.iniciativa.zapnuta && aktualni && !aktualni.skryta && jeMojePolozka(aktualni, ja, mojeIds));
+  const klicTahu = naTahuJa ? `${stav.iniciativa.kolo}:${stav.iniciativa.naTahu}:${aktualni?.id}` : '';
+  const predchoziTah = useRef<string | null>(null);
+  useEffect(() => {
+    if (predchoziTah.current === null) {
+      predchoziTah.current = klicTahu;
+      return;
+    }
+    if (klicTahu && klicTahu !== predchoziTah.current) {
+      try {
+        navigator.vibrate?.([180, 90, 180]);
+      } catch {
+        /* nic */
+      }
+    }
+    predchoziTah.current = klicTahu;
+  }, [klicTahu]);
+
+  /* ------------------------------------------------------------ handout */
+  const handout = stav.handout.id != null ? stul?.handouty?.find((h) => h.id === stav.handout.id) ?? null : null;
+  useEffect(() => {
+    if (!stav.handout.viditelny) setZavrenyHandout(null);
+  }, [stav.handout.viditelny]);
+  const ukazHandout = stav.hraci.zapnuto && stav.handout.viditelny && handout && zavrenyHandout !== handout.id;
+
+  /* ------------------------------------------------------------ akce */
+  const presun = useCallback(
+    async (tokenId: string, x: number, y: number) => {
+      const mapaId = stul?.aktivniMapa?.id;
+      if (!mapaId) throw new Error('Mapa už není aktivní');
+      await api.pohybHrace(mapaId, tokenId, Math.round(x * 100) / 100, Math.round(y * 100) / 100, klic);
+      pollRef.current?.obnovit();
+    },
+    [stul?.aktivniMapa?.id, klic],
+  );
+
+  const smiHp = Boolean(stav.hraci.zapnuto && stav.hraci.vlastniHp && mapaProPostavu);
+  const hpToken = hpSheet ? moje.find((t) => t.id === hpSheet.tokenId && !t.mrtvy) ?? null : null;
+  const upravitHp = async (zmena: number) => {
+    if (!hpToken || !mapaProPostavu) return;
+    const r = await api.hpHrace(mapaProPostavu.id, hpToken.id, zmena, klic);
+    setHpSheet(null);
+    ukazToast(`Životy: ${r.hp}${hpToken.hpMax != null ? ` / ${hpToken.hpMax}` : ''}`);
+    pollRef.current?.obnovit();
+  };
+  const prvniZivy = moje.find((t) => !t.mrtvy) ?? null;
+
+  const pridatHod = (h: HodHrace) => {
+    setHistorie((p) => {
+      const n = [h, ...p].slice(0, 15);
+      ulozitLokalne(`dnd-hrac-hody-${klic}`, n);
+      return n;
+    });
+  };
+  const upravitHod = (hid: number, zmena: Partial<HodHrace>) => {
+    setHistorie((p) => {
+      const n = p.map((h) => (h.id === hid ? { ...h, ...zmena } : h));
+      ulozitLokalne(`dnd-hrac-hody-${klic}`, n);
+      return n;
+    });
+    if (zmena.chyba) ukazToast(`Hod se nepodařilo poslat: ${zmena.chyba}`);
+  };
+
+  /* ------------------------------------------------------------ vykreslení */
+  if (neexistuje && !stul) {
+    return (
+      <Obrazovka>
+        <h1>Dobrodružství neexistuje</h1>
+        <p>Odkaz není platný – požádej Pána jeskyně o nový.</p>
+      </Obrazovka>
+    );
+  }
+  if (!stul) {
+    return (
+      <Obrazovka>
+        <div className="hr-nacitani" aria-hidden />
+        <p>Načítám dobrodružství…</p>
+      </Obrazovka>
+    );
+  }
+
+  const hlavicka = (
+    <header className="hr-hlavicka">
+      <div className="hr-hlavicka-text">
+        <div className="hr-dobrodruzstvi">{stul.nazev}</div>
+        <div className="hr-ja" style={{ color: ja.barva }}>
+          {ja.postava || ja.jmeno}
+        </div>
+      </div>
+      <span className={`hr-spojeni ${spojeno ? 'ok' : 'ne'}`} title={spojeno ? 'Připojeno' : 'Spojení ztraceno'} aria-label={spojeno ? 'Připojeno' : 'Spojení ztraceno'} />
+    </header>
+  );
+
+  if (!stav.hraci.zapnuto) {
+    return (
+      <div className="hr hr-cekani">
+        {hlavicka}
+        <div className="hr-obrazovka-obsah">
+          <div className="hr-sigil pulz" aria-hidden>
+            ✦
+          </div>
+          <h1>{stul.nazev}</h1>
+          <p>Pán jeskyně zatím pohled hráčů nezapnul.</p>
+          <p className="hr-drobne">Nech stránku otevřenou – jakmile ho zapne, objeví se tu mapa, kostky a tvoje postava.</p>
+        </div>
+        {!spojeno && <div className="hr-pruh-spojeni">Spojení ztraceno, zkouším znovu…</div>}
+      </div>
+    );
+  }
+
+  const scena = stav.scena != null ? stul.sceny.find((s) => s.id === stav.scena) ?? null : null;
+
+  return (
+    <div className="hr">
+      {hlavicka}
+      {naTahuJa && zalozka !== 'boj' && (
+        <button type="button" className="hr-banner-tah" onClick={() => setZalozka('boj')}>
+          ◆ Jsi na tahu! ◆
+        </button>
+      )}
+      {!spojeno && <div className="hr-pruh-spojeni">Spojení ztraceno, zkouším znovu…</div>}
+
+      <main className={`hr-hlavni z-${zalozka}`}>
+        {zalozka === 'mapa' &&
+          (aktivniMapa ? (
+            <MapaHrace
+              mapa={aktivniMapa}
+              mojeId={ja.id}
+              smiPohyb={stav.hraci.pohybZetonu}
+              iniciativa={stav.iniciativa}
+              onPresun={presun}
+              onChyba={(e) => ukazToast(`Žeton se nepodařilo přesunout: ${zpravaChyby(e)}`)}
+            />
+          ) : (
+            <div className="hr-scena">
+              {scena?.url ? (
+                <>
+                  <img src={scena.url} alt={scena.nazev} draggable={false} />
+                  <div className="hr-scena-popis">
+                    {scena.nazev && <div className="hr-scena-nazev">{scena.nazev}</div>}
+                    <div className="hr-drobne">Pán jeskyně ukazuje scénu na televizi</div>
+                  </div>
+                </>
+              ) : (
+                <div className="hr-prazdne">
+                  <div className="hr-sigil" aria-hidden>
+                    ✦
+                  </div>
+                  <p>Pán jeskyně ukazuje scénu na televizi.</p>
+                  <p className="hr-drobne">Mapa se tu objeví, až ji pustí.</p>
+                </div>
+              )}
+            </div>
+          ))}
+        {zalozka === 'kostky' && <KostkyHrace stulId={id} klic={klic} verejne={stav.hraci.kostky} historie={historie} onHod={pridatHod} onUprava={upravitHod} />}
+        {zalozka === 'boj' && <BojHrace ini={stav.iniciativa} odpocty={stav.odpocty} tokeny={mapaProPostavu?.tokeny ?? []} ja={ja} mojeIds={mojeIds} naTahuJa={naTahuJa} />}
+        {zalozka === 'postava' && <PostavaHrace ja={ja} tokeny={moje} maMapu={Boolean(mapaProPostavu)} smiHp={smiHp} onHp={(tokenId, rezim) => setHpSheet({ tokenId, rezim })} />}
+        {zalozka === 'mapa' && aktivniMapa && smiHp && prvniZivy && (
+          <button type="button" className="hr-hp-plovouci" onClick={() => setHpSheet({ tokenId: prvniZivy.id, rezim: 'zasah' })}>
+            ♥ Moje životy
+          </button>
+        )}
+      </main>
+
+      <nav className="hr-zalozky" aria-label="Sekce">
+        <TlacitkoZalozky aktivni={zalozka === 'mapa'} onClick={() => setZalozka('mapa')} nazev="Mapa">
+          <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />
+        </TlacitkoZalozky>
+        <TlacitkoZalozky aktivni={zalozka === 'kostky'} onClick={() => setZalozka('kostky')} nazev="Kostky">
+          <path d="M12 2l9 5v10l-9 5-9-5V7zM12 2v6M3 7l5 3M21 7l-5 3M8 10h8l-4 7zM8 10l-5 7M16 10l5 7M12 17v5" />
+        </TlacitkoZalozky>
+        <TlacitkoZalozky aktivni={zalozka === 'boj'} onClick={() => setZalozka('boj')} nazev="Boj" znacka={naTahuJa}>
+          <path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2" />
+        </TlacitkoZalozky>
+        <TlacitkoZalozky aktivni={zalozka === 'postava'} onClick={() => setZalozka('postava')} nazev="Postava">
+          <path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-7 8-7s8 3 8 7" />
+        </TlacitkoZalozky>
+      </nav>
+
+      {smiHp && hpToken && hpSheet && <HpHrace key={`${hpToken.id}-${hpSheet.rezim}-open`} token={hpToken} rezim={hpSheet.rezim} onPotvrdit={upravitHp} onZavrit={() => setHpSheet(null)} />}
+
+      {ukazHandout && handout && <HandoutHrace key={handout.id} handout={handout} onZavrit={() => setZavrenyHandout(handout.id)} />}
+
+      {toast && (
+        <div className="hr-toast" role="alert" key={toast.id} onClick={() => setToast(null)}>
+          {toast.text}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TlacitkoZalozky({ aktivni, onClick, nazev, znacka, children }: { aktivni: boolean; onClick: () => void; nazev: string; znacka?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" className={`hr-zalozka ${aktivni ? 'aktivni' : ''}`} onClick={onClick} aria-current={aktivni ? 'page' : undefined}>
+      <span className="hr-zalozka-ikona">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          {children}
+        </svg>
+        {znacka && <span className="hr-zalozka-znacka" />}
+      </span>
+      <span>{nazev}</span>
+    </button>
+  );
 }

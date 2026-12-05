@@ -1,16 +1,39 @@
 import { chyba, json, nacistStul, nahledYoutube, overitPin, parametr, smazatSoubor, sql, youtubeId, zapsatDenik, zvysitVerzi } from './_lib.js';
 import type { Stav } from '../src/types.js';
 
-const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba', 'hod']);
+const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba', 'hod', 'cutscena']);
 const KLICE_STAVU = new Set<keyof Stav>([
   'rezim', 'mapa', 'scena', 'prizpusobeni', 'kenBurns', 'prezentace', 'atmosfera', 'intenzita', 'tma', 'nadech', 'text', 'hudba',
-  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci',
+  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci', 'reakce', 'npc',
 ]);
 
 /** Celý stůl: stav, scény a zvuky. Čte ho i televize, proto bez PINu. ?denik = deník sezení (s PINem). */
 export async function GET(req: Request) {
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
+  if (parametr(req, 'statistiky') !== null) {
+    const zamitnuto = overitPin(req);
+    if (zamitnuto) return zamitnuto;
+    const db = sql();
+    const [souhrn, hraci] = await Promise.all([
+      db`SELECT
+          count(DISTINCT date_trunc('day', cas - interval '6 hours'))::int AS sezeni,
+          min(cas) AS "prvniSezeni", max(cas) AS "posledniSezeni",
+          count(*) FILTER (WHERE typ = 'hod')::int AS hodu,
+          count(*) FILTER (WHERE typ = 'hod' AND data->>'vzorec' ILIKE '%d20%' AND (data->'vysledky'->>0)::int = 20)::int AS "prirozenych20",
+          count(*) FILTER (WHERE typ = 'hod' AND data->>'vzorec' ILIKE '%d20%' AND (data->'vysledky'->>0)::int = 1)::int AS "prirozenych1",
+          count(*) FILTER (WHERE typ = 'kolo' OR text ILIKE 'Kolo %')::int AS kol,
+          count(*) FILTER (WHERE text ILIKE 'Boj začal%')::int AS boju,
+          count(*) FILTER (WHERE typ = 'preset' OR text ILIKE 'Scéna:%')::int AS scen,
+          count(*) FILTER (WHERE text ILIKE 'Handout:%')::int AS handoutu
+        FROM denik WHERE stul_id = ${id}`,
+      db`SELECT coalesce(data->>'kdo', 'PJ') AS kdo, count(*)::int AS hodu,
+          count(*) FILTER (WHERE data->>'vzorec' ILIKE '%d20%' AND (data->'vysledky'->>0)::int = 20)::int AS nat20,
+          count(*) FILTER (WHERE data->>'vzorec' ILIKE '%d20%' AND (data->'vysledky'->>0)::int = 1)::int AS nat1
+        FROM denik WHERE stul_id = ${id} AND typ = 'hod' GROUP BY 1 ORDER BY 2 DESC LIMIT 20`,
+    ]);
+    return json({ ...(souhrn[0] as object), hraci });
+  }
   if (parametr(req, 'denik') !== null) {
     const zamitnuto = overitPin(req);
     if (zamitnuto) return zamitnuto;
@@ -138,6 +161,42 @@ export async function POST(req: Request) {
     return json({ ok: true });
   }
 
+  /* ---------- NPC: { id?, jmeno, obrazek?, popis, vztah, poznamky, nepritelId? } (obrázek URL – nahraj přes upload druh=zeton nebo import) */
+  if (akce === 'npc') {
+    const nid = Number(telo.id) || 0;
+    const jmeno = String(telo.jmeno || '').trim().slice(0, 120);
+    if (!jmeno) return chyba('Chybí jméno');
+    const v = {
+      obrazek: telo.obrazek ? String(telo.obrazek) : null,
+      popis: String(telo.popis ?? '').slice(0, 2000),
+      vztah: String(telo.vztah ?? '').slice(0, 200),
+      poznamky: String(telo.poznamky ?? '').slice(0, 4000),
+      nepritelId: telo.nepritelId ? Number(telo.nepritelId) : null,
+    };
+    const rows = (nid
+      ? await db`UPDATE npc SET jmeno = ${jmeno}, obrazek = ${v.obrazek}, popis = ${v.popis}, vztah = ${v.vztah}, poznamky = ${v.poznamky}, nepritel_id = ${v.nepritelId}
+          WHERE id = ${nid} AND stul_id = ${id} RETURNING id`
+      : await db`INSERT INTO npc (stul_id, jmeno, obrazek, popis, vztah, poznamky, nepritel_id, poradi)
+          VALUES (${id}, ${jmeno}, ${v.obrazek}, ${v.popis}, ${v.vztah}, ${v.poznamky}, ${v.nepritelId}, (SELECT coalesce(max(poradi), -1) + 1 FROM npc WHERE stul_id = ${id}))
+          RETURNING id`) as { id: number }[];
+    await zvysitVerzi(id);
+    return json({ id: Number(rows[0]?.id) });
+  }
+
+  /* ---------- cut-scény: { id?, nazev, ikona, kroky } */
+  if (akce === 'cutscena') {
+    const cid = Number(telo.id) || 0;
+    const nazev = String(telo.nazev || '').trim().slice(0, 120) || 'Cut-scéna';
+    const ikona = String(telo.ikona || '').slice(0, 16);
+    const kroky = JSON.stringify(Array.isArray(telo.kroky) ? (telo.kroky as unknown[]).slice(0, 60) : []);
+    const rows = (cid
+      ? await db`UPDATE cutsceny SET nazev = ${nazev}, ikona = ${ikona}, kroky = ${kroky}::jsonb WHERE id = ${cid} AND stul_id = ${id} RETURNING id`
+      : await db`INSERT INTO cutsceny (stul_id, nazev, ikona, kroky, poradi)
+          VALUES (${id}, ${nazev}, ${ikona}, ${kroky}::jsonb, (SELECT coalesce(max(poradi), -1) + 1 FROM cutsceny WHERE stul_id = ${id})) RETURNING id`) as { id: number }[];
+    await zvysitVerzi(id);
+    return json({ id: Number(rows[0]?.id) });
+  }
+
   /* ---------- deník: { typ?, text } ruční zápis DM */
   if (akce === 'denik') {
     const text = String(telo.text || '').trim();
@@ -184,10 +243,14 @@ export async function DELETE(req: Request) {
   const preset = parametr(req, 'preset');
   const handout = parametr(req, 'handout');
   const denik = parametr(req, 'denik');
+  const npcId = parametr(req, 'npc');
+  const cutscena = parametr(req, 'cutscena');
   if (!id) return chyba('Chybí parametry');
   const db = sql();
-  if (preset || denik) {
+  if (preset || denik || npcId || cutscena) {
     if (preset) await db`DELETE FROM presety WHERE id = ${Number(preset)} AND stul_id = ${id}`;
+    if (npcId) await db`DELETE FROM npc WHERE id = ${Number(npcId)} AND stul_id = ${id}`;
+    if (cutscena) await db`DELETE FROM cutsceny WHERE id = ${Number(cutscena)} AND stul_id = ${id}`;
     if (denik) await db`DELETE FROM denik WHERE id = ${Number(denik)} AND stul_id = ${id}`;
     await zvysitVerzi(id);
     return json({ ok: true });

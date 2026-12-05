@@ -2,12 +2,13 @@
  * Společný vykreslovač mapy pro editor (pohled PJ) i televizi.
  * Pořadí: podklad → mřížka → (PJ: mlha → žetony) / (TV: žetony → mlha).
  */
-import type { Dynamika, Mlha, Mrizka, Podklad, Stena, Token } from '../types';
+import type { DoplnkyMapy, Dynamika, Mlha, Mrizka, Podklad, Stena, Token } from '../types';
 import type { Kamera } from './kamera';
 import { viditelnyObdelnik } from './kamera';
 import { MaskaMlhy } from './mlha';
 import { obrazek, priNacteni } from './obrazky';
 import { efektivniStavy } from './stavy';
+import { kreslitSablony, kreslitTrasu } from './kresleniDoplnku';
 import { barvaHp, inicialy } from './tokeny';
 import { PRIBLIZENI_YT } from './videoPozadi';
 import { MaskaVyhledu, jeZetonVidet } from './vyhled';
@@ -49,6 +50,20 @@ export interface VstupVykresleni {
   bodySten?: boolean;
   vybranaStena?: string | null;
   najetaStena?: string | null;
+  /** PJ: barva hráče podle Token.hrac (id hráče jako text) – kreslí se jako malá tečka u žetonu; TV to ignoruje */
+  barvyHracu?: ReadonlyMap<string, string>;
+  /** šablony dosahu a trasa (Mapa.doplnky); v režimu 'tv' se kreslí jen veřejné */
+  doplnky?: DoplnkyMapy | null;
+  /** TV: neprůhlednost šablon podle id (prolínání při objevení / zmizení) */
+  pruhlednostSablon?: ReadonlyMap<string, number>;
+  /** TV: 0–1, kolik z posledního úseku trasy je nakresleno (animace nové zastávky) */
+  postupTrasy?: number;
+  /** PJ: vybraná šablona, vybraná / najetá zastávka trasy */
+  vybranaSablona?: string | null;
+  vybranyBodTrasy?: number | null;
+  najetyBodTrasy?: number | null;
+  /** PJ: žetony zasažené šablonou (červené pulzování) */
+  zasazene?: ReadonlySet<string>;
 }
 
 /** Geometrie prstenců stavů kolem žetonu (v px obrazovky). */
@@ -131,6 +146,7 @@ export class VykreslovacMapy {
         const cile = new Map((v.tokenyVyhledu ?? v.tokeny).map((t) => [t.id, t]));
         tokeny = v.tokeny.filter((t) => t.kategorie === 'hrac' || jeZetonVidet(vyhled, cile.get(t.id) ?? t, v.mrizka));
       }
+      this.kreslitDoplnky(ctx, v);
       this.kreslitTokeny(ctx, { ...v, tokeny });
       this.kreslitMlhu(ctx, v);
       if (masku) this.kreslitMaskuVyhledu(ctx, v, masku, 1);
@@ -138,9 +154,30 @@ export class VykreslovacMapy {
       this.kreslitMlhu(ctx, v);
       if (masku) this.kreslitMaskuVyhledu(ctx, v, masku, 0.42);
       if (v.kreslitSteny && v.steny?.length) this.kreslitSteny(ctx, v);
+      this.kreslitDoplnky(ctx, v);
       this.kreslitTokeny(ctx, v);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
+  /** Trasa družiny a šablony dosahu (TV: jen veřejné). */
+  private kreslitDoplnky(ctx: CanvasRenderingContext2D, v: VstupVykresleni) {
+    const d = v.doplnky;
+    if (!d) return;
+    const tv = this.rezim === 'tv';
+    const zaklad = { kamera: v.kamera, dpr: v.dpr, mrizka: v.mrizka, tv };
+    if (d.trasa && d.trasa.body.length && (!tv || d.trasa.verejna)) {
+      kreslitTrasu(ctx, d.trasa, zaklad, {
+        postup: v.postupTrasy,
+        cas: v.cas,
+        vybranyBod: tv ? null : v.vybranyBodTrasy,
+        najetyBod: tv ? null : v.najetyBodTrasy,
+      });
+    }
+    const sablony = tv ? d.sablony.filter((s) => s.verejna) : d.sablony;
+    if (sablony.length) kreslitSablony(ctx, sablony, zaklad, { pruhlednost: v.pruhlednostSablon, vybrana: tv ? null : v.vybranaSablona });
+    ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
     ctx.globalAlpha = 1;
   }
 
@@ -335,6 +372,20 @@ export class VykreslovacMapy {
       ctx.fill();
     }
 
+    // zasažený šablonou dosahu: červená pulzující záře
+    const zasazen = pj && v.zasazene?.has(t.id);
+    const pulzZ = zasazen ? 0.5 + 0.5 * Math.sin(((v.cas ?? 0) / 700) * Math.PI * 2) : 0;
+    if (zasazen) {
+      const rz = pr.vnejsi + 5 + pulzZ * 5;
+      const g = ctx.createRadialGradient(cx, cy, r * 0.7, cx, cy, rz + 6);
+      g.addColorStop(0, `rgba(239,68,68,${0.35 + pulzZ * 0.25})`);
+      g.addColorStop(1, 'rgba(239,68,68,0)');
+      ctx.beginPath();
+      ctx.arc(cx, cy, rz + 6, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+
     // stín
     ctx.shadowColor = 'rgba(0,0,0,0.65)';
     ctx.shadowBlur = Math.max(3, r * 0.25) * v.dpr;
@@ -440,6 +491,18 @@ export class VykreslovacMapy {
       ctx.shadowBlur = 0;
     }
 
+    if (zasazen) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, pr.vnejsi + 2 + pulzZ * 3, 0, Math.PI * 2);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = `rgba(248,113,113,${0.7 + pulzZ * 0.3})`;
+      ctx.shadowColor = 'rgba(239,68,68,0.9)';
+      ctx.shadowBlur = (8 + pulzZ * 10) * v.dpr;
+      ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+    }
+
     if (vybrany || najety) {
       ctx.beginPath();
       ctx.arc(cx, cy, pr.vnejsi + (naTahu ? 9 : 3.5), 0, Math.PI * 2);
@@ -467,6 +530,27 @@ export class VykreslovacMapy {
       ctx.strokeStyle = '#d4a54a';
       ctx.stroke();
       kreslitPreskrtnuteOko(ctx, bx, by, br * 0.62);
+    }
+
+    // PJ: tečka v barvě hráče, kterému žeton patří
+    const barvaHrace = pj && t.hrac ? v.barvyHracu?.get(String(t.hrac)) : undefined;
+    if (barvaHrace && r > 6) {
+      ctx.globalAlpha = 1;
+      const br = Math.max(5, Math.min(9, r * 0.3));
+      const bx = cx - r * 0.72;
+      const by = cy + r * 0.72;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fillStyle = barvaHrace;
+      ctx.fill();
+      ctx.lineWidth = 1.75;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+      ctx.beginPath();
+      ctx.arc(bx, by, br + 1.4, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     // PJ: štítky stavů při najetí / výběru

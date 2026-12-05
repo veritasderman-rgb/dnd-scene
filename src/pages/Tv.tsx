@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './tv.css';
 import { api, spustitPolling } from '../api';
 import { sloucitStav, vychoziStav } from '../types';
-import type { Atmosfera, Nadech, Stav, Stul, SynthZvuk, UdalostZaznam } from '../types';
+import type { Atmosfera, Nadech, SpoustecReakce, Stav, Stul, SynthZvuk, UdalostZaznam } from '../types';
 import { denniDoba, tmaPodleHodiny } from '../harptos';
 import { Efekty } from '../tv/efekty';
 import { Zablesky } from '../tv/zablesky';
@@ -14,12 +14,18 @@ import TextPrekryv from '../tv/Text';
 import Start from '../tv/Start';
 import MapaTv from '../tv/MapaTv';
 import VideoScena from '../tv/VideoScena';
-import IniciativaTv from '../tv/Iniciativa';
+import IniciativaTv, { rozlozeniIniciativy } from '../tv/Iniciativa';
+import OdpoctyTv from '../tv/Odpocty';
 import HandoutTv from '../tv/Handout';
 import Kostky from '../tv/Kostky';
 import type { KostkyAPI } from '../tv/Kostky';
 import CasUkazatel from '../tv/CasUkazatel';
 import { AmbiencePrehravac } from '../tv/ambience';
+import CutscenaTv from '../tv/Cutscena';
+import type { CutscenaAPI, CutscenaVazby } from '../tv/Cutscena';
+import ReakceNapis, { snimek, zmenyStavu } from '../tv/Reakce';
+import type { ReakceNapisAPI, Snimek, TonReakce } from '../tv/Reakce';
+import NpcKarta from '../tv/NpcKarta';
 
 const POCASI_ATMOSFERA: Partial<Record<string, Atmosfera>> = { dest: 'dest', bourka: 'bourka', snih: 'snih', vanice: 'vanice', mlha: 'mlha' };
 
@@ -50,6 +56,14 @@ export default function Tv({ id }: { id: string }) {
   const ambienceRef = useRef<AmbiencePrehravac | null>(null);
   const ambienceHostRef = useRef<HTMLDivElement>(null);
   const kostkyRef = useRef<KostkyAPI>(null);
+  const cutRef = useRef<CutscenaAPI>(null);
+  const napisRef = useRef<ReakceNapisAPI>(null);
+  const cutHudbaRef = useRef(false);
+  const posledniReakce = useRef<Map<string, number>>(new Map());
+  const snimekRef = useRef<Snimek | null>(null);
+  const [cutAktivni, setCutAktivni] = useState(false);
+  const cutAktivniRef = useRef(false);
+  cutAktivniRef.current = cutAktivni;
   const efektyRef = useRef<Efekty | null>(null);
   const zablyskyRef = useRef<Zablesky | null>(null);
   const bleskRef = useRef<() => void>(() => {});
@@ -207,6 +221,8 @@ export default function Tv({ id }: { id: string }) {
 
   const h = stav.hudba;
   useEffect(() => {
+    // během cut-scény s vlastní hudbou se stav hudby z ovladače nepřepisuje; po ní se obnoví
+    if (cutHudbaRef.current) return;
     hudbaRef.current?.nastav({ zdroj: h.zdroj, prehravat: h.prehravat, hlasitost: h.hlasitost, nahodne: h.nahodne });
   }, [h.zdroj, h.prehravat, h.hlasitost, h.nahodne, spusteno]);
 
@@ -231,7 +247,7 @@ export default function Tv({ id }: { id: string }) {
 
   /* ------------------------------------------------------------ jednorázové efekty */
   const otres = useCallback((amplituda: number, ms: number) => {
-    const el = svetRef.current;
+    const el = cutAktivniRef.current ? cutRef.current?.koren() ?? svetRef.current : svetRef.current;
     if (!el) return;
     try {
       otresAnim.current?.cancel();
@@ -282,6 +298,73 @@ export default function Tv({ id }: { id: string }) {
     bleskVizual();
     odlozit(() => synth('hrom'), 350 + rnd() * 900);
   };
+
+  /* ------------------------------------------------------------ cut-scény */
+  const cutVazby = useMemo<CutscenaVazby>(
+    () => ({
+      efekt: (typ) => zpracujRef.current({ id: 0, typ, data: {} }),
+      zvuk: (k) => zpracujRef.current({ id: 0, typ: 'zvuk', data: { synth: k.synth, zvukId: k.zvukId } }),
+      hudba: (zdroj) => {
+        const hp = hudbaRef.current;
+        const st = stulRef.current ? sloucitStav(stulRef.current.stav) : vychoziStav;
+        if (zdroj) {
+          cutHudbaRef.current = true;
+          hp?.nastav({ zdroj, prehravat: true, hlasitost: st.hudba.hlasitost, nahodne: false });
+        } else {
+          cutHudbaRef.current = false;
+          hp?.nastav({ zdroj: st.hudba.zdroj, prehravat: st.hudba.prehravat, hlasitost: st.hudba.hlasitost, nahodne: st.hudba.nahodne });
+        }
+      },
+      aktivni: (a) => setCutAktivni(a),
+    }),
+    [],
+  );
+
+  /* ------------------------------------------------------------ automatické reakce */
+  const spustReakci = useCallback(
+    (kdy: SpoustecReakce, ton: TonReakce) => {
+      if (!spustenoRef.current || !stulRef.current) return;
+      const nyni = Date.now();
+      const posl = posledniReakce.current.get(kdy) ?? 0;
+      if (nyni - posl < 900) return;
+      const seznam = sloucitStav(stulRef.current.stav).reakce.filter((r) => r.kdy === kdy && r.zapnuta);
+      if (!seznam.length) return;
+      posledniReakce.current.set(kdy, nyni);
+      for (const r of seznam) {
+        try {
+          if (r.efekt) zpracujRef.current({ id: 0, typ: r.efekt, data: {} });
+          if (r.synth || r.zvukId != null) zpracujRef.current({ id: 0, typ: 'zvuk', data: { synth: r.synth ?? undefined, zvukId: r.zvukId ?? undefined } });
+          if (r.text?.trim()) napisRef.current?.ukaz(r.text, ton);
+        } catch (e) {
+          console.warn('Reakce selhala', e);
+        }
+      }
+    },
+    [],
+  );
+
+  // změny stavu po načtení (smrt na mapě, nové kolo, začátek boje); první snímek se jen zapamatuje
+  useEffect(() => {
+    if (!stul) return;
+    const nyni = snimek(sloucitStav(stul.stav), stul.aktivniMapa ?? null);
+    const pred = snimekRef.current;
+    snimekRef.current = nyni;
+    if (!pred || !spustenoRef.current) return;
+    for (const z of zmenyStavu(pred, nyni)) {
+      const ton: TonReakce = z === 'smrtHrace' || z === 'smrtNepritele' ? 'cervene' : z === 'zacatekBoje' ? 'zlato' : 'neutral';
+      spustReakci(z, ton);
+    }
+  }, [stul, spustReakci]);
+
+  const dopadHodu = useCallback(
+    (hod: { vzorec: string; vysledky: number[] }) => {
+      if (!/d20(?!\d)/i.test(hod.vzorec)) return;
+      const prirozena = hod.vysledky[0];
+      if (prirozena === 20) spustReakci('nat20', 'zlato');
+      else if (prirozena === 1) spustReakci('nat1', 'cervene');
+    },
+    [spustReakci],
+  );
 
   const zpracuj = (u: UdalostZaznam) => {
     if (!spustenoRef.current) return;
@@ -376,6 +459,11 @@ export default function Tv({ id }: { id: string }) {
           kdo: String(d.kdo ?? ''),
         });
         break;
+      case 'cutscena': {
+        const c = stulRef.current?.cutsceny?.find((x) => x.id === Number(d.id));
+        if (c) cutRef.current?.spustit(c);
+        break;
+      }
       case 'hudba': {
         const p = d.prikaz;
         if (p === 'dalsi' || p === 'predchozi' || p === 'znovu') hudbaRef.current?.prikaz(p);
@@ -496,10 +584,16 @@ export default function Tv({ id }: { id: string }) {
   const barvaNadechuEf: Exclude<Nadech, 'nic'> = stav.nadech !== 'nic' ? barvaNadechu : autoNadech ? autoNadech.barva : posledniAutoNadech.current;
   const silaNadechu = stav.nadech !== 'nic' ? 1 : autoNadech ? autoNadech.sila : 0;
   const tokeny = stul?.aktivniMapa?.tokeny ?? [];
+  const npcObj = stav.npc.id != null ? stul?.npc?.find((x) => x.id === stav.npc.id) ?? null : null;
+  const recViditelna = stav.text.viditelny && stav.text.styl === 'rec';
+  const skrytVykrik = {
+    nat20: stav.reakce.some((r) => r.kdy === 'nat20' && r.zapnuta && r.text.trim()),
+    nat1: stav.reakce.some((r) => r.kdy === 'nat1' && r.zapnuta && r.text.trim()),
+  };
   const handoutObj = stav.handout.id != null ? stul?.handouty?.find((x) => x.id === stav.handout.id) ?? null : null;
 
   return (
-    <div className="tv" ref={rootRef}>
+    <div className={`tv ${cutAktivni ? 'cutscena' : ''} ${npcObj && stav.npc.viditelny && recViditelna ? 'npc-rec' : ''}`} ref={rootRef}>
       <div className="tv-svet" ref={svetRef}>
         <Idle nazev={stul?.nazev ?? ''} skryty={maScenu || jeVideo || mapaViditelna} />
         <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns} onMa={setMaScenu} />
@@ -525,12 +619,16 @@ export default function Tv({ id }: { id: string }) {
       </div>
 
       <TextPrekryv text={stav.text} />
+      <NpcKarta npc={npcObj} viditelny={stav.npc.viditelny} sReci={recViditelna} rec={recViditelna && Boolean(stav.text.titulek.trim())} />
 
-      <IniciativaTv ini={stav.iniciativa} tokeny={tokeny} />
+      <IniciativaTv ini={stav.iniciativa} tokeny={tokeny} odpocty={stav.odpocty} />
+      {rozlozeniIniciativy(stav.iniciativa) !== 'sloupec' && <OdpoctyTv odpocty={stav.odpocty} umisteni="vlevo-dole" />}
       <CasUkazatel cas={stav.cas} />
       <HandoutTv handout={handoutObj} viditelny={stav.handout.viditelny} />
       <Kostky
         ref={kostkyRef}
+        onDopad={dopadHodu}
+        skrytVykrik={skrytVykrik}
         onStart={(krit) => {
           try {
             zvukyRef.current?.prehratKostky(krit);
@@ -539,6 +637,9 @@ export default function Tv({ id }: { id: string }) {
           }
         }}
       />
+
+      <CutscenaTv ref={cutRef} vazby={cutVazby} />
+      <ReakceNapis ref={napisRef} />
 
       {ztraceno && <div className="tv-spojeni">Spojení ztraceno…</div>}
 

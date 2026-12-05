@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Iniciativa, Mapa, Token } from '../types';
+import type { Iniciativa, Mapa, SablonaDosahu, Token } from '../types';
 import type { Kamera } from '../mapa/kamera';
 import { easeInOut, easeOut, prizpusobit, prolnoutKamery } from '../mapa/kamera';
 import { normalizovatMapu } from '../mapa/tokeny';
@@ -10,6 +10,16 @@ import { zmerPlatno } from './platno';
 
 const KAMERA_MS = 800;
 const TOKEN_MS = 300;
+/** prolnutí šablony dosahu při objevení / zmizení */
+const SABLONA_MS = 450;
+/** kreslení nového úseku trasy */
+const TRASA_MS = 1600;
+
+interface StavSablony {
+  s: SablonaDosahu;
+  t0: number;
+  ven: boolean;
+}
 
 interface AnimTokenu {
   zX: number;
@@ -34,6 +44,9 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
     tokeny: new Map<string, AnimTokenu>(),
     naTahu: null as string | null,
     videoHraje: false,
+    sablony: new Map<string, StavSablony>(),
+    trasaBodu: 0,
+    trasaT0: 0,
     w: 0,
     h: 0,
     dpr: 1,
@@ -77,6 +90,26 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
       return { ...tk, x: a.zX + (a.doX - a.zX) * e, y: a.zY + (a.doY - a.zY) * e };
     });
 
+    // šablony dosahu: prolínání
+    const pruhlednost = new Map<string, number>();
+    const sablony: SablonaDosahu[] = [];
+    for (const [id, x] of s.sablony) {
+      const t = Math.min(1, (ted - x.t0) / SABLONA_MS);
+      const a = x.ven ? 1 - t : t;
+      if (x.ven && t >= 1) {
+        s.sablony.delete(id);
+        continue;
+      }
+      if (t < 1) animuje = true;
+      pruhlednost.set(id, easeInOut(Math.max(0, Math.min(1, a))));
+      sablony.push({ ...x.s, verejna: true });
+    }
+    // trasa: kreslení nového úseku, pulzující poslední zastávka
+    const trasa = s.mapa.doplnky?.trasa;
+    const trasaVidet = !!trasa && trasa.verejna && trasa.body.length > 0;
+    const postupTrasy = trasaVidet ? Math.min(1, (ted - s.trasaT0) / TRASA_MS) : 1;
+    if (trasaVidet) animuje = true;
+
     const p = s.mapa.podklad;
     if (videoRef.current) {
       videoRef.current.style.width = `${p.sirka}px`;
@@ -100,6 +133,9 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
       cas: ted,
       kreslitPodklad: p.typ !== 'youtube' || !s.videoHraje,
       jmena: true,
+      doplnky: s.mapa.doplnky ? { ...s.mapa.doplnky, sablony } : null,
+      pruhlednostSablon: pruhlednost,
+      postupTrasy: easeInOut(postupTrasy),
     });
     if (animuje || s.naTahu) naplanovat();
   };
@@ -166,6 +202,33 @@ export default function MapaTv({ mapa: surova, iniciativa }: { mapa: Mapa | null
     const m = normalizovatMapu(surova);
     const ted = performance.now();
     const novaMapa = m.id !== s.mapaId;
+    // šablony dosahu (jen veřejné): nové se prolnou dovnitř, smazané / skryté ven
+    const verejne = new Map(m.doplnky.sablony.filter((x) => x.verejna).map((x) => [x.id, x]));
+    if (novaMapa) {
+      s.sablony.clear();
+      for (const [sid, x] of verejne) s.sablony.set(sid, { s: x, t0: ted - SABLONA_MS, ven: false });
+    } else {
+      for (const [sid, x] of verejne) {
+        const st = s.sablony.get(sid);
+        if (!st) s.sablony.set(sid, { s: x, t0: ted, ven: false });
+        else if (st.ven) {
+          // vrací se dřív, než stihla zmizet – pokračuj z aktuální průhlednosti
+          const a = 1 - Math.min(1, (ted - st.t0) / SABLONA_MS);
+          s.sablony.set(sid, { s: x, t0: ted - a * SABLONA_MS, ven: false });
+        } else st.s = x;
+      }
+      for (const [sid, st] of s.sablony) {
+        if (verejne.has(sid) || st.ven) continue;
+        const a = Math.min(1, (ted - st.t0) / SABLONA_MS);
+        s.sablony.set(sid, { ...st, t0: ted - (1 - a) * SABLONA_MS, ven: true });
+      }
+    }
+    // trasa: přibyla zastávka → nakresli nový úsek
+    const bodu = m.doplnky.trasa && m.doplnky.trasa.verejna ? m.doplnky.trasa.body.length : 0;
+    if (!novaMapa && bodu > s.trasaBodu && bodu >= 2) s.trasaT0 = ted;
+    else if (novaMapa) s.trasaT0 = ted - TRASA_MS;
+    s.trasaBodu = bodu;
+
     if (novaMapa) {
       s.mapaId = m.id;
       s.tokeny.clear();

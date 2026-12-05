@@ -15,6 +15,11 @@ export interface Ctx {
   info: (text: string) => void;
   /** Zapíše záznam do deníku sezení (chyby se ignorují). */
   denik: (text: string, typ?: string) => void;
+  /** Otevře panel „Hráči“ (osobní odkazy, pozvánky, nastavení pohledu hráčů). */
+  otevritHrace: () => void;
+  /** Přepne na Text, předvyplní styl Řeč a jméno mluvčího a zaměří řádek textu. */
+  mluvi: (jmeno: string) => void;
+  predvolbaText: { jmeno: string; n: number } | null;
 }
 
 export function haptika(ms = 15) {

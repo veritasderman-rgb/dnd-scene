@@ -29,6 +29,25 @@ export interface Stav {
   odpocty: Odpocet[];
   /** Pohled hráčů na mobilech (/hrac/:id). */
   hraci: NastaveniHracu;
+  /** Automatické reakce TV na události (přirozená 20, přirozená 1, smrt nepřítele, nové kolo…). */
+  reakce: Reakce[];
+  /** NPC ukázané na TV jako „kdo mluví“ (id z Stul.npc). */
+  npc: { id: number | null; viditelny: boolean };
+}
+
+export type SpoustecReakce = 'nat20' | 'nat1' | 'smrtNepritele' | 'smrtHrace' | 'noveKolo' | 'zacatekBoje';
+
+export interface Reakce {
+  id: string;
+  kdy: SpoustecReakce;
+  zapnuta: boolean;
+  /** okamžitý efekt na TV (Udalost['typ'] bez 'zvuk'/'hudba'/'hod') nebo null */
+  efekt: 'blesk' | 'otres' | 'zasah' | 'vybuch' | 'kouzlo' | 'leceni' | null;
+  /** zvuk: syntetický klíč (SynthZvuk) nebo id nahraného zvuku dobrodružství */
+  synth: SynthZvuk | null;
+  zvukId: number | null;
+  /** krátký nápis přes obraz (např. „Kritický zásah!“), prázdné = žádný */
+  text: string;
 }
 
 export interface Odpocet {
@@ -51,6 +70,8 @@ export interface NastaveniHracu {
   pohybZetonu: boolean;
   /** hráči smí házet kostkou veřejně (TV ukáže animaci) */
   kostky: boolean;
+  /** hráči si sami upravují HP své postavy („Dostal jsem zásah“) */
+  vlastniHp?: boolean;
 }
 
 export interface VrstvaAmbience {
@@ -72,6 +93,11 @@ export interface PolozkaIniciativy {
   hrac: boolean;
   /** skrytá před hráči (TV ji neukáže) */
   skryta: boolean;
+  /** HP pro boj bez mapy (když položka nemá žeton); se žetonem se HP drží na žetonu */
+  hp?: number | null;
+  hpMax?: number | null;
+  /** záchranné hody proti smrti (hráč na 0 HP): úspěchy / neúspěchy 0–3 */
+  smrt?: { uspechy: number; neuspechy: number } | null;
 }
 
 export interface Iniciativa {
@@ -124,6 +150,12 @@ export const vychoziStav: Stav = {
   cas: { rok: 1491, mesic: 0, den: 1, svatek: null, hodina: 12, pocasi: 'jasno', automatickeSvetlo: false, ukazatNaTv: false },
   odpocty: [],
   hraci: { zapnuto: false, pohybZetonu: false, kostky: true },
+  reakce: [
+    { id: 'r-nat20', kdy: 'nat20', zapnuta: true, efekt: 'kouzlo', synth: 'zvon', zvukId: null, text: 'Přirozená 20!' },
+    { id: 'r-nat1', kdy: 'nat1', zapnuta: true, efekt: 'otres', synth: 'gong', zvukId: null, text: 'Přirozená 1…' },
+    { id: 'r-smrt', kdy: 'smrtNepritele', zapnuta: true, efekt: 'zasah', synth: 'mec', zvukId: null, text: '' },
+  ],
+  npc: { id: null, viditelny: false },
 };
 
 export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
@@ -141,6 +173,8 @@ export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
     cas: { ...vychoziStav.cas, ...(z.cas ?? {}) },
     odpocty: Array.isArray(z.odpocty) ? z.odpocty : [],
     hraci: { ...vychoziStav.hraci, ...(z.hraci ?? {}) },
+    reakce: Array.isArray(z.reakce) ? z.reakce : vychoziStav.reakce,
+    npc: { ...vychoziStav.npc, ...(z.npc ?? {}) },
   };
 }
 
@@ -167,6 +201,7 @@ export interface StulPrehled {
   nazev: string;
   vytvoreno: string;
   pocetScen: number;
+  pocetHracu?: number;
 }
 
 export interface Stul {
@@ -181,6 +216,8 @@ export interface Stul {
   nepratele: Nepritel[];
   presety: Preset[];
   handouty: Handout[];
+  npc: Npc[];
+  cutsceny: Cutscena[];
   /** Celá mapa, kterou má televize ukázat (stav.rezim === 'mapa' && stav.mapa), jinak null. */
   aktivniMapa: Mapa | null;
 }
@@ -301,7 +338,97 @@ export interface Mapa extends MapaPrehled {
   pohled: Pohled | null;
   steny: Stena[];
   dynamika: Dynamika;
+  doplnky: DoplnkyMapy;
   verze: number;
+}
+
+/** Šablona dosahu kouzla/zbraně na mapě (pixely podkladu). */
+export interface SablonaDosahu {
+  id: string;
+  tvar: 'kruh' | 'kuzel' | 'cara' | 'ctverec';
+  /** počátek (střed kruhu / vrchol kužele / začátek čáry) */
+  x: number;
+  y: number;
+  /** velikost ve stopách: poloměr kruhu, délka kužele/čáry, strana čtverce */
+  velikost: number;
+  /** šířka čáry ve stopách (jen 'cara') */
+  sirka?: number;
+  /** směr v radiánech (kužel, čára) */
+  uhel: number;
+  barva: string;
+  nazev: string;
+  /** vidí ji hráči (TV, mobily) */
+  verejna: boolean;
+}
+
+/** Trasa družiny (mapa světa): body v pixelech podkladu, s popisky zastávek. */
+export interface TrasaMapy {
+  body: { x: number; y: number; popis: string; den?: string }[];
+  barva: string;
+  verejna: boolean;
+}
+
+export interface DoplnkyMapy {
+  /** mapa světa / regionu (cestování, trasa) místo bojové mapy */
+  svet: boolean;
+  sablony: SablonaDosahu[];
+  trasa: TrasaMapy | null;
+  /** měřítko mapy světa: kolik mil je jedno políčko mřížky (když svet) */
+  milNaPole: number | null;
+}
+
+export const vychoziDoplnky: DoplnkyMapy = { svet: false, sablony: [], trasa: null, milNaPole: null };
+
+/** NPC dobrodružství – galerie postav, které PJ ukazuje na TV jako „kdo mluví“. */
+export interface Npc {
+  id: number;
+  jmeno: string;
+  obrazek: string | null;
+  /** krátký popis vzhledu a povahy (pro PJ i TV) */
+  popis: string;
+  /** vztah k družině (přítel, nepřítel, zaměstnavatel…) */
+  vztah: string;
+  /** soukromé poznámky PJ (na TV se neukazují) */
+  poznamky: string;
+  nepritelId: number | null;
+  poradi: number;
+}
+
+export type KrokCutsceny =
+  | { typ: 'obraz'; url: string; trvani: number; kenBurns?: boolean }
+  | { typ: 'video'; youtubeId: string; trvani: number; zacatek?: number }
+  /** krátký filmový klip (MP4 z knihovny, např. Mixkit) – přehraje se ztlumeně od `zacatek` po dobu `trvani` */
+  | { typ: 'klip'; url: string; trvani: number; zacatek?: number }
+  | { typ: 'text'; titulek: string; podtitulek: string; styl: StylTextu; trvani: number }
+  | { typ: 'efekt'; efekt: 'blesk' | 'otres' | 'zasah' | 'vybuch' | 'kouzlo' | 'leceni' }
+  | { typ: 'zvuk'; synth?: SynthZvuk; zvukId?: number }
+  | { typ: 'hudba'; zdroj: string }
+  | { typ: 'pauza'; trvani: number }
+  | { typ: 'tma'; trvani: number };
+
+/** Cut-scéna: sekvence kroků, kterou TV přehraje jako celoobrazovkovou vložku; na konci se může použít preset. */
+export interface Cutscena {
+  id: number;
+  nazev: string;
+  ikona: string;
+  kroky: KrokCutsceny[];
+  /** preset, který ovladač použije po dohrání (volitelně) – uložen v kroky? ne: samostatně */
+  poradi: number;
+}
+
+export interface Statistiky {
+  sezeni: number;
+  prvniSezeni: string | null;
+  posledniSezeni: string | null;
+  hodu: number;
+  prirozenych20: number;
+  prirozenych1: number;
+  kol: number;
+  boju: number;
+  scen: number;
+  handoutu: number;
+  /** nejčastější házející (kdo → počet hodů, nat20) */
+  hraci: { kdo: string; hodu: number; nat20: number; nat1: number }[];
 }
 
 export const vychoziDynamika: Dynamika = { zapnuta: false, okolniSvetlo: 1, pamatovat: true, prozkoumano: [] };
@@ -412,7 +539,7 @@ export interface Zeton {
   kategorie: KategorieZetonu;
 }
 
-export type DruhKnihovny = 'mapa' | 'zeton' | 'animovana' | 'hudba' | 'ambience' | 'zvuk';
+export type DruhKnihovny = 'mapa' | 'zeton' | 'animovana' | 'hudba' | 'ambience' | 'zvuk' | 'klip';
 
 export interface PolozkaKnihovny {
   id: number;
@@ -440,7 +567,9 @@ export type Udalost =
   | { typ: 'zvuk'; synth?: SynthZvuk; zvukId?: number }
   | { typ: 'hudba'; prikaz: 'dalsi' | 'predchozi' | 'znovu' }
   /** Veřejný hod kostkou – TV ukáže animaci. Skryté hody DM se na server neposílají. */
-  | { typ: 'hod'; vzorec: string; vysledky: number[]; modifikator: number; soucet: number; popis: string; kdo: string };
+  | { typ: 'hod'; vzorec: string; vysledky: number[]; modifikator: number; soucet: number; popis: string; kdo: string }
+  /** přehraj cut-scénu (id z Stul.cutsceny) */
+  | { typ: 'cutscena'; id: number };
 
 export interface UdalostZaznam {
   id: number;

@@ -5,7 +5,8 @@ export async function GET(req: Request) {
   const zamitnuto = overitPin(req);
   if (zamitnuto) return zamitnuto;
   const rows = await sql()`
-    SELECT s.id, s.nazev, s.vytvoreno, (SELECT count(*)::int FROM sceny c WHERE c.stul_id = s.id) AS "pocetScen"
+    SELECT s.id, s.nazev, s.vytvoreno, (SELECT count(*)::int FROM sceny c WHERE c.stul_id = s.id) AS "pocetScen",
+      (SELECT count(*)::int FROM ucastnici u WHERE u.stul_id = s.id) AS "pocetHracu"
     FROM stoly s ORDER BY s.upraveno DESC`;
   return json(rows);
 }

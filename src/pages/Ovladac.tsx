@@ -3,6 +3,9 @@ import { api, ChybaApi, odkazTv } from '../api';
 import { Listek, PinVyzva, Sheet } from '../ovladac/Komponenty';
 import type { Ctx } from '../ovladac/Komponenty';
 import Denik from '../ovladac/Denik';
+import Hraci from '../ovladac/Hraci';
+import { NpcSheet } from '../ovladac/Npc';
+import Statistiky from '../ovladac/Statistiky';
 import { KostkyPlovouci } from '../ovladac/KostkyPanel';
 import TabBoj from '../ovladac/TabBoj';
 import TabEfekty from '../ovladac/TabEfekty';
@@ -65,6 +68,10 @@ export default function Ovladac({ id }: { id: string }) {
   const [pinPotreba, setPinPotreba] = useState(false);
   const [menu, setMenu] = useState(false);
   const [denik, setDenik] = useState(false);
+  const [hraci, setHraci] = useState(false);
+  const [npc, setNpc] = useState(false);
+  const [statistiky, setStatistiky] = useState(false);
+  const [predvolba, setPredvolba] = useState<{ jmeno: string; n: number } | null>(null);
   const cislo = useRef(0);
   const siroke = useSirokeOkno();
 
@@ -152,6 +159,15 @@ export default function Ovladac({ id }: { id: string }) {
     denik: (text, typ = 'poznamka') => {
       api.zapsatDenik(id, text, typ).catch(() => undefined);
     },
+    otevritHrace: () => {
+      setMenu(false);
+      setHraci(true);
+    },
+    mluvi: (jmeno) => {
+      setTab('text');
+      setPredvolba((p) => ({ jmeno, n: (p?.n ?? 0) + 1 }));
+    },
+    predvolbaText: predvolba,
   };
 
   const prejmenovat = async () => {
@@ -230,7 +246,10 @@ export default function Ovladac({ id }: { id: string }) {
                 key={t.klic}
                 type="button"
                 className={tab === t.klic ? 'aktivni' : ''}
-                onClick={() => setTab(t.klic)}
+                onClick={() => {
+                  setTab(t.klic);
+                  if (t.klic !== 'text') setPredvolba(null);
+                }}
               >
                 <span className="ov-nav-ikona">{t.ikona}</span>
                 {t.popisek}
@@ -248,6 +267,15 @@ export default function Ovladac({ id }: { id: string }) {
             <button type="button" className="ov-tl" onClick={() => { setMenu(false); setDenik(true); }}>
               📖 Deník sezení
             </button>
+            <button type="button" className="ov-tl" onClick={c.otevritHrace}>
+              👥 Hráči
+            </button>
+            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setNpc(true); }}>
+              🎭 Postavy (NPC)
+            </button>
+            <button type="button" className="ov-tl" onClick={() => { setMenu(false); setStatistiky(true); }}>
+              📊 Statistiky
+            </button>
             <a className="ov-tl" href={`/bestiar/${id}`}>
               🐲 Bestiář
             </a>
@@ -261,6 +289,9 @@ export default function Ovladac({ id }: { id: string }) {
         </Sheet>
       )}
       {denik && <Denik c={c} onZavrit={() => setDenik(false)} />}
+      {hraci && <Hraci c={c} onZavrit={() => setHraci(false)} />}
+      {npc && <NpcSheet c={c} onZavrit={() => setNpc(false)} />}
+      {statistiky && <Statistiky c={c} onZavrit={() => setStatistiky(false)} />}
 
       {odkaz !== null && (
         <div className="ov-zaves" onClick={() => setOdkaz(null)}>

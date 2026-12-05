@@ -11,6 +11,13 @@ function sceny(n: number) {
   return `${n} scén`;
 }
 
+function hraci(n: number) {
+  if (n === 0) return 'bez hráčů';
+  if (n === 1) return '1 hráč';
+  if (n >= 2 && n <= 4) return `${n} hráči`;
+  return `${n} hráčů`;
+}
+
 export default function Domu() {
   const [stoly, setStoly] = useState<StulPrehled[] | null>(null);
   const [pin, setPin] = useState(false);
@@ -19,6 +26,7 @@ export default function Domu() {
   const [zaklada, setZaklada] = useState(false);
   const [zaloha, setZaloha] = useState<string | null>(null);
   const [obnovuje, setObnovuje] = useState(false);
+  const [poctyHracu, setPoctyHracu] = useState<Record<string, number>>({});
   const souborVstup = useRef<HTMLInputElement>(null);
 
   const nacist = useCallback(async () => {
@@ -36,6 +44,26 @@ export default function Domu() {
   useEffect(() => {
     nacist();
   }, [nacist]);
+
+  // počet hráčů u každého dobrodružství (pokud API nevrací pocetHracu přímo)
+  useEffect(() => {
+    if (!stoly) return;
+    let zruseno = false;
+    for (const s of stoly) {
+      const primo = (s as StulPrehled & { pocetHracu?: number }).pocetHracu;
+      if (typeof primo === 'number') {
+        setPoctyHracu((p) => (p[s.id] === primo ? p : { ...p, [s.id]: primo }));
+        continue;
+      }
+      api
+        .hraci(s.id)
+        .then((h) => !zruseno && setPoctyHracu((p) => ({ ...p, [s.id]: h.length })))
+        .catch(() => undefined);
+    }
+    return () => {
+      zruseno = true;
+    };
+  }, [stoly]);
 
   const zalozit = async (e: FormEvent) => {
     e.preventDefault();
@@ -148,7 +176,10 @@ export default function Domu() {
             <li key={s.id} className="dom-karta">
               <div className="dom-karta-text">
                 <b>{s.nazev}</b>
-                <span>{sceny(s.pocetScen)}</span>
+                <span>
+                  {sceny(s.pocetScen)}
+                  {poctyHracu[s.id] != null ? ` · ${hraci(poctyHracu[s.id])}` : ''}
+                </span>
               </div>
               <div className="dom-karta-tl">
                 <a className="ov-tl zlate" href={`/ovladac/${s.id}`}>

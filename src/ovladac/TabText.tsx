@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { StylTextu } from '../types';
 import { haptika, Sekce, Segment } from './Komponenty';
 import type { Ctx } from './Komponenty';
+import { NpcSekce } from './Npc';
 
 const KLIC = 'dnd-scene-historie-textu';
 interface Zaznam {
@@ -32,6 +33,7 @@ export default function TabText({ c }: { c: Ctx }) {
   const [styl, setStyl] = useState<StylTextu>(t.styl);
   const [historie, setHistorie] = useState<Zaznam[]>(nacist);
   const formular = useRef<HTMLDivElement>(null);
+  const radekTextu = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (formular.current?.contains(document.activeElement)) return;
@@ -39,6 +41,16 @@ export default function TabText({ c }: { c: Ctx }) {
     setPodtitulek(t.podtitulek);
     setStyl(t.styl);
   }, [t.titulek, t.podtitulek, t.styl]);
+
+  const predvolba = c.predvolbaText;
+  useEffect(() => {
+    if (!predvolba) return;
+    setStyl('rec');
+    setTitulek(predvolba.jmeno);
+    setPodtitulek('');
+    const t = setTimeout(() => radekTextu.current?.focus(), 80);
+    return () => clearTimeout(t);
+  }, [predvolba?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rec = styl === 'rec';
 
@@ -69,7 +81,7 @@ export default function TabText({ c }: { c: Ctx }) {
           </label>
           <label className="ov-pole">
             <span>{rec ? 'Co říká' : 'Podtitulek'}</span>
-            <textarea rows={rec ? 4 : 3} value={podtitulek} onChange={(e) => setPodtitulek(e.target.value)} />
+            <textarea ref={radekTextu} rows={rec ? 4 : 3} value={podtitulek} onChange={(e) => setPodtitulek(e.target.value)} />
           </label>
         </div>
         <div className="ov-dva">
@@ -88,6 +100,8 @@ export default function TabText({ c }: { c: Ctx }) {
           </button>
         </div>
       </Sekce>
+
+      <NpcSekce c={c} />
 
       <Sekce nadpis="Poslední texty">
         {historie.length === 0 ? (

@@ -1,5 +1,6 @@
 import { vychoziDynamika, vychoziMrizka } from '../types';
 import type { Dynamika, KategorieZetonu, Mapa, Mlha, MlhaTah, Mrizka, Stena, Token } from '../types';
+import { normalizovatDoplnky } from './doplnky';
 
 export const BARVY_KATEGORII: Record<KategorieZetonu, string> = {
   hrac: '#3b82f6',
@@ -45,6 +46,7 @@ export function normalizovatToken(t: Partial<Token> & { id?: string }): Token {
     hp,
     hpMax,
     hpVerejne: Boolean(t.hpVerejne),
+    hrac: t.hrac != null && String(t.hrac) !== '' ? String(t.hrac) : null,
     stavy: Array.isArray(t.stavy) ? [...new Set(t.stavy.filter((x) => typeof x === 'string' && x))] : [],
     nepritelId: typeof t.nepritelId === 'number' && Number.isFinite(t.nepritelId) ? t.nepritelId : null,
     ac: typeof t.ac === 'number' && Number.isFinite(t.ac) ? t.ac : null,
@@ -104,6 +106,7 @@ export function normalizovatMapu(m: Mapa): Mapa {
     pohled: m.pohled ?? null,
     steny: normalizovatSteny(m.steny),
     dynamika: normalizovatDynamiku(m.dynamika),
+    doplnky: normalizovatDoplnky(m.doplnky),
   };
 }
 

@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { Iniciativa, PolozkaIniciativy } from '../types';
+import { posunoutTah } from '../odpocty';
 import { haptika, Prepinac, Sekce, Stepper } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import { KostkyPanel } from './KostkyPanel';
 import { hodKostkou } from './kostky';
+import BojHp from './BojHp';
+import Odpocty from './Odpocty';
+import { zpracovatVyprsele } from './vyprsele';
 
 let pocitadlo = 0;
 function noveId() {
@@ -64,6 +68,7 @@ export default function TabBoj({ c }: { c: Ctx }) {
   const [hodnota, setHodnota] = useState('');
   const [pocty, setPocty] = useState<Record<number, number>>({});
   const [nepratele, setNepratele] = useState(false);
+  const [uprava, setUprava] = useState(false);
 
   const zapis = (n: Iniciativa) => c.zmenit({ iniciativa: n });
 
@@ -72,20 +77,16 @@ export default function TabBoj({ c }: { c: Ctx }) {
     if (v && !ini.zapnuta && ini.polozky.length) c.denik(`Boj začal: ${ini.polozky.map((p) => p.nazev).join(', ')}`, 'boj');
   };
 
-  const dalsi = () => {
+  const posunout = (smer: 1 | -1) => {
     haptika(20);
     if (!ini.polozky.length) return;
-    const n = ini.naTahu + 1;
-    if (n >= ini.polozky.length) {
-      zapis({ ...ini, naTahu: 0, kolo: ini.kolo + 1 });
-      c.denik(`Kolo ${ini.kolo + 1}`, 'kolo');
-    } else zapis({ ...ini, naTahu: n });
-  };
-  const predchozi = () => {
-    haptika(20);
-    if (!ini.polozky.length) return;
-    if (ini.naTahu <= 0) zapis({ ...ini, naTahu: ini.polozky.length - 1, kolo: Math.max(1, ini.kolo - 1) });
-    else zapis({ ...ini, naTahu: ini.naTahu - 1 });
+    const v = posunoutTah({ iniciativa: ini, odpocty: stav.odpocty ?? [] }, smer);
+    c.zmenit({ iniciativa: v.iniciativa, odpocty: v.odpocty });
+    if (v.noveKolo) c.denik(`Kolo ${v.iniciativa.kolo}`, 'kolo');
+    if (v.vyprsele.length) {
+      for (const o of v.vyprsele) c.denik(`Vypršelo: ${o.nazev}`, 'kolo');
+      void zpracovatVyprsele(v.vyprsele, { info: c.info, chyba: c.chyba, mapaId: stav.mapa });
+    }
   };
 
   const pridatHrace = () => {
@@ -156,6 +157,8 @@ export default function TabBoj({ c }: { c: Ctx }) {
 
   return (
     <>
+      <BojHp c={c} onTah={posunout} />
+
       <Sekce
         nadpis="Iniciativa"
         extra={<span className={`tx-stav ${ini.zapnuta ? 'zap' : ''}`}>{ini.zapnuta ? `Kolo ${ini.kolo}` : 'Vypnuto'}</span>}
@@ -168,6 +171,11 @@ export default function TabBoj({ c }: { c: Ctx }) {
         {ini.polozky.length === 0 ? (
           <p className="ov-prazdno">Nikdo v boji. Přidej hráče nebo nepřátele.</p>
         ) : (
+          <button type="button" className={`ov-tl siroke ${uprava ? 'aktivni' : ''}`} onClick={() => setUprava(!uprava)} aria-expanded={uprava}>
+            {uprava ? 'Skrýt úpravy iniciativy' : `Upravit pořadí a hodnoty (${ini.polozky.length})`}
+          </button>
+        )}
+        {uprava && ini.polozky.length > 0 && (
           <ol className="bj-seznam">
             {ini.polozky.map((p, i) => (
               <Radek
@@ -182,14 +190,6 @@ export default function TabBoj({ c }: { c: Ctx }) {
           </ol>
         )}
 
-        <div className="bj-tah">
-          <button type="button" className="ov-tl" onClick={predchozi} disabled={!ini.polozky.length}>
-            ◀ Předchozí
-          </button>
-          <button type="button" className="ov-tl zlate" onClick={dalsi} disabled={!ini.polozky.length}>
-            Další tah ▶
-          </button>
-        </div>
         <div className="ov-dva">
           <button type="button" className="ov-tl" onClick={() => zapis(seradit(ini))} disabled={ini.polozky.length < 2}>
             Seřadit
@@ -199,6 +199,8 @@ export default function TabBoj({ c }: { c: Ctx }) {
           </button>
         </div>
       </Sekce>
+
+      <Odpocty c={c} />
 
       <Sekce nadpis="Přidat do boje">
         <div className="ov-podnadpis" style={{ marginTop: 0 }}>Hráč</div>
@@ -241,6 +243,13 @@ export default function TabBoj({ c }: { c: Ctx }) {
               </button>
             </div>
           ))}
+      </Sekce>
+
+      <Sekce nadpis="Hráči">
+        <p className="ov-napoveda">Osobní odkazy hráčů, pozvánky e-mailem a nastavení pohledu hráčů na telefonu.</p>
+        <button type="button" className="ov-tl siroke" style={{ marginTop: 0 }} onClick={c.otevritHrace}>
+          👥 Správa hráčů a odkazů
+        </button>
       </Sekce>
 
       <Sekce nadpis="Kostky">

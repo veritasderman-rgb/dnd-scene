@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import type { Iniciativa, KategorieZetonu, PolozkaIniciativy, Token } from '../types';
+import type { Iniciativa, KategorieZetonu, Odpocet, PolozkaIniciativy, Token } from '../types';
+import OdpoctyTv from './Odpocty';
 
 type Druh = 'hrac' | 'nepritel' | 'npc';
 
@@ -20,8 +21,18 @@ function druhPolozky(p: PolozkaIniciativy, tokeny: Token[]): Druh {
   return 'npc';
 }
 
-/** Pořadí iniciativy na TV: svislý panel u pravého okraje (nad 10 položek vodorovný pruh nahoře). */
-export default function IniciativaTv({ ini, tokeny }: { ini: Iniciativa; tokeny: Token[] }) {
+/** Jak se iniciativa na TV zobrazí: skrytá, svislý panel vpravo, nebo vodorovný pruh nahoře (nad 10 viditelných položek). */
+export function rozlozeniIniciativy(ini: Iniciativa): 'skryta' | 'sloupec' | 'pruh' {
+  if (!ini.zapnuta || !ini.ukazatNaTv || !ini.polozky.length) return 'skryta';
+  const serazene = [...ini.polozky].map((p, i) => ({ p, i })).sort((a, b) => b.p.hodnota - a.p.hodnota || a.i - b.i).map((x) => x.p);
+  const naTahu = Math.min(Math.max(0, ini.naTahu), Math.max(0, serazene.length - 1));
+  const pocet = serazene.filter((p, i) => !p.skryta || i === naTahu).length;
+  if (!pocet) return 'skryta';
+  return pocet > 10 ? 'pruh' : 'sloupec';
+}
+
+/** Pořadí iniciativy na TV: svislý panel u pravého okraje (nad 10 položek vodorovný pruh nahoře). Veřejné odpočty se ukážou pod svislým panelem. */
+export default function IniciativaTv({ ini, tokeny, odpocty = [] }: { ini: Iniciativa; tokeny: Token[]; odpocty?: Odpocet[] }) {
   const viditelna = ini.zapnuta && ini.ukazatNaTv;
 
   const { zaznamy, vodorovne } = useMemo(() => {
@@ -59,6 +70,7 @@ export default function IniciativaTv({ ini, tokeny }: { ini: Iniciativa; tokeny:
           ))}
         </ol>
       </div>
+      {viditelna && !vodorovne && zaznamy.length > 0 && <OdpoctyTv odpocty={odpocty} umisteni="u-iniciativy" />}
     </div>
   );
 }

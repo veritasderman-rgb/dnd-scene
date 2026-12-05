@@ -44,7 +44,7 @@ if (existsSync('data/knihovna-animovane.json')) {
   }
 }
 
-for (const soubor of ['data/knihovna-mapy.json', 'data/knihovna-zetony.json', 'data/knihovna-hudba.json', 'data/knihovna-zvuky.json', 'data/knihovna-dndavid.json']) {
+for (const soubor of ['data/knihovna-mapy.json', 'data/knihovna-zetony.json', 'data/knihovna-hudba.json', 'data/knihovna-zvuky.json', 'data/knihovna-dndavid.json', 'data/knihovna-klipy.json']) {
   if (!existsSync(soubor)) continue;
   for (const r of JSON.parse(readFileSync(soubor, 'utf8')) as Radek[]) radky.push(r);
 }

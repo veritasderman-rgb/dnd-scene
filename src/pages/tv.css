@@ -1249,3 +1249,391 @@
 .tv-kostky-text { font-size: clamp(20px, 3.9vh, 54px); letter-spacing: 0.06em; color: #f4e9d0; text-shadow: 0 0.3vh 1.6vh rgba(0, 0, 0, 0.95); }
 @keyframes kostky-vyjed { from { opacity: 0; transform: translateY(2.4vh) scale(0.94); } to { opacity: 1; transform: none; } }
 @keyframes kostky-vykrik { from { opacity: 0; transform: scale(2.2); letter-spacing: 0.4em; } to { opacity: 1; transform: none; } }
+
+/* ---- veřejné odpočty (pod iniciativou, nebo vlevo dole) -------------------------- */
+.tv-odpocty {
+  pointer-events: none;
+  font-family: var(--font-nadpis);
+  background: linear-gradient(180deg, rgba(18, 13, 9, 0.78), rgba(10, 8, 6, 0.72));
+  border: 1px solid rgba(212, 165, 74, 0.34);
+  border-radius: 10px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
+  padding: 0.9vh 0.8vw 1vh;
+  backdrop-filter: blur(5px);
+  animation: odpocty-vstup 0.6s ease-out both;
+}
+.tv-odpocty.u-iniciativy {
+  margin-top: 1.2vh;
+}
+.tv-odpocty.vlevo-dole {
+  position: absolute;
+  z-index: 20;
+  left: 1.6vw;
+  bottom: 3vh;
+  width: max-content;
+  min-width: 15vw;
+  max-width: 24vw;
+}
+.tv-odpocty-titul {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: clamp(11px, 1.45vh, 20px);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--text-tlumeny);
+  margin-bottom: 0.7vh;
+}
+.tv-odpocty-titul svg {
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: var(--zlato);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.tv-odpocty ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45vh;
+}
+.tv-odpocet {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6em;
+  min-width: 0;
+  padding: 0.5vh 0.6vw;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: clamp(13px, 1.75vh, 24px);
+  color: var(--text);
+  max-height: 12vh;
+  overflow: hidden;
+  animation: odpocet-vstup 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  transition: opacity 0.7s ease, transform 0.7s ease, max-height 0.7s ease, padding 0.7s ease, background 0.5s ease, box-shadow 0.5s ease;
+}
+.tv-odpocet-nazev {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+.tv-odpocet-zbyva {
+  flex: none;
+  font-family: var(--font-ui);
+  font-size: 0.78em;
+  color: var(--text-tlumeny);
+  font-variant-numeric: tabular-nums;
+}
+.tv-odpocet-zbyva b {
+  display: inline-block;
+  font-family: var(--font-nadpis);
+  font-size: 1.3em;
+  color: var(--zlato-svetle);
+  animation: odpocet-cislo 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+.tv-odpocet.posledni {
+  background: linear-gradient(90deg, rgba(185, 50, 42, 0.32), rgba(185, 50, 42, 0.12));
+  box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.55), 0 0 18px rgba(220, 60, 50, 0.35);
+  animation: odpocet-vstup 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, odpocet-posledni 1.8s ease-in-out infinite;
+}
+.tv-odpocet.posledni .tv-odpocet-zbyva,
+.tv-odpocet.posledni .tv-odpocet-zbyva b {
+  color: #fecaca;
+}
+.tv-odpocet.odchazi {
+  opacity: 0;
+  transform: translateX(20px) scale(0.96);
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  animation: none;
+}
+@keyframes odpocty-vstup { from { opacity: 0; transform: translateY(10px); } }
+@keyframes odpocet-vstup { from { opacity: 0; transform: translateX(22px); } }
+@keyframes odpocet-cislo { from { transform: scale(1.7); color: #fff; } }
+@keyframes odpocet-posledni {
+  0%, 100% { box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.55), 0 0 14px rgba(220, 60, 50, 0.25); }
+  50% { box-shadow: inset 0 0 0 1px rgba(254, 202, 202, 0.85), 0 0 28px rgba(220, 60, 50, 0.6); }
+}
+.tv-odpocty { transition: opacity 0.7s ease, transform 0.7s ease; }
+.tv-odpocty.mizi { opacity: 0; transform: translateY(8px); }
+
+/* ==========================================================================
+   Cut-scény (kino), reakce a NPC „kdo mluví“
+   Vrstvení: … kostky 40 < cut-scéna 45 < efekty při cut-scéně 46 < nápis reakce 47 < start 50
+   ========================================================================== */
+.tv-cut {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  isolation: isolate;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  background: #000;
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+}
+.tv-cut.aktivni {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.7s ease, visibility 0s linear 0s;
+}
+.tv-cut.aktivni.konec {
+  opacity: 0;
+  transition: opacity 1s ease 0.1s, visibility 0s linear 1.1s;
+}
+.tv.cutscena .tv-fx { z-index: 46; }
+
+.tv-cut-scena {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+}
+.tv-cut-obraz {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  animation: tv-cut-vstup 1s ease both;
+}
+.tv-cut-obraz img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform-origin: 55% 45%;
+}
+.tv-cut-obraz img.kb { animation: tv-cut-kb linear both; }
+@keyframes tv-cut-kb {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to { transform: scale(1.16) translate3d(-1.2%, -0.8%, 0); }
+}
+@keyframes tv-cut-vstup {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tv-cut-video {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: #000;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+.tv-cut-video.hraje { opacity: 1; }
+.tv-cut-video-host {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 177.78vh);
+  height: max(100vh, 56.25vw);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+.tv-cut-video-host > div,
+.tv-cut-video-host iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  pointer-events: none;
+}
+.tv-cut-tma {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  opacity: 0;
+  transition-property: opacity;
+  transition-timing-function: ease-in-out;
+}
+.tv-cut-vinjeta {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: radial-gradient(ellipse 85% 80% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.tv-cut-scena > .tv-text { z-index: 5; }
+
+/* letterbox 2,39 : 1 – výška pruhu = (výška obrazovky − šířka / 2,39) / 2 */
+.tv-cut-pas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  height: max(0px, calc(50vh - 20.92vw));
+  background: #000;
+  transition: transform 0.95s cubic-bezier(0.65, 0, 0.25, 1);
+}
+.tv-cut-pas.horni { top: 0; transform: translateY(-101%); }
+.tv-cut-pas.dolni { bottom: 0; transform: translateY(101%); }
+.tv-cut.pasy .tv-cut-pas { transform: none; }
+/* na obrazovce užší než 2,39 : 1 by pruh zmizel; ponech aspoň malý okraj */
+@media (min-aspect-ratio: 239/100) {
+  .tv-cut-pas { height: 6vh; }
+}
+
+/* ---- nápis reakce ----------------------------------------------------------------- */
+.tv-reakce {
+  position: absolute;
+  inset: 0;
+  z-index: 47;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 3.5vh;
+}
+.tv-reakce-text {
+  font-family: var(--font-nadpis);
+  font-weight: 900;
+  font-size: 7.2vw;
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 0 4vw;
+  max-width: 94vw;
+  line-height: 1.05;
+  color: #f4ead2;
+  text-shadow: 0 0.3vw 1.2vw rgba(0, 0, 0, 0.95), 0 0 3vw rgba(0, 0, 0, 0.7);
+  animation: tv-reakce-nap 1.8s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+.tv-reakce-text.zlato {
+  background: linear-gradient(180deg, #fff3c4 0%, #f0cf7e 45%, #c68a24 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.3vw 1vw rgba(0, 0, 0, 0.9)) drop-shadow(0 0 2.4vw rgba(240, 190, 80, 0.55));
+}
+.tv-reakce-text.cervene {
+  color: #e23a2c;
+  text-shadow: 0 0.3vw 1.2vw rgba(0, 0, 0, 0.95), 0 0 2.6vw rgba(200, 20, 10, 0.7);
+}
+@keyframes tv-reakce-nap {
+  0% { opacity: 0; transform: scale(1.5); filter: blur(0.6vw); }
+  14% { opacity: 1; transform: scale(0.97); filter: none; }
+  22% { transform: scale(1); }
+  78% { opacity: 1; transform: scale(1.025); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+/* ---- NPC „kdo mluví“ -------------------------------------------------------------- */
+.tv-npc {
+  position: absolute;
+  z-index: 22;
+  left: 3vw;
+  bottom: 6vh;
+  width: 33vw;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.5vw;
+  align-items: end;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-4vw);
+  transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.6s ease;
+}
+.tv-npc.zobrazen { opacity: 1; transform: none; }
+.tv-npc-portret {
+  position: relative;
+  width: 13vw;
+  height: 17vw;
+  border-radius: 50% 50% 0.8vw 0.8vw / 36% 36% 0.8vw 0.8vw;
+  overflow: hidden;
+  border: 0.22vw solid #d4a54a;
+  background: radial-gradient(circle at 50% 35%, #3a2d1a, #14100a);
+  box-shadow: 0 0 0 0.12vw rgba(0, 0, 0, 0.75), 0 0 0 0.45vw rgba(212, 165, 74, 0.28), 0 1vw 3vw rgba(0, 0, 0, 0.85), 0 0 3vw rgba(240, 190, 90, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.tv-npc-portret img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  display: block;
+}
+.tv-npc-monogram {
+  font-family: var(--font-nadpis);
+  font-weight: 700;
+  font-size: 7vw;
+  color: #f0cf7e;
+  text-shadow: 0 0.2vw 0.8vw rgba(0, 0, 0, 0.8);
+}
+.tv-npc-text {
+  min-width: 0;
+  padding-bottom: 0.6vw;
+  text-shadow: 0 0.15vw 0.6vw rgba(0, 0, 0, 0.95);
+}
+.tv-npc-jmeno {
+  font-family: var(--font-nadpis);
+  font-weight: 700;
+  font-size: 2.3vw;
+  letter-spacing: 0.06em;
+  line-height: 1.12;
+  color: #f0cf7e;
+  overflow-wrap: anywhere;
+}
+.tv-npc-vztah {
+  display: inline-block;
+  margin-top: 0.7vw;
+  padding: 0.18vw 0.9vw 0.24vw;
+  border-radius: 99px;
+  border: 1px solid rgba(212, 165, 74, 0.6);
+  background: rgba(20, 14, 6, 0.72);
+  color: #e8d3a0;
+  font-family: var(--font-nadpis);
+  font-size: 0.95vw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tv-npc-popis {
+  margin: 0.8vw 0 0;
+  font-family: var(--font-kniha);
+  font-size: 1.6vw;
+  line-height: 1.3;
+  color: #efe3c6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* běží-li i řeč: úzká karta jen s portrétem, titulek se posune doprava a obojí tvoří jednu kompozici */
+.tv-npc.s-reci {
+  width: 17vw;
+  grid-template-columns: 1fr;
+  gap: 0.7vw;
+  left: 4vw;
+  bottom: 5.5vh;
+  justify-items: start;
+}
+.tv-npc.s-reci .tv-npc-portret { width: 11vw; height: 14.5vw; }
+.tv-npc.s-reci .tv-npc-jmeno { font-size: 1.5vw; }
+.tv-npc.s-reci.jmeno-v-reci .tv-npc-jmeno { display: none; }
+.tv-npc.s-reci .tv-npc-text { padding-bottom: 0; }
+.tv.npc-rec .tv-rec { padding-left: 19vw; transition: padding 0.6s ease; }
+.tv.npc-rec .tv-rec-obsah { max-width: 74vw; }
+.tv-cut-klip video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

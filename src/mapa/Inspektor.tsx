@@ -1,15 +1,19 @@
-import { useEffect, useState } from 'react';
-import type { Dynamika, KategorieZetonu, Mapa, Mrizka, Nepritel, PolozkaStatbloku, Stena, Token, Zeton } from '../types';
+import { useState } from 'react';
+import { CisloVstup, Posuvnik, Prepinac } from './Ovladani';
+import { STAVY_ZETONU } from '../types';
+import type { Dynamika, KategorieZetonu, Mapa, Mrizka, Nepritel, Odpocet, PolozkaStatbloku, Stena, Token, Ucastnik, Zeton } from '../types';
 import { Ikona } from './Ikony';
 import type { Nastroj } from './PlatnoEditoru';
 import { BARVY_KATEGORII, KATEGORIE, NAZVY_KATEGORII_JEDN, barvaHp, inicialy } from './tokeny';
 import { prepnoutStav, vycistitPotlaceni } from './stavy';
 import { CipyStavu } from './StavyUi';
+import { PanelDosahu, PanelSveta } from './PanelyDoplnku';
+import type { PropsDosahu, PropsSveta } from './PanelyDoplnku';
 import Statblok from '../bestiar/Statblok';
 import type { DruhHodu } from '../bestiar/Statblok';
 import { akceKHodu, crText, textModifikatoru } from '../bestiar';
 
-export type Zalozka = 'zeton' | 'mrizka' | 'mlha' | 'vyhled';
+export type Zalozka = 'zeton' | 'mrizka' | 'mlha' | 'vyhled' | 'dosah' | 'svet';
 
 export const SVETLA: { nazev: string; svetlo: { jasne: number; sere: number } | null }[] = [
   { nazev: 'Žádné', svetlo: null },
@@ -21,74 +25,11 @@ export const SVETLA: { nazev: string; svetlo: { jasne: number; sere: number } | 
 const cz = (v: number) => v.toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
 export const MAX_TAHU = 600;
 
-/* ------------------------------------------------------------------ drobné ovládací prvky */
-
-function CisloVstup({ hodnota, onZmena, min, max, krok = 1, sirka = 72, prazdne }: { hodnota: number | null; onZmena: (v: number | null) => void; min?: number; max?: number; krok?: number; sirka?: number; prazdne?: boolean }) {
-  const [text, setText] = useState(hodnota == null ? '' : String(hodnota));
-  const [upravuji, setUpravuji] = useState(false);
-  useEffect(() => {
-    if (!upravuji) setText(hodnota == null ? '' : String(hodnota));
-  }, [hodnota, upravuji]);
-  return (
-    <input
-      className="me-vstup cislo"
-      style={{ width: sirka }}
-      type="number"
-      inputMode="decimal"
-      step={krok}
-      min={min}
-      max={max}
-      value={text}
-      onFocus={() => setUpravuji(true)}
-      onBlur={() => {
-        setUpravuji(false);
-        setText(hodnota == null ? '' : String(hodnota));
-      }}
-      onChange={(e) => {
-        setText(e.target.value);
-        if (e.target.value.trim() === '' && prazdne) return onZmena(null);
-        const v = Number(e.target.value.replace(',', '.'));
-        if (!Number.isFinite(v)) return;
-        if (min != null && v < min) return;
-        if (max != null && v > max) return;
-        onZmena(v);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-      }}
-    />
-  );
-}
-
-function Posuvnik({ hodnota, min, max, krok, onZmena }: { hodnota: number; min: number; max: number; krok: number; onZmena: (v: number) => void }) {
-  return (
-    <input
-      className="me-posuvnik"
-      type="range"
-      min={min}
-      max={max}
-      step={krok}
-      value={hodnota}
-      onChange={(e) => onZmena(Number(e.target.value))}
-      style={{ ['--vypln' as string]: `${((Math.min(max, Math.max(min, hodnota)) - min) / (max - min)) * 100}%` }}
-    />
-  );
-}
-
-function Prepinac({ zapnuto, onZmena, popisek, napoveda }: { zapnuto: boolean; onZmena: (v: boolean) => void; popisek: string; napoveda?: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={zapnuto} className={`me-prepinac ${zapnuto ? 'zap' : ''}`} onClick={() => onZmena(!zapnuto)} title={napoveda}>
-      <span>{popisek}</span>
-      <i>
-        <b />
-      </i>
-    </button>
-  );
-}
-
 /* ------------------------------------------------------------------ inspektor */
 
-interface Props {
+type PropsDoplnku = Omit<PropsDosahu, 'mapa' | 'nastroj' | 'onNastroj'> & Omit<PropsSveta, 'mapa' | 'nastroj' | 'onNastroj'>;
+
+interface Props extends PropsDoplnku {
   zalozka: Zalozka;
   onZalozka: (z: Zalozka) => void;
   mapa: Mapa;
@@ -124,6 +65,12 @@ interface Props {
   onSmazatVsechnySteny: () => void;
   nahledHracu: boolean;
   onNahledHracu: (v: boolean) => void;
+  /* hráči a odpočty */
+  hraci: Ucastnik[];
+  onNactiHrace: () => void;
+  odpocty: Odpocet[];
+  onPridatOdpocet: (t: Token, nazev: string, kola: number, stav: string | null) => void;
+  onSmazatOdpocet: (id: string) => void;
 }
 
 export default function Inspektor(p: Props) {
@@ -136,6 +83,8 @@ export default function Inspektor(p: Props) {
             ['mrizka', 'Mřížka', 'mrizka'],
             ['mlha', 'Mlha', 'mlha'],
             ['vyhled', 'Výhled', 'oko'],
+            ['dosah', 'Dosah', 'dosah'],
+            ['svet', 'Svět', 'svet'],
           ] as const
         ).map(([k, t, i]) => (
           <button key={k} type="button" role="tab" aria-selected={p.zalozka === k} className={p.zalozka === k ? 'aktivni' : ''} onClick={() => p.onZalozka(k)}>
@@ -144,6 +93,8 @@ export default function Inspektor(p: Props) {
             {k === 'zeton' && p.vybrane.length > 0 && <span className="me-odznak">{p.vybrane.length}</span>}
             {k === 'mlha' && p.mapa.mlha.zapnuta && <span className="me-odznak tecka" />}
             {k === 'vyhled' && p.mapa.dynamika.zapnuta && <span className="me-odznak tecka" />}
+            {k === 'dosah' && p.mapa.doplnky.sablony.length > 0 && <span className="me-odznak">{p.mapa.doplnky.sablony.length}</span>}
+            {k === 'svet' && p.mapa.doplnky.svet && <span className="me-odznak tecka" />}
           </button>
         ))}
       </div>
@@ -152,6 +103,8 @@ export default function Inspektor(p: Props) {
         {p.zalozka === 'mrizka' && <PanelMrizky {...p} />}
         {p.zalozka === 'mlha' && <PanelMlhy {...p} />}
         {p.zalozka === 'vyhled' && <PanelVyhledu {...p} />}
+        {p.zalozka === 'dosah' && <PanelDosahu {...p} />}
+        {p.zalozka === 'svet' && <PanelSveta {...p} />}
       </div>
     </aside>
   );
@@ -224,6 +177,7 @@ function PanelZetonu(p: Props) {
     p.onUpravit((x) => vycistitPotlaceni({ ...x, hp: Math.max(0, Math.min(max, zaklad + d)) }));
   };
   const nepritel = t.nepritelId != null ? p.nepratele.find((n) => n.id === t.nepritelId) ?? null : null;
+  const hracToken = t.hrac ? p.hraci.find((h) => String(h.id) === t.hrac) ?? null : null;
   const pouzitZraneni = (znamenko: 1 | -1) => {
     const v = Math.abs(Number(zraneni.replace(',', '.')));
     if (!Number.isFinite(v) || !v) return;
@@ -249,6 +203,30 @@ function PanelZetonu(p: Props) {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="me-pole">
+        <span>Patří hráči</span>
+        <select
+          className="me-vstup"
+          value={t.hrac ?? ''}
+          onFocus={p.onNactiHrace}
+          onChange={(e) => u({ hrac: e.target.value || null })}
+          aria-label="Patří hráči"
+        >
+          <option value="">— nikomu —</option>
+          {t.hrac && !p.hraci.some((h) => String(h.id) === t.hrac) && <option value={t.hrac}>(smazaný hráč)</option>}
+          {p.hraci.map((h) => (
+            <option key={h.id} value={String(h.id)}>
+              {h.postava ? `${h.jmeno} (${h.postava})` : h.jmeno}
+            </option>
+          ))}
+        </select>
+        {hracToken && (
+          <span className="me-hrac-odznak">
+            <i style={{ background: hracToken.barva }} /> {hracToken.jmeno}
+          </span>
+        )}
       </div>
 
       <div className="me-pole radek">
@@ -342,6 +320,8 @@ function PanelZetonu(p: Props) {
       </h4>
       <CipyStavu tokeny={[t]} onPrepnout={(k, z) => p.onUpravit((x) => prepnoutStav(x, k, z))} />
 
+      <OdpoctyZetonu t={t} odpocty={p.odpocty} onPridat={p.onPridatOdpocet} onSmazat={p.onSmazatOdpocet} />
+
       <SvetloVolba tokeny={[t]} onUpravit={p.onUpravit} />
 
       {nepritel && <PanelNepritele t={t} n={nepritel} onHod={p.onHod} />}
@@ -362,6 +342,99 @@ function PanelZetonu(p: Props) {
           <Ikona jmeno="kos" velikost={16} /> Smazat
         </button>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ odpočty žetonu */
+
+function kola(n: number) {
+  return n === 1 ? '1 kolo' : n >= 2 && n <= 4 ? `${n} kola` : `${n} kol`;
+}
+
+function OdpoctyZetonu({ t, odpocty, onPridat, onSmazat }: { t: Token; odpocty: Odpocet[]; onPridat: Props['onPridatOdpocet']; onSmazat: (id: string) => void }) {
+  const moje = odpocty.filter((o) => o.tokenId === t.id);
+  const [otevrene, setOtevrene] = useState(false);
+  const [nazev, setNazev] = useState('');
+  const [pocet, setPocet] = useState(3);
+  const [stav, setStav] = useState('');
+  const pridat = () => {
+    const n = nazev.trim() || STAVY_ZETONU.find((s) => s.klic === stav)?.nazev || '';
+    if (!n) return;
+    onPridat(t, n, pocet, stav || null);
+    setNazev('');
+    setStav('');
+    setPocet(3);
+    setOtevrene(false);
+  };
+  return (
+    <div className="me-odpocty">
+      <h4 className="me-podnadpis">Odpočty</h4>
+      {moje.length === 0 && !otevrene && <p className="me-odpocty-prazdne">Žádný odpočet u tohoto žetonu.</p>}
+      {moje.map((o) => (
+        <div key={o.id} className="me-odpocet">
+          <span className="me-odpocet-text">
+            <b>{o.nazev}</b>
+            <small>
+              {kola(o.zbyva)}
+              {o.stav ? ` · stav: ${STAVY_ZETONU.find((s) => s.klic === o.stav)?.nazev ?? o.stav}` : ''}
+              {o.verejny ? '' : ' · skrytý'}
+            </small>
+          </span>
+          <button type="button" className="me-ikona-tl" onClick={() => onSmazat(o.id)} title="Smazat odpočet" aria-label={`Smazat odpočet ${o.nazev}`}>
+            <Ikona jmeno="kos" velikost={14} />
+          </button>
+        </div>
+      ))}
+      {otevrene ? (
+        <form
+          className="me-odpocet-formular"
+          onSubmit={(e) => {
+            e.preventDefault();
+            pridat();
+          }}
+        >
+          <select
+            className="me-vstup"
+            value={stav}
+            onChange={(e) => {
+              setStav(e.target.value);
+              const def = STAVY_ZETONU.find((s) => s.klic === e.target.value);
+              if (def && !nazev.trim()) setNazev(def.nazev);
+            }}
+            aria-label="Stav, který po vypršení zmizí"
+          >
+            <option value="">— bez stavu —</option>
+            {STAVY_ZETONU.map((s) => (
+              <option key={s.klic} value={s.klic}>
+                {s.nazev}
+              </option>
+            ))}
+          </select>
+          <input className="me-vstup" value={nazev} maxLength={60} placeholder="Název (např. Hold Person)" onChange={(e) => setNazev(e.target.value)} aria-label="Název odpočtu" autoFocus />
+          <div className="me-hp-radek">
+            <button type="button" className="me-ikona-tl ramecek" onClick={() => setPocet((v) => Math.max(1, v - 1))} title="O kolo méně" aria-label="Kol méně">
+              <Ikona jmeno="minus" velikost={15} />
+            </button>
+            <b className="me-odpocet-kola">{kola(pocet)}</b>
+            <button type="button" className="me-ikona-tl ramecek" onClick={() => setPocet((v) => Math.min(100, v + 1))} title="O kolo více" aria-label="Kol více">
+              <Ikona jmeno="plus" velikost={15} />
+            </button>
+          </div>
+          <div className="me-mrizka-tl">
+            <button type="button" className="me-tl" onClick={() => setOtevrene(false)}>
+              Zrušit
+            </button>
+            <button type="submit" className="me-tl zlate" disabled={!nazev.trim() && !stav}>
+              Přidat
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button type="button" className="me-tl siroke" onClick={() => setOtevrene(true)}>
+          + Odpočet
+        </button>
+      )}
     </div>
   );
 }

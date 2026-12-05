@@ -1,6 +1,6 @@
 import type {
   Bestie, BestiePrehled, DruhKnihovny, Handout, KategorieZetonu, Mapa, Nepritel, PolozkaKnihovny, PollOdpoved, Preset, Stav, Stul,
-  StulPrehled, Udalost, Scena, Ucastnik, ZaznamDeniku, Zeton, Zvuk,
+  StulPrehled, Udalost, Scena, Ucastnik, ZaznamDeniku, Zeton, Zvuk, Npc, Cutscena, Statistiky,
 } from './types';
 
 const PIN_KLIC = 'dnd-scene-pin';
@@ -75,7 +75,7 @@ export const api = {
   /* ---------------------------------------------------------------- mapy */
   mapa: (mapaId: number) => volat<Mapa>(`/api/mapa?id=${mapaId}`),
   /** Pošli jen klíče, které se mění; každý se přepíše celý (např. celé pole tokeny). */
-  zmenitMapu: (mapaId: number, zmena: Partial<Pick<Mapa, 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled' | 'steny' | 'dynamika'>>) =>
+  zmenitMapu: (mapaId: number, zmena: Partial<Pick<Mapa, 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled' | 'steny' | 'dynamika' | 'doplnky'>>) =>
     volat<{ verze: number }>(`/api/mapa?id=${mapaId}`, { method: 'PATCH', body: JSON.stringify(zmena) }),
   smazatMapu: (mapaId: number) => volat<{ ok: true }>(`/api/mapa?id=${mapaId}`, { method: 'DELETE' }),
   kopieMapy: (mapaId: number) => volat<Mapa>(`/api/mapa?id=${mapaId}&akce=kopie`, { method: 'POST' }),
@@ -153,6 +153,9 @@ export const api = {
     volat<{ ok: true }>(`/api/mapa?id=${mapaId}&akce=pohybHrace`, { method: 'POST', body: JSON.stringify({ tokenId, x, y, k }) }),
   hodHrace: (id: string, k: string, hod: { vzorec: string; vysledky: number[]; modifikator: number; soucet: number; popis: string }) =>
     volat<{ id: number }>(`/api/stul?id=${id}&akce=hodHrace`, { method: 'POST', body: JSON.stringify({ ...hod, k }) }),
+  /** Hráč si upraví HP své postavy (záporné = zásah). */
+  hpHrace: (mapaId: number, tokenId: string, zmena: number, k: string) =>
+    volat<{ hp: number }>(`/api/mapa?id=${mapaId}&akce=hpHrace`, { method: 'POST', body: JSON.stringify({ tokenId, zmena, k }) }),
   /** Kdo jsem (podle klíče z odkazu) – bez PINu. */
   hracPodleKlice: (k: string) => volat<{ id: number; stulId: string; jmeno: string; postava: string; barva: string }>(`/api/hraci?k=${encodeURIComponent(k)}`),
   hraci: (id: string) => volat<Ucastnik[]>(`/api/hraci?stul=${id}`),
@@ -167,6 +170,15 @@ export const api = {
     }),
   novyOdkazHrace: (id: string, hracId: number) =>
     volat<{ ok: true }>(`/api/hraci?stul=${id}&akce=novyKlic`, { method: 'POST', body: JSON.stringify({ id: hracId }) }),
+
+  /* ---------------------------------------------------------------- NPC, cut-scény, statistiky */
+  ulozitNpc: (id: string, n: Omit<Npc, 'id' | 'poradi'> & { id?: number }) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=npc`, { method: 'POST', body: JSON.stringify(n) }),
+  smazatNpc: (id: string, npcId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&npc=${npcId}`, { method: 'DELETE' }),
+  ulozitCutscenu: (id: string, c: Omit<Cutscena, 'id' | 'poradi'> & { id?: number }) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=cutscena`, { method: 'POST', body: JSON.stringify(c) }),
+  smazatCutscenu: (id: string, cutscenaId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&cutscena=${cutscenaId}`, { method: 'DELETE' }),
+  statistiky: (id: string) => volat<Statistiky>(`/api/stul?id=${id}&statistiky`),
 
   nahratZvuk: (id: string, data: Blob, nazev: string) =>
     volat<Zvuk>(`/api/upload?id=${id}&druh=zvuk&nazev=${encodeURIComponent(nazev)}`, {

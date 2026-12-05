@@ -88,11 +88,13 @@ const JISKRY = Array.from({ length: 16 }, (_, i) => {
 });
 
 /** Animace veřejného hodu kostkou uprostřed obrazovky. Více hodů se řadí do fronty. */
-const Kostky = forwardRef<KostkyAPI, { onStart?: (krit: number) => void }>(function Kostky({ onStart }, ref) {
+const Kostky = forwardRef<KostkyAPI, { onStart?: (krit: number) => void; onDopad?: (h: HodKostkou) => void; skrytVykrik?: { nat20?: boolean; nat1?: boolean } }>(function Kostky({ onStart, onDopad, skrytVykrik }, ref) {
   const fronta = useRef<Polozka[]>([]);
   const uid = useRef(0);
   const onStartRef = useRef(onStart);
   onStartRef.current = onStart;
+  const onDopadRef = useRef(onDopad);
+  onDopadRef.current = onDopad;
   const [akt, setAkt] = useState<Polozka | null>(null);
   const aktRef = useRef<Polozka | null>(null);
   aktRef.current = akt;
@@ -147,6 +149,11 @@ const Kostky = forwardRef<KostkyAPI, { onStart?: (krit: number) => void }>(funct
       setTimeout(() => {
         clearInterval(iv);
         setFaze('dopad');
+        try {
+          onDopadRef.current?.(akt);
+        } catch (e) {
+          console.warn('Reakce na hod selhala', e);
+        }
       }, 1150),
     );
     const odejit = () => {
@@ -221,8 +228,8 @@ const Kostky = forwardRef<KostkyAPI, { onStart?: (krit: number) => void }>(funct
             <span className="tv-kostky-rovno">=</span>
             <span className="tv-kostky-vysl">{akt.soucet}</span>
           </div>
-          {k20 && <div className="tv-kostky-vykrik zlato">Přirozená 20!</div>}
-          {k1 && <div className="tv-kostky-vykrik cervene">Přirozená 1…</div>}
+          {k20 && !skrytVykrik?.nat20 && <div className="tv-kostky-vykrik zlato">Přirozená 20!</div>}
+          {k1 && !skrytVykrik?.nat1 && <div className="tv-kostky-vykrik cervene">Přirozená 1…</div>}
           {(akt.popis || akt.kdo) && (
             <div className="tv-kostky-popis">
               {akt.kdo && <span className="tv-kostky-kdo">{akt.kdo}</span>}

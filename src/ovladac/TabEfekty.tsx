@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { api } from '../api';
-import type { Atmosfera, Nadech, SynthZvuk, Udalost } from '../types';
+import type { Atmosfera, Nadech, Udalost } from '../types';
 import { haptika, Posuvnik, Sekce, Segment } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import CasPocasi from './CasPocasi';
 import KnihovnaVyber, { usePrehravac, ZVUKY_RYCHLE } from './KnihovnaVyber';
+import { SYNTH_ZVUKY as SYNTH } from './konstanty';
+import Reakce from './Reakce';
 
 const EFEKTY: { typ: 'blesk' | 'otres' | 'zasah' | 'vybuch' | 'kouzlo' | 'leceni'; popisek: string; ikona: string; barva: string }[] = [
   { typ: 'blesk', popisek: 'Blesk', ikona: '⚡', barva: '#f0e08a' },
@@ -34,19 +36,6 @@ const NADECHY: { klic: Nadech; popisek: string }[] = [
   { klic: 'jed', popisek: 'Jed' },
   { klic: 'zlato', popisek: 'Zlato' },
   { klic: 'noc', popisek: 'Noc' },
-];
-
-const SYNTH: { klic: SynthZvuk; popisek: string }[] = [
-  { klic: 'hrom', popisek: 'Hrom' },
-  { klic: 'vybuch', popisek: 'Výbuch' },
-  { klic: 'mec', popisek: 'Meč' },
-  { klic: 'kouzlo', popisek: 'Kouzlo' },
-  { klic: 'leceni', popisek: 'Léčení' },
-  { klic: 'srdce', popisek: 'Srdce' },
-  { klic: 'gong', popisek: 'Gong' },
-  { klic: 'vitr', popisek: 'Vítr' },
-  { klic: 'buben', popisek: 'Válečný buben' },
-  { klic: 'zvon', popisek: 'Zvon' },
 ];
 
 const MAX_ZVUK = 4 * 1024 * 1024;
@@ -239,6 +228,8 @@ export default function TabEfekty({ c }: { c: Ctx }) {
           onZmena={(v) => c.zmenit({ hlasitostEfektu: v })}
         />
       </Sekce>
+
+      <Reakce c={c} />
 
       <CasPocasi c={c} />
 

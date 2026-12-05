@@ -38,7 +38,9 @@ export function Modal({ titulek, onZavrit, children, sirka = 520, paticka }: { t
 export interface PoleFormulare {
   klic: string;
   popisek: string;
-  typ?: 'text' | 'url' | 'kategorie' | 'barva';
+  typ?: 'text' | 'url' | 'kategorie' | 'barva' | 'volba';
+  /** u typu 'volba': nabídka výběru */
+  moznosti?: { hodnota: string; popisek: string }[];
   vychozi?: string;
   placeholder?: string;
   povinne?: boolean;
@@ -118,6 +120,20 @@ export function FormularDialog({ zadani, onHotovo }: { zadani: ZadaniFormulare; 
                   <input type="color" value={hodnoty[p.klic]} onChange={(e) => nastav(p.klic, e.target.value)} title="Vlastní barva" />
                 </div>
               </div>
+            );
+          }
+          if (p.typ === 'volba') {
+            return (
+              <label key={p.klic} className="me-pole">
+                <span>{p.popisek}</span>
+                <select className="me-vstup" value={hodnoty[p.klic]} onChange={(e) => nastav(p.klic, e.target.value)}>
+                  {(p.moznosti ?? []).map((m) => (
+                    <option key={m.hodnota} value={m.hodnota}>
+                      {m.popisek}
+                    </option>
+                  ))}
+                </select>
+              </label>
             );
           }
           const ref = prvniTextove ? prvni : undefined;
@@ -303,7 +319,7 @@ const ZKRATKY: [string, string][] = [
   ['Shift + klik / rámeček', 'Přidat do výběru'],
   ['Alt při tažení', 'Bez přichytávání k mřížce'],
   ['Šipky', 'Posun výběru o políčko (Shift = 5 políček)'],
-  ['Delete', 'Smazat vybrané žetony nebo vybranou zeď'],
+  ['Delete', 'Smazat vybrané žetony, zeď, šablonu nebo zastávku trasy'],
   ['Ctrl + D', 'Duplikovat vybrané žetony'],
   ['Ctrl + A', 'Vybrat všechny žetony'],
   ['H', 'Skrýt / ukázat vybrané žetony hráčům'],
@@ -312,9 +328,12 @@ const ZKRATKY: [string, string][] = [
   ['W', 'Kreslit zdi (Esc / Enter / dvojklik ukončí)'],
   ['D', 'Kreslit dveře (klik v režimu výběru je otevře / zavře)'],
   ['O', 'Kreslit okna (blokují pohyb, ne výhled)'],
+  ['A', 'Šablony dosahu kouzel (klik = počátek, tažení = směr a velikost)'],
+  ['M', 'Pravítko (na mapě světa míle a dny cesty)'],
+  ['C', 'Trasa družiny (klik přidá zastávku, táhni zastávku)'],
   ['N', 'Náhled hráčů – to, co vidí televize'],
   ['] / [', 'Další / předchozí tah v iniciativě'],
-  ['Ctrl + Z', 'Zpět (žetony, mlha i zdi)'],
+  ['Ctrl + Z', 'Zpět (žetony, mlha, zdi, šablony i trasa)'],
   ['T', 'Ukázat tuto mapu na TV'],
   ['Esc', 'Zrušit výběr / rozpracovaný tvar'],
   ['?', 'Tato nápověda'],
