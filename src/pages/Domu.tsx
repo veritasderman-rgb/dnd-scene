@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, apiKampane, ChybaApi, nacistPin } from '../api';
+import { api, apiKampane, apiUcet, ChybaApi, nacistPin } from '../api';
+import type { Ja, Spoluvypravci } from '../api';
+import { nacistJa, odhlasit } from '../spolecne/Prihlaseni';
 import Pruvodce from '../navod/Pruvodce';
 import { PinVyzva } from '../ovladac/Komponenty';
 import type { KampanPrehled, StulPrehled } from '../types';
@@ -39,6 +41,75 @@ function primoPriprava(): string | null {
 }
 
 export default function Domu() {
+  const [ja, setJa] = useState<Ja | null>(null);
+  useEffect(() => {
+    nacistJa().then(setJa);
+  }, []);
+  if (!ja) return <p className="dm-tlumene dm-stred" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>Načítám…</p>;
+  if (!ja.prihlasen || !ja.ucet) return <Uvod />;
+  return <Seznam ja={ja} />;
+}
+
+/** Úvod pro nepřihlášené: co aplikace umí a přihlášení / registrace. */
+function Uvod() {
+  useEffect(() => {
+    document.title = 'DnD scéna';
+  }, []);
+  return (
+    <div className="dm">
+      <nav className="dm-horni" aria-label="Hlavní navigace">
+        <a href="/" className="dm-logo">
+          <span aria-hidden>✦</span> DnD scéna
+        </a>
+        <span className="dm-horni-vpravo">
+          <a href="/navod" className="dm-navod">Návod</a>
+          <a href="/ucet" className="dm-navod">Přihlásit se</a>
+        </span>
+      </nav>
+      <header className="dm-hlava dm-uvod-hlava">
+        <h1>DnD scéna</h1>
+        <p>Obrazy, hudba a efekty na televizi pro tvou herní družinu. Ty vypravuješ z telefonu, hráči sledují TV a mají vlastní odkazy v mobilu.</p>
+      </header>
+      <section className="dm-panel dm-uvitani">
+        <ul className="dm-kroky dm-uvod-body">
+          <li>
+            <span className="dm-cislo" aria-hidden>✦</span>
+            <div>
+              <b>Scény, mapy a hudba na televizi</b>
+              <span>Promítáš přes Chromecast nebo HDMI, mlha války a efekty jedním klepnutím.</span>
+            </div>
+          </li>
+          <li>
+            <span className="dm-cislo" aria-hidden>✦</span>
+            <div>
+              <b>Ovladač v kapse</b>
+              <span>Boj, iniciativa, hádanky, NPC i scénář sezení řídíš z telefonu nebo tabletu.</span>
+            </div>
+          </li>
+          <li>
+            <span className="dm-cislo" aria-hidden>✦</span>
+            <div>
+              <b>Hráči bez registrace</b>
+              <span>Každý hráč dostane osobní odkaz – kostky, mapa a pohyb postavy v mobilu. Účet potřebuje jen Pán jeskyně.</span>
+            </div>
+          </li>
+        </ul>
+        <div className="dm-uvod-tl">
+          <a className="dm-tl zlate" href="/ucet">Přihlásit se</a>
+          <a className="dm-tl" href="/ucet?registrace">Vytvořit účet</a>
+        </div>
+        <p className="dm-tlumene dm-pozn">
+          Registrace je zdarma. Nejdřív si můžeš přečíst <a href="/navod">návod</a>. Jak nakládáme s údaji, píšeme v <a href="/zasady">zásadách</a>.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function Seznam({ ja }: { ja: Ja }) {
+  const ucet = ja.ucet!;
+  const [spol, setSpol] = useState<Karta | null>(null);
+  const [puvodni, setPuvodni] = useState<Awaited<ReturnType<typeof apiUcet.bezVlastnika>> | null>(null);
   const [stoly, setStoly] = useState<Karta[] | null>(null);
   const [pin, setPin] = useState(false);
   const [chyba, setChyba] = useState<string | null>(null);
@@ -75,6 +146,23 @@ export default function Domu() {
   useEffect(() => {
     nacist();
   }, [nacist]);
+
+  const nacistPuvodni = useCallback(() => {
+    if (ucet.spravce) apiUcet.bezVlastnika().then(setPuvodni).catch(() => setPuvodni(null));
+  }, [ucet.spravce]);
+  useEffect(() => nacistPuvodni(), [nacistPuvodni]);
+
+  const prevzit = async (co: { stul?: string; kampan?: string }) => {
+    setPracuje(true);
+    try {
+      await apiUcet.prevzit(co);
+      nacistPuvodni();
+      await nacist();
+    } catch (err) {
+      chybaApi(err, 'Nepodařilo se převzít');
+    }
+    setPracuje(false);
+  };
 
   useEffect(() => {
     const f = () => setPriprava(primoPriprava());
@@ -290,6 +378,8 @@ export default function Domu() {
         </div>
         <div className="dm-cipy">
           {tady && <span className="dm-cip-druzina">Družina je tady</span>}
+          {s.role === 'spoluvypravec' && <span className="dm-cip-spol">Spoluvypravěč</span>}
+          {s.role === 'vlastnik' && (s.pocetSpoluvypravecu ?? 0) > 0 && <span>{s.pocetSpoluvypravecu === 1 ? '1 spoluvypravěč' : `${s.pocetSpoluvypravecu} spoluvypravěči`}</span>}
           <span>{sceny(s.pocetScen)}</span>
           <span>{hraci(s.pocetHracu ?? 0)}</span>
           <span className="dm-cip-cas">{s.upraveno ? `upraveno ${kdy(s.upraveno)}` : `založeno ${kdy(s.vytvoreno)}`}</span>
@@ -323,7 +413,10 @@ export default function Domu() {
             <a className="dm-tl maly" href={`/bestiar/${s.id}`}>
               Bestiář
             </a>
-            {kampan ? (
+            <button type="button" className="dm-tl maly" onClick={() => { setVic(null); setSpol(s); }}>
+              Spoluvypravěči…
+            </button>
+            {s.role !== 'spoluvypravec' && (kampan ? (
           <button type="button" className="dm-tl maly" onClick={() => { setVic(null); setVyjmout(s); }}>
             Vyjmout z kampaně
           </button>
@@ -331,16 +424,18 @@ export default function Domu() {
           <button type="button" className="dm-tl maly" onClick={() => otevritPridani(s)}>
             Přidat do kampaně…
           </button>
-        )}
+        ))}
         <button type="button" className="dm-tl maly" onClick={() => { setVic(null); setPrejmenovat({ id: s.id, text: s.nazev }); }}>
               Přejmenovat
             </button>
             <button type="button" className="dm-tl maly" disabled={zaloha === s.id} onClick={() => stahnout(s)} title="Stáhnout zálohu dobrodružství jako soubor JSON">
               {zaloha === s.id ? 'Stahuji…' : 'Záloha'}
             </button>
-            <button type="button" className="dm-tl maly nebezpecne" onClick={() => { setVic(null); setMazat(s); }}>
-              Smazat
-            </button>
+            {s.role !== 'spoluvypravec' && (
+              <button type="button" className="dm-tl maly nebezpecne" onClick={() => { setVic(null); setMazat(s); }}>
+                Smazat
+              </button>
+            )}
           </div>
         )}
       </li>
@@ -363,9 +458,17 @@ export default function Domu() {
         <a href="/" className="dm-logo">
           <span aria-hidden>✦</span> DnD scéna
         </a>
-        <a href="/navod" className="dm-navod">
-          Návod
-        </a>
+        <span className="dm-horni-vpravo">
+          <a href="/navod" className="dm-navod">
+            Návod
+          </a>
+          <span className="dm-ucet-cip" title={ucet.email}>
+            <span className="uc-cip-pismeno" aria-hidden>{(ucet.jmeno || ucet.email).charAt(0).toUpperCase()}</span>
+            <span className="dm-ucet-jmeno">{ucet.jmeno}</span>
+            <a href="/ucet">Účet</a>
+            <button type="button" onClick={() => odhlasit('/')}>Odhlásit</button>
+          </span>
+        </span>
       </nav>
 
       {chyba && (
@@ -388,6 +491,32 @@ export default function Domu() {
           </header>
 
           {stoly === null && !chyba && <p className="dm-tlumene dm-stred">Načítám…</p>}
+
+          {puvodni && (puvodni.stoly.length > 0 || puvodni.kampane.length > 0) && (
+            <section className="dm-panel dm-prevzit">
+              <h2>Převzít původní dobrodružství</h2>
+              <p className="dm-tlumene">
+                Tato dobrodružství vznikla před zavedením účtů a nemají vlastníka – dál fungují přes přímé odkazy jako dřív. Když si je převezmete, uvidíte je tady a budou chráněná vaším účtem. Odkazy hráčů i TV se nemění.
+              </p>
+              <ul className="dm-prevzit-seznam">
+                {puvodni.kampane.map((k) => (
+                  <li key={`k-${k.id}`}>
+                    <span><small>Kampaň</small> {k.nazev}</span>
+                    <button type="button" className="dm-tl maly zlate" disabled={pracuje} onClick={() => prevzit({ kampan: k.id })}>Převzít kampaň</button>
+                  </li>
+                ))}
+                {puvodni.stoly.map((x) => (
+                  <li key={`s-${x.id}`}>
+                    <span>
+                      <small>Dobrodružství</small> {x.nazev}{' '}
+                      <a href={`/ovladac/${x.id}`} className="dm-prevzit-odkaz">otevřít</a>
+                    </span>
+                    <button type="button" className="dm-tl maly zlate" disabled={pracuje} onClick={() => prevzit({ stul: x.id })}>Převzít</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {prazdno && (
             <section className="dm-panel dm-uvitani">
@@ -626,6 +755,8 @@ export default function Domu() {
         );
       })()}
 
+      {spol && <SpoluvypravciDialog stul={spol} zavrit={() => { setSpol(null); nacist(); }} />}
+
       {mazat && (
         <div className="dm-zavesa" role="presentation" onClick={() => !maze && setMazat(null)}>
           <div className="dm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dm-mazat-nadpis" onClick={(e) => e.stopPropagation()}>
@@ -645,6 +776,106 @@ export default function Domu() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Spoluvypravěči dobrodružství: vlastník zve další Pány jeskyně e-mailem, spoluvypravěč může odejít. */
+function SpoluvypravciDialog({ stul, zavrit }: { stul: Karta; zavrit: () => void }) {
+  const [data, setData] = useState<Spoluvypravci | null>(null);
+  const [email, setEmail] = useState('');
+  const [hlaska, setHlaska] = useState<{ text: string; chyba?: boolean } | null>(null);
+  const [pracuje, setPracuje] = useState(false);
+  const nacist = useCallback(() => {
+    apiUcet.spoluvypravci(stul.id).then(setData).catch((e) => setHlaska({ text: e instanceof Error ? e.message : 'Nepodařilo se načíst', chyba: true }));
+  }, [stul.id]);
+  useEffect(() => nacist(), [nacist]);
+  const vlastnik = data?.role === 'vlastnik';
+
+  const pozvat = async (e: FormEvent) => {
+    e.preventDefault();
+    setPracuje(true);
+    setHlaska(null);
+    try {
+      const r = await apiUcet.pozvatSpoluvypravece(stul.id, email.trim());
+      setHlaska({
+        text: r.stav === 'pridan'
+          ? `${r.jmeno} má teď k dobrodružství přístup.${r.overen ? '' : ' (Jeho e-mail zatím není ověřený – zkontrolujte, že je to opravdu on.)'}`
+          : r.odeslano
+            ? 'Tento e-mail zatím nemá účet. Poslali jsme pozvánku s odkazem na registraci – přístup dostane po ověření e-mailu.'
+            : 'Tento e-mail zatím nemá účet. Pozvánka čeká: jakmile si s tímto e-mailem založí a ověří účet, dostane přístup.',
+      });
+      setEmail('');
+      nacist();
+    } catch (err) {
+      setHlaska({ text: err instanceof Error ? err.message : 'Pozvání se nepovedlo', chyba: true });
+    }
+    setPracuje(false);
+  };
+
+  const odebrat = async (f: () => Promise<unknown>, odchod = false) => {
+    setPracuje(true);
+    try {
+      await f();
+      if (odchod) zavrit();
+      else nacist();
+    } catch (err) {
+      setHlaska({ text: err instanceof Error ? err.message : 'Nepovedlo se', chyba: true });
+    }
+    setPracuje(false);
+  };
+
+  return (
+    <div className="dm-zavesa" role="presentation" onClick={() => !pracuje && zavrit()}>
+      <div className="dm-dialog dm-spol" role="dialog" aria-modal="true" aria-labelledby="dm-spol-nadpis" onClick={(e) => e.stopPropagation()}>
+        <h3 id="dm-spol-nadpis">Spoluvypravěči</h3>
+        <p className="dm-tlumene">
+          Spoluvypravěč je další Pán jeskyně s vlastním účtem, který může dobrodružství <b>„{stul.nazev}“</b> připravovat a řídit. Hráči spoluvypravěče nepotřebují – stačí jim jejich odkazy.
+        </p>
+        {data === null ? (
+          <p className="dm-tlumene">Načítám…</p>
+        ) : (
+          <ul className="dm-spol-seznam">
+            {data.vlastnik && (
+              <li>
+                <span><b>{data.vlastnik.jmeno}</b> <small>{data.vlastnik.email}</small></span>
+                <span className="dm-tlumene">vlastník</span>
+              </li>
+            )}
+            {data.spravci.map((x) => (
+              <li key={x.id}>
+                <span><b>{x.jmeno}</b> <small>{x.email}{x.overen ? '' : ' · neověřený e-mail'}</small></span>
+                {(vlastnik || x.id === data.ja) && (
+                  <button type="button" className="dm-tl maly" disabled={pracuje} onClick={() => odebrat(() => apiUcet.odebratSpoluvypravece(stul.id, x.id), x.id === data.ja)}>
+                    {x.id === data.ja ? 'Odejít' : 'Odebrat'}
+                  </button>
+                )}
+              </li>
+            ))}
+            {data.pozvanky.map((x) => (
+              <li key={x.email}>
+                <span><b>{x.email}</b> <small>čeká na registraci</small></span>
+                {vlastnik && (
+                  <button type="button" className="dm-tl maly" disabled={pracuje} onClick={() => odebrat(() => apiUcet.zrusitPozvanku(stul.id, x.email))}>
+                    Zrušit
+                  </button>
+                )}
+              </li>
+            ))}
+            {!data.spravci.length && !data.pozvanky.length && <li className="dm-tlumene">Zatím žádní spoluvypravěči.</li>}
+          </ul>
+        )}
+        {vlastnik && (
+          <form className="dm-novy" onSubmit={pozvat}>
+            <input type="email" placeholder="E-mail spoluvypravěče" aria-label="E-mail spoluvypravěče" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <button type="submit" className="dm-tl zlate" disabled={pracuje || !email.trim()}>Pozvat</button>
+          </form>
+        )}
+        {hlaska && <p className={hlaska.chyba ? 'dm-spol-chyba' : 'dm-poznamka'} role="status">{hlaska.text}</p>}
+        <div className="dm-dialog-tl">
+          <button type="button" className="dm-tl" onClick={zavrit}>Zavřít</button>
+        </div>
+      </div>
     </div>
   );
 }

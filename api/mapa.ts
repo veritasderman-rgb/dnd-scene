@@ -1,4 +1,7 @@
-import { chyba, json, nacistMapu, nahledYoutube, overitPin, parametr, smazatSoubor, sql, youtubeId, zapsatDenik, zvysitVerzi } from './_lib.js';
+import {
+  chyba, json, nacistMapu, nahledYoutube, overitPristup, parametr, prepocitatVyuzitiStolu, pristupKMape, smazatSoubor, smiVidetVse, sql, verejnaMapa,
+  youtubeId, zapsatDenik, zvysitVerzi,
+} from './_lib.js';
 import type { Mapa, TahBoje } from '../src/types.js';
 import { sloucitStav, vychoziMrizka } from '../src/types.js';
 import { seraditIniciativu } from '../src/odpocty.js';
@@ -7,12 +10,14 @@ import { VYCHOZI_RYCHLOST, delkaTrasy, maxPohyb, metryText, novyTah, overitTrasu
 const bezDiakritiky = (s: string | null | undefined) =>
   (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
-/** GET /api/mapa?id=MAPA — celá mapa (mřížka, mlha, žetony). Čte i televize, proto bez PINu. */
+/** GET /api/mapa?id=MAPA — celá mapa (mřížka, mlha, žetony). Čte i televize, proto bez přihlášení (u vlastněných dobrodružství bez skrytých žetonů). */
 export async function GET(req: Request) {
   const id = Number(parametr(req, 'id'));
   if (!id) return chyba('Chybí id');
   const mapa = await nacistMapu(id);
   if (!mapa) return chyba('Mapa neexistuje', 404);
+  const v = (await sql()`SELECT vlastnik FROM stoly WHERE id = ${mapa.stulId}`) as { vlastnik: string | null }[];
+  if (v[0]?.vlastnik && !(await smiVidetVse(req, mapa.stulId, v[0].vlastnik))) return json(verejnaMapa(mapa));
   return json(mapa);
 }
 
@@ -132,11 +137,10 @@ export async function POST(req: Request) {
     return json({ hp: nove });
   }
 
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
-
   if (akce === 'youtube') {
     const stul = parametr(req, 'stul');
+    const zamitnuto = await overitPristup(req, stul);
+    if (zamitnuto) return zamitnuto;
     if (!stul) return chyba('Chybí stul');
     const telo = (await req.json().catch(() => ({}))) as { url?: string; nazev?: string };
     const yt = youtubeId(String(telo.url || ''));
@@ -153,9 +157,11 @@ export async function POST(req: Request) {
 
   if (akce === 'kopie') {
     const id = Number(parametr(req, 'id'));
+    const p = await pristupKMape(req, id);
+    if (!p.ok) return p.odpoved;
     const rows = (await db`
       INSERT INTO mapy (stul_id, nazev, podklad, mrizka, mlha, tokeny, pohled, steny, dynamika, doplnky)
-      SELECT stul_id, nazev || ' (kopie)', podklad - 'klic', mrizka, mlha, tokeny, pohled, steny, dynamika, doplnky FROM mapy WHERE id = ${id}
+      SELECT stul_id, nazev || ' (kopie)', podklad - 'klic' - 'velikost', mrizka, mlha, tokeny, pohled, steny, dynamika, doplnky FROM mapy WHERE id = ${id}
       RETURNING id, stul_id AS "stulId"`) as { id: number; stulId: string }[];
     if (!rows.length) return chyba('Mapa neexistuje', 404);
     await zvysitVerzi(rows[0].stulId);
@@ -170,10 +176,10 @@ export async function POST(req: Request) {
  * Každý poslaný klíč se přepíše celý. Zvýší verzi mapy i dobrodružství (televize si mapu načte znovu).
  */
 export async function PATCH(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const id = Number(parametr(req, 'id'));
   if (!id) return chyba('Chybí id');
+  const p = await pristupKMape(req, id);
+  if (!p.ok) return p.odpoved;
   const z = (await req.json().catch(() => null)) as Partial<Mapa> | null;
   if (!z || typeof z !== 'object') return chyba('Neplatná data');
   const db = sql();
@@ -198,10 +204,10 @@ export async function PATCH(req: Request) {
 
 /** DELETE /api/mapa?id=MAPA */
 export async function DELETE(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const id = Number(parametr(req, 'id'));
   if (!id) return chyba('Chybí id');
+  const p = await pristupKMape(req, id);
+  if (!p.ok) return p.odpoved;
   const db = sql();
   const rows = (await db`DELETE FROM mapy WHERE id = ${id} RETURNING stul_id AS "stulId", podklad`) as {
     stulId: string;
@@ -210,6 +216,7 @@ export async function DELETE(req: Request) {
   if (!rows.length) return chyba('Mapa neexistuje', 404);
   if (rows[0].podklad?.klic) await smazatSoubor(rows[0].podklad.klic);
   await db`UPDATE stoly SET stav = stav || '{"mapa": null, "rezim": "scena"}'::jsonb WHERE id = ${rows[0].stulId} AND (stav->>'mapa')::bigint = ${id}`;
+  await prepocitatVyuzitiStolu(rows[0].stulId);
   await zvysitVerzi(rows[0].stulId);
   return json({ ok: true });
 }

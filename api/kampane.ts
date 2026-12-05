@@ -1,4 +1,4 @@
-import { chyba, json, nahodneId, overitPin, parametr, sql, zapsatDenik } from './_lib.js';
+import { chyba, json, nahodneId, overitPristup, overitPristupKampan, overitPuvod, parametr, sql, ucetZPozadavku, zapsatDenik } from './_lib.js';
 import type { ClenDruziny, DobrodruzstviKampane, KampanDetail, KampanPrehled, NepritelKampane, NpcKampane, ZaznamKroniky } from '../src/types.js';
 import { popisData } from '../src/harptos.js';
 
@@ -69,22 +69,26 @@ function dulezity(z: { typ: string; text: string; data: Record<string, unknown> 
  * GET /api/kampane?id=K&kronika — kronika kampaně jako Markdown ke stažení.
  */
 export async function GET(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const db = sql();
   const id = parametr(req, 'id');
 
   if (!id) {
+    // jen kampaně přihlášeného účtu (bez přihlášení prázdný seznam)
+    const ucet = await ucetZPozadavku(req);
+    if (!ucet) return json([]);
     const kampane = (await db`
       SELECT k.id, k.nazev, k.popis, k.aktivni_stul AS "aktivniStul", a.nazev AS "aktivniNazev", k.vytvoreno, k.upraveno,
         coalesce((SELECT json_agg(json_build_object('id', s.id, 'nazev', s.nazev) ORDER BY s.vytvoreno) FROM stoly s WHERE s.kampan_id = k.id), '[]'::json) AS dobrodruzstvi,
         coalesce((SELECT json_agg(json_build_object('id', u.id, 'jmeno', u.jmeno, 'postava', u.postava, 'barva', u.barva, 'zeton', u.zeton, 'portret', u.portret, 'stulId', u.stul_id) ORDER BY u.id)
           FROM ucastnici u WHERE u.kampan_id = k.id), '[]'::json) AS druzina
       FROM kampane k LEFT JOIN stoly a ON a.id = k.aktivni_stul
+      WHERE k.vlastnik = ${ucet.id}
       ORDER BY greatest(k.upraveno, coalesce(a.upraveno, k.upraveno)) DESC`) as KampanPrehled[];
     return json(kampane.map((k) => ({ ...k, druzina: k.druzina.map(clen) })));
   }
 
+  const zamitnuto = await overitPristupKampan(req, id, { cteni: true });
+  if (zamitnuto) return zamitnuto;
   const kampan = await nacistKampan(db, id);
   if (!kampan) return chyba('Kampaň neexistuje', 404);
 
@@ -151,8 +155,8 @@ export async function GET(req: Request) {
  * POST /api/kampane?akce=prevzitNepratele { kampan, ids, do } — kopie vlastních nepřátel do jiného dobrodružství kampaně.
  */
 export async function POST(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
+  const puvod = overitPuvod(req);
+  if (puvod) return puvod;
   const db = sql();
   const akce = parametr(req, 'akce');
   const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -162,6 +166,8 @@ export async function POST(req: Request) {
     const popis = String(telo.popis ?? '').slice(0, 4000);
     const kid = telo.id ? String(telo.id) : '';
     if (kid) {
+      const z = await overitPristupKampan(req, kid);
+      if (z) return z;
       const rows = (await db`
         UPDATE kampane SET nazev = coalesce(nullif(${nazev}, ''), nazev),
           popis = CASE WHEN ${telo.popis !== undefined} THEN ${popis} ELSE popis END, upraveno = now()
@@ -169,17 +175,24 @@ export async function POST(req: Request) {
       if (!rows.length) return chyba('Kampaň neexistuje', 404);
       return json({ id: kid });
     }
+    const ucet = await ucetZPozadavku(req);
+    if (!ucet) return json({ chyba: 'Pro založení kampaně se přihlaste', prihlaseni: true }, 401);
     const id = nahodneId();
-    await db`INSERT INTO kampane (id, nazev, popis) VALUES (${id}, ${nazev || 'Nová kampaň'}, ${popis})`;
+    await db`INSERT INTO kampane (id, nazev, popis, vlastnik) VALUES (${id}, ${nazev || 'Nová kampaň'}, ${popis}, ${ucet.id})`;
     return json({ id });
   }
 
   const kampanId = String(telo.kampan ?? '');
-  const kampan = kampanId ? await nacistKampan(db, kampanId) : null;
+  if (!kampanId) return chyba('Kampaň neexistuje', 404);
+  const zamitnuto = await overitPristupKampan(req, kampanId);
+  if (zamitnuto) return zamitnuto;
+  const kampan = await nacistKampan(db, kampanId);
   if (!kampan) return chyba('Kampaň neexistuje', 404);
 
   if (akce === 'pridat') {
     const stul = String(telo.stul ?? '');
+    const bezPristupu = await overitPristup(req, stul, { jenVlastnik: true });
+    if (bezPristupu) return bezPristupu;
     const s = (await db`SELECT id, nazev, kampan_id AS "kampanId" FROM stoly WHERE id = ${stul}`) as { id: string; nazev: string; kampanId: string | null }[];
     if (!s.length) return chyba('Dobrodružství neexistuje', 404);
     if (s[0].kampanId === kampan.id) return json({ ok: true });
@@ -288,10 +301,10 @@ export async function POST(req: Request) {
 
 /** DELETE /api/kampane?id=K — zruší kampaň. Dobrodružství ani hráče nemaže, jen je odpojí. */
 export async function DELETE(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
+  const zamitnuto = await overitPristupKampan(req, id);
+  if (zamitnuto) return zamitnuto;
   const db = sql();
   await db`UPDATE ucastnici SET kampan_id = NULL WHERE kampan_id = ${id}`;
   await db`UPDATE stoly SET kampan_id = NULL, verze = verze + 1 WHERE kampan_id = ${id}`;

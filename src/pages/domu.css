@@ -166,3 +166,32 @@
   .dm-kampan-seznam { padding-left: 8px; }
   .dm-karta.v-kampani { padding: 12px; }
 }
+
+/* ===== účty: hlavička, úvod, převzetí, spoluvypravěči ===== */
+.dm-horni-vpravo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.dm-ucet-cip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px 0 6px; border: 1px solid var(--linka); border-radius: 12px; background: var(--panel); font-size: 14px; }
+.dm-ucet-jmeno { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.dm-ucet-cip a, .dm-ucet-cip button { color: var(--zlato-svetle); text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; padding: 6px 6px; border-radius: 8px; }
+.dm-ucet-cip a:hover, .dm-ucet-cip button:hover { background: var(--panel-2); }
+.dm-uvod-hlava p { max-width: 560px; margin-left: auto; margin-right: auto; }
+.dm-uvod-body .dm-cislo { color: var(--zlato); }
+.dm-uvod-tl { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+.dm-uvod-tl .dm-tl { min-width: 160px; }
+.dm-cipy .dm-cip-spol { border-color: rgba(127,184,216,.5); color: var(--led); }
+.dm-prevzit { border-color: rgba(212,165,74,.5); }
+.dm-prevzit-seznam, .dm-spol-seznam { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.dm-prevzit-seznam li, .dm-spol-seznam li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--linka); border-radius: 10px; }
+.dm-prevzit-seznam small, .dm-spol-seznam small { color: var(--text-tlumeny); font-size: 12px; }
+.dm-prevzit-seznam li > span { min-width: 0; overflow-wrap: anywhere; }
+.dm-prevzit-seznam small { display: block; text-transform: uppercase; letter-spacing: .08em; }
+.dm-prevzit-odkaz { color: var(--zlato-svetle); font-size: 13px; }
+.dm-spol-seznam li > span { min-width: 0; overflow-wrap: anywhere; }
+.dm-spol .dm-novy { margin-top: 14px; }
+.dm-spol-chyba { color: #f2a59e; background: rgba(184,50,42,.15); border: 1px solid rgba(184,50,42,.5); border-radius: 10px; padding: 10px 12px; }
+@media (max-width: 560px) {
+  .dm-ucet-jmeno { display: none; }
+}
+.dm-logo { white-space: nowrap; }
+@media (max-width: 560px) {
+  .dm-horni-vpravo:has(.dm-ucet-cip) > .dm-navod { display: none; }
+}

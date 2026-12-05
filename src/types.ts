@@ -229,6 +229,9 @@ export interface StulPrehled {
   pocetHracu?: number;
   /** id kampaně, do které dobrodružství patří */
   kampanId?: string | null;
+  /** vztah přihlášeného účtu k dobrodružství */
+  role?: 'vlastnik' | 'spoluvypravec';
+  pocetSpoluvypravecu?: number;
 }
 
 export interface Stul {
@@ -549,13 +552,18 @@ export interface BestiePrehled {
   cr: number | null;
   ac: number | null;
   hp: number | null;
+  /** prostředí, kam stvůra patří: 'sever', 'podtemno' */
+  prostredi: string[];
+  /** zdrojový dokument a licence (SRD 5.2/5.1 = CC BY 4.0, knihy Kobold Press / EN Publishing = OGL 1.0a) */
+  zdroj: string;
+  licence: string;
+  /** klíč dokumentu v Open5e (srd-2024, srd-2014, tob-2023, tob2, tob3, ccdx, a5e-mm) */
+  zdrojKlic: string | null;
 }
 
 export interface Bestie extends BestiePrehled {
   hpVzorec: string | null;
   staty: Statblok;
-  zdroj: string;
-  licence: string;
 }
 
 export type UpravaNepritele = 'zaklad' | 'slabsi' | 'silnejsi' | 'vlastni';

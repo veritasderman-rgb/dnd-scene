@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { nacistPin, ulozitPin } from '../api';
+import { chcePrihlaseni, nacistPin, ulozitPin } from '../api';
+import { PrihlaseniVyzva } from '../spolecne/Prihlaseni';
 import type { Stav, Stul } from '../types';
 import Tip from '../spolecne/Tip';
 
@@ -198,6 +199,8 @@ export function Segment<T extends string>({
 
 export function PinVyzva({ onOk, text }: { onOk: () => void; text?: string }) {
   const [pin, setPin] = useState(nacistPin());
+  // dobrodružství s vlastníkem: místo PINu přihlášení účtem
+  if (chcePrihlaseni()) return <PrihlaseniVyzva onOk={onOk} />;
   return (
     <form
       className="ov-pin"

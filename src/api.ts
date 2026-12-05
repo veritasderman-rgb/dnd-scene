@@ -25,9 +25,37 @@ export function ulozitPin(pin: string) {
 }
 
 export class ChybaApi extends Error {
+  /** dobrodružství má vlastníka a požadavek nemá přístup → místo PINu je potřeba přihlášení */
+  prihlaseni = false;
+  /** přihlášený účet nemá k dobrodružství přístup (403) */
+  jinyUcet = false;
   constructor(message: string, public status: number) {
     super(message);
   }
+}
+
+/** Poslední odmítnutí kvůli chybějícímu přihlášení (pro stránky PJ, které jinak ukazují obrazovku s PINem). */
+let posledniPrihlaseni: { jinyUcet: boolean } | null = null;
+/** Má obrazovka „PIN“ místo toho ukázat přihlášení účtem? */
+export function chcePrihlaseni() {
+  return posledniPrihlaseni;
+}
+export function zapomenoutPrihlaseni() {
+  posledniPrihlaseni = null;
+}
+
+function chybaZOdpovedi(data: unknown, status: number) {
+  const d = data as { chyba?: string; prihlaseni?: boolean; jinyUcet?: boolean };
+  // 403 kvůli účtu se pro stránky chová jako 401 (ukážou přihlášení), původní kód zůstane ve zprávě
+  const e = new ChybaApi(d.chyba || `Chyba ${status}`, d.prihlaseni ? 401 : status);
+  if (d.prihlaseni) {
+    e.prihlaseni = true;
+    e.jinyUcet = Boolean(d.jinyUcet);
+    posledniPrihlaseni = { jinyUcet: e.jinyUcet };
+  } else if (status === 401) {
+    posledniPrihlaseni = null;
+  }
+  return e;
 }
 
 async function volat<T>(cesta: string, init: RequestInit = {}): Promise<T> {
@@ -37,9 +65,10 @@ async function volat<T>(cesta: string, init: RequestInit = {}): Promise<T> {
   if (init.body && typeof init.body === 'string' && !headers.has('content-type')) {
     headers.set('content-type', 'application/json');
   }
-  const res = await fetch(cesta, { ...init, headers, cache: 'no-store' });
+  // cookie relace (HttpOnly) posílá prohlížeč sám – jen na stejný web
+  const res = await fetch(cesta, { ...init, headers, cache: 'no-store', credentials: 'same-origin' });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ChybaApi((data as { chyba?: string }).chyba || `Chyba ${res.status}`, res.status);
+  if (!res.ok) throw chybaZOdpovedi(data, res.status);
   // ostatní záložky (TV přes HDMI) se po změně na serveru hned zeptají, nečekají na další kolo pollingu
   const metoda = (init.method || 'GET').toUpperCase();
   if (metoda !== 'GET' && !BEZ_NAPOVEDY.test(cesta) && !(metoda === 'PATCH' && /^\/api\/(stul|mapa)\?id=[^&]+$/.test(cesta))) naznacitZmenu(cesta);
@@ -94,11 +123,13 @@ async function zmenitMapuSKanalem(mapaId: number, zmena: ZmenaMapyKanal, seq?: n
 }
 
 export const api = {
+  /** Dobrodružství přihlášeného účtu (bez přihlášení prázdné pole). */
   seznamStolu: () => volat<StulPrehled[]>('/api/stoly'),
   novyStul: (nazev: string) => volat<{ id: string; nazev: string }>('/api/stoly', { method: 'POST', body: JSON.stringify({ nazev }) }),
   smazatStul: (id: string) => volat<{ ok: true }>(`/api/stoly?id=${id}`, { method: 'DELETE' }),
 
-  stul: (id: string) => volat<Stul>(`/api/stul?id=${id}`),
+  /** Celé dobrodružství pro stránky PJ (bez přístupu 401 → přihlášení nebo PIN). */
+  stul: (id: string) => volat<Stul>(`/api/stul?id=${id}&pj`),
   /** Pošli celé klíče nejvyšší úrovně, např. { text: {...celý objekt...} } nebo { tma: 0.5 }. */
   zmenitStav: (id: string, zmena: Partial<Stav>) => zmenitStavSKanalem(id, zmena),
   /** Jednorázová událost; okamžitě ji dostanou i ostatní záložky (TV přes HDMI). */
@@ -453,11 +484,8 @@ export const apiKampane = {
     const headers = new Headers();
     const pin = nacistPin();
     if (pin) headers.set('x-pin', pin);
-    const res = await fetch(`/api/kampane?id=${encodeURIComponent(id)}&kronika`, { headers, cache: 'no-store' });
-    if (!res.ok) {
-      const d = (await res.json().catch(() => ({}))) as { chyba?: string };
-      throw new ChybaApi(d.chyba || `Chyba ${res.status}`, res.status);
-    }
+    const res = await fetch(`/api/kampane?id=${encodeURIComponent(id)}&kronika`, { headers, cache: 'no-store', credentials: 'same-origin' });
+    if (!res.ok) throw chybaZOdpovedi(await res.json().catch(() => ({})), res.status);
     const nazev = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'kronika.md';
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
@@ -470,3 +498,72 @@ export const apiKampane = {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   },
 };
+
+/* ---------------------------------------------------------------- účty Pánů jeskyně */
+export interface UcetInfo {
+  id: string;
+  email: string;
+  jmeno: string;
+  overen: boolean;
+  spravce: boolean;
+  ulozenoBajtu: number;
+  limitBajtu: number;
+  maHeslo: boolean;
+}
+export interface Ja {
+  prihlasen: boolean;
+  /** jdou posílat e-maily (přihlášení odkazem, obnova hesla) */
+  posta: boolean;
+  ucet?: UcetInfo;
+}
+export interface RelaceUctu {
+  id: string;
+  vytvoreno: string;
+  vyprsi: string;
+  zarizeni: string;
+  aktualni: boolean;
+}
+export interface Spoluvypravci {
+  vlastnik: { id: string; jmeno: string; email: string } | null;
+  spravci: { id: string; jmeno: string; email: string; overen: boolean; pridano: string }[];
+  pozvanky: { email: string; vytvoreno: string }[];
+  role: 'vlastnik' | 'spoluvypravec' | 'puvodni';
+  ja: string | null;
+}
+const postUcet = <T,>(akce: string, telo: Record<string, unknown> = {}) =>
+  volat<T>(`/api/ucet?akce=${akce}`, { method: 'POST', body: JSON.stringify(telo) });
+
+export const apiUcet = {
+  ja: () => volat<Ja>('/api/ucet?akce=ja'),
+  registrace: (email: string, jmeno: string, heslo: string) => postUcet<{ ok: true; overeniOdeslano: boolean }>('registrace', { email, jmeno, heslo }),
+  prihlaseni: (email: string, heslo: string) => postUcet<{ ok: true }>('prihlaseni', { email, heslo }),
+  odkaz: (email: string) => postUcet<{ ok: true; zprava: string }>('odkaz', { email }),
+  zapomenute: (email: string) => postUcet<{ ok: true; zprava: string }>('zapomenute', { email }),
+  overitToken: (token: string) => postUcet<{ ok: true }>('overit', { token }),
+  overitKod: (email: string, kod: string) => postUcet<{ ok: true }>('overit', { email, kod }),
+  noveHesloTokenem: (token: string, nove: string) => postUcet<{ ok: true }>('zmenaHesla', { token, nove }),
+  zmenaHesla: (stare: string, nove: string) => postUcet<{ ok: true }>('zmenaHesla', { stare, nove }),
+  profil: (jmeno: string) => postUcet<{ ok: true }>('profil', { jmeno }),
+  overeniZnovu: () => postUcet<{ ok: true; zprava: string }>('overeniZnovu'),
+  odhlaseni: () => postUcet<{ ok: true }>('odhlaseni'),
+  relace: () => volat<RelaceUctu[]>('/api/ucet?akce=relace'),
+  odhlasitVsude: () => postUcet<{ ok: true }>('odhlasitVsude'),
+  odhlasitRelaci: (id: string) => postUcet<{ ok: true }>('odhlasitRelaci', { id }),
+  prepocitat: () => postUcet<{ ulozenoBajtu: number }>('prepocitat'),
+  smazat: (email: string) => postUcet<{ ok: true; smazanoDobrodruzstvi: number }>('smazat', { email }),
+  bezVlastnika: () => volat<{ stoly: { id: string; nazev: string; upraveno: string; kampanId: string | null }[]; kampane: { id: string; nazev: string; upraveno: string }[] }>('/api/ucet?akce=bezVlastnika'),
+  prevzit: (co: { stul?: string; kampan?: string }) => postUcet<{ ok: true }>('prevzit', co),
+  spoluvypravci: (stul: string) => volat<Spoluvypravci>(`/api/stoly?spoluvypravci=${encodeURIComponent(stul)}`),
+  pozvatSpoluvypravece: (stul: string, email: string) =>
+    volat<{ ok: true; stav: 'pridan' | 'pozvan'; jmeno?: string; overen?: boolean; odeslano?: boolean }>('/api/stoly?akce=spoluvypravec', { method: 'POST', body: JSON.stringify({ stul, email }) }),
+  odebratSpoluvypravece: (stul: string, ucet: string) =>
+    volat<{ ok: true }>(`/api/stoly?id=${encodeURIComponent(stul)}&spoluvypravec=${encodeURIComponent(ucet)}`, { method: 'DELETE' }),
+  zrusitPozvanku: (stul: string, email: string) =>
+    volat<{ ok: true }>(`/api/stoly?id=${encodeURIComponent(stul)}&pozvanka=${encodeURIComponent(email)}`, { method: 'DELETE' }),
+};
+
+export function velikostText(b: number) {
+  if (b < 1024 * 1024) return `${Math.max(0, Math.round(b / 1024))} kB`;
+  if (b < 1024 * 1024 * 1024) return `${(b / 1048576).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} MB`;
+  return `${(b / 1073741824).toLocaleString('cs-CZ', { maximumFractionDigits: 2 })} GB`;
+}

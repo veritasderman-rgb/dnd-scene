@@ -1,4 +1,4 @@
-import { chyba, json, nacistStul, parametr, sql } from './_lib.js';
+import { chyba, json, nacistStul, parametr, smiVidetVse, sql, verejnyStul } from './_lib.js';
 import type { PollOdpoved, UdalostZaznam } from '../src/types.js';
 
 /**
@@ -13,14 +13,14 @@ export async function GET(req: Request) {
   const e = Number(parametr(req, 'e') ?? -1);
 
   const rows = (await sql()`
-    SELECT s.verze,
+    SELECT s.verze, s.vlastnik,
       (SELECT coalesce(max(u.id), 0) FROM udalosti u WHERE u.stul_id = s.id) AS posledni,
       CASE WHEN ${e} < 0 THEN '[]'::json ELSE (
         SELECT coalesce(json_agg(json_build_object('id', u.id, 'typ', u.typ, 'data', u.data) ORDER BY u.id), '[]'::json)
         FROM udalosti u
         WHERE u.stul_id = s.id AND u.id > ${e} AND u.vytvoreno > now() - interval '20 seconds'
       ) END AS udalosti
-    FROM stoly s WHERE s.id = ${id}`) as { verze: number; posledni: number; udalosti: UdalostZaznam[] }[];
+    FROM stoly s WHERE s.id = ${id}`) as { verze: number; vlastnik: string | null; posledni: number; udalosti: UdalostZaznam[] }[];
 
   if (!rows.length) return chyba('Stůl neexistuje', 404);
   const r = rows[0];
@@ -31,7 +31,8 @@ export async function GET(req: Request) {
   };
   if (r.verze !== v) {
     const stul = await nacistStul(id);
-    if (stul) odpoved.stul = stul;
+    // dobrodružství s vlastníkem: TV a hráči bez přihlášení dostanou veřejnou podobu (bez řešení, poznámek, skrytých žetonů…)
+    if (stul) odpoved.stul = r.vlastnik && !(await smiVidetVse(req, id, r.vlastnik)) ? verejnyStul(stul) : stul;
   }
   return json(odpoved);
 }

@@ -1,6 +1,6 @@
 import {
-  chyba, json, nacistMapu, nahledYoutube, nahodneId, odhadnoutTyp, overitPin, parametr, PRIPONY_OBRAZKU, rozmeryObrazku,
-  sql, stahnout, ulozitSoubor, verejnaUrl, youtubeId, zvysitVerzi,
+  chyba, json, kontrolaKvoty, nacistMapu, nahledYoutube, nahodneId, odhadnoutTyp, overitPin, overitPristup, overitPuvod, parametr, pricistVyuziti,
+  PRIPONY_OBRAZKU, rozmeryObrazku, sql, stahnout, ucetZPozadavku, ulozitSoubor, verejnaUrl, youtubeId, zvysitVerzi,
 } from './_lib.js';
 import type { KategorieZetonu, PolozkaKnihovny } from '../src/types.js';
 import { vychoziMrizka } from '../src/types.js';
@@ -42,25 +42,46 @@ export async function GET(req: Request) {
   const f = cteFiltr(req);
   const db = sql();
   const limitParam = parametr(req, 'limit');
+  // oblíbené a naposledy použité: přihlášený účet má vlastní (knihovna_ucet), jinak platí původní společné příznaky
+  const ucet = await ucetZPozadavku(req);
+  const zdroj = (n: number) =>
+    ucet
+      ? `(SELECT k.id, k.druh, k.nazev, k.url, k.nahled, k.zdroj, k.autor, k.licence, k.stitky, k.mrizka, k.data, k.kategorie, k.skryta, k.hledani,
+           coalesce(ku.oblibena, false) AS oblibena, ku.pouzito_kdy
+         FROM knihovna k LEFT JOIN knihovna_ucet ku ON ku.knihovna_id = k.id AND ku.ucet_id = $${n}) AS knihovna`
+      : 'knihovna';
+  const p = (base: unknown[]) => (ucet ? [...base, ucet.id] : base);
 
   if (parametr(req, 'fasety')) {
     const [stitky, zdroje, celkem, druhy] = await Promise.all([
-      db`SELECT k AS nazev, count(*)::int AS pocet FROM knihovna, unnest(kategorie) AS k
-         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[])
-           AND (${f.zdroj}::text IS NULL OR autor = ${f.zdroj}) AND (NOT ${f.oblibene} OR oblibena)
+      db.query(
+        `SELECT k AS nazev, count(*)::int AS pocet FROM ${zdroj(5)}, unnest(kategorie) AS k
+         WHERE ($1::text IS NULL OR druh = $1) AND NOT skryta AND hledani ILIKE ALL($2::text[])
+           AND ($3::text IS NULL OR autor = $3) AND (NOT $4::boolean OR oblibena)
          GROUP BY k ORDER BY pocet DESC, k LIMIT 60`,
-      db`SELECT coalesce(autor, 'neuvedeno') AS nazev, count(*)::int AS pocet FROM knihovna
-         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[])
-           AND (${f.stitek}::text IS NULL OR ${f.stitek} = ANY(kategorie)) AND (NOT ${f.oblibene} OR oblibena)
+        p([f.druh, f.vzory, f.zdroj, f.oblibene]),
+      ),
+      db.query(
+        `SELECT coalesce(autor, 'neuvedeno') AS nazev, count(*)::int AS pocet FROM ${zdroj(5)}
+         WHERE ($1::text IS NULL OR druh = $1) AND NOT skryta AND hledani ILIKE ALL($2::text[])
+           AND ($3::text IS NULL OR $3 = ANY(kategorie)) AND (NOT $4::boolean OR oblibena)
          GROUP BY 1 ORDER BY pocet DESC, 1 LIMIT 60`,
-      db`SELECT count(*)::int AS n FROM knihovna
-         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[])
-           AND (${f.stitek}::text IS NULL OR ${f.stitek} = ANY(kategorie)) AND (${f.zdroj}::text IS NULL OR autor = ${f.zdroj})
-           AND (NOT ${f.oblibene} OR oblibena)`,
-      db`SELECT druh, count(*)::int AS pocet FROM knihovna
-         WHERE NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[]) AND (NOT ${f.oblibene} OR oblibena) GROUP BY druh`,
+        p([f.druh, f.vzory, f.stitek, f.oblibene]),
+      ),
+      db.query(
+        `SELECT count(*)::int AS n FROM ${zdroj(6)}
+         WHERE ($1::text IS NULL OR druh = $1) AND NOT skryta AND hledani ILIKE ALL($2::text[])
+           AND ($3::text IS NULL OR $3 = ANY(kategorie)) AND ($4::text IS NULL OR autor = $4)
+           AND (NOT $5::boolean OR oblibena)`,
+        p([f.druh, f.vzory, f.stitek, f.zdroj, f.oblibene]),
+      ),
+      db.query(
+        `SELECT druh, count(*)::int AS pocet FROM ${zdroj(3)}
+         WHERE NOT skryta AND hledani ILIKE ALL($1::text[]) AND (NOT $2::boolean OR oblibena) GROUP BY druh`,
+        p([f.vzory, f.oblibene]),
+      ),
     ]);
-    return json({ celkem: Number(celkem[0].n), stitky, zdroje, druhy });
+    return json({ celkem: Number((celkem as { n: number }[])[0].n), stitky, zdroje, druhy });
   }
 
   const razeni = parametr(req, 'razeni') || 'nazev';
@@ -71,7 +92,7 @@ export async function GET(req: Request) {
   const nedavne = razeni === 'pouzite';
   const [rows, pocet] = await Promise.all([
     db.query(
-      `SELECT ${SLOUPCE} FROM knihovna
+      `SELECT ${SLOUPCE} FROM ${zdroj(12)}
        WHERE ($1::text IS NULL OR druh = $1) AND NOT skryta AND hledani ILIKE ALL($2::text[])
          AND ($3::text IS NULL OR $3 = ANY(kategorie)) AND ($4::text IS NULL OR autor = $4)
          AND (NOT $5::boolean OR oblibena) AND (NOT $6::boolean OR pouzito_kdy IS NOT NULL)
@@ -82,18 +103,31 @@ export async function GET(req: Request) {
          CASE WHEN $8::boolean THEN (knihovna_hledani_text(nazev) ILIKE $9) END DESC NULLS LAST,
          ${strankovat ? 'lower(nazev), id' : 'druh, nazev, id'}
        LIMIT $10 OFFSET $11`,
-      [f.druh, f.vzory, f.stitek, f.zdroj, f.oblibene, nedavne, razeni, hledano, hledano ? f.vzory[0] : '%', limit, offset],
+      p([f.druh, f.vzory, f.stitek, f.zdroj, f.oblibene, nedavne, razeni, hledano, hledano ? f.vzory[0] : '%', limit, offset]),
     ),
     strankovat
-      ? db`SELECT count(*)::int AS n FROM knihovna
-           WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[])
-             AND (${f.stitek}::text IS NULL OR ${f.stitek} = ANY(kategorie)) AND (${f.zdroj}::text IS NULL OR autor = ${f.zdroj})
-             AND (NOT ${f.oblibene} OR oblibena) AND (NOT ${nedavne} OR pouzito_kdy IS NOT NULL)`
+      ? db.query(
+          `SELECT count(*)::int AS n FROM ${zdroj(7)}
+           WHERE ($1::text IS NULL OR druh = $1) AND NOT skryta AND hledani ILIKE ALL($2::text[])
+             AND ($3::text IS NULL OR $3 = ANY(kategorie)) AND ($4::text IS NULL OR autor = $4)
+             AND (NOT $5::boolean OR oblibena) AND (NOT $6::boolean OR pouzito_kdy IS NOT NULL)`,
+          p([f.druh, f.vzory, f.stitek, f.zdroj, f.oblibene, nedavne]),
+        )
       : Promise.resolve(null),
   ]);
   const polozky = (rows as PolozkaKnihovny[]).map((r) => ({ ...r, id: Number(r.id) }));
   if (!strankovat) return json(polozky);
   return json({ polozky, celkem: Number((pocet as { n: number }[])[0].n) });
+}
+
+/** Označí položku knihovny jako použitou – přihlášenému účtu zvlášť, jinak společně. */
+async function oznacitPouziti(ucetId: string | null, polozka: number) {
+  if (ucetId) {
+    await sql()`INSERT INTO knihovna_ucet (ucet_id, knihovna_id, pouzito_kdy) VALUES (${ucetId}, ${polozka}, now())
+      ON CONFLICT (ucet_id, knihovna_id) DO UPDATE SET pouzito_kdy = now()`;
+  } else {
+    await sql()`UPDATE knihovna SET pouzito_kdy = now() WHERE id = ${polozka}`;
+  }
 }
 
 type Cil = 'mapa' | 'scena' | 'zeton' | 'handout';
@@ -106,16 +140,28 @@ type Cil = 'mapa' | 'scena' | 'zeton' | 'handout';
  *   Import libovolného obrázku z internetu (nebo odkazu na YouTube pro mapu/scénu).
  */
 export async function POST(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
+  const puvod = overitPuvod(req);
+  if (puvod) return puvod;
   const akce = parametr(req, 'akce');
   const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const ucet = await ucetZPozadavku(req);
 
   /** POST ?akce=oblibena { polozka, oblibena? } – přepne (nebo nastaví) hvězdičku. */
   if (akce === 'oblibena') {
     const polozka = Number(telo.polozka);
     if (!Number.isFinite(polozka)) return chyba('Chybí položka');
     const hodnota = typeof telo.oblibena === 'boolean' ? telo.oblibena : null;
+    if (ucet) {
+      const ex = (await sql()`SELECT 1 FROM knihovna WHERE id = ${polozka}`) as unknown[];
+      if (!ex.length) return chyba('Položka knihovny neexistuje', 404);
+      const r = (await sql()`INSERT INTO knihovna_ucet (ucet_id, knihovna_id, oblibena) VALUES (${ucet.id}, ${polozka}, coalesce(${hodnota}::boolean, true))
+        ON CONFLICT (ucet_id, knihovna_id) DO UPDATE SET oblibena = coalesce(${hodnota}::boolean, NOT knihovna_ucet.oblibena)
+        RETURNING oblibena`) as { oblibena: boolean }[];
+      return json({ id: polozka, oblibena: r[0].oblibena });
+    }
+    // bez účtu: původní společné příznaky (chráněné jako dřív APP_PIN)
+    const zamitnuto = overitPin(req);
+    if (zamitnuto) return zamitnuto;
     const r = (await sql()`UPDATE knihovna SET oblibena = coalesce(${hodnota}::boolean, NOT oblibena) WHERE id = ${polozka} RETURNING id, oblibena`) as { id: number; oblibena: boolean }[];
     if (!r.length) return chyba('Položka knihovny neexistuje', 404);
     return json({ id: Number(r[0].id), oblibena: r[0].oblibena });
@@ -124,15 +170,19 @@ export async function POST(req: Request) {
   if (akce === 'pouzito') {
     const polozka = Number(telo.polozka);
     if (!Number.isFinite(polozka)) return chyba('Chybí položka');
-    await sql()`UPDATE knihovna SET pouzito_kdy = now() WHERE id = ${polozka}`;
+    if (!ucet) {
+      const zamitnuto = overitPin(req);
+      if (zamitnuto) return zamitnuto;
+    }
+    await oznacitPouziti(ucet?.id ?? null, polozka);
     return json({ ok: true });
   }
 
   const stul = String(telo.stul || '');
   if (!stul) return chyba('Chybí dobrodružství');
+  const zamitnuto = await overitPristup(req, stul);
+  if (zamitnuto) return zamitnuto;
   const db = sql();
-  const existuje = await db`SELECT 1 FROM stoly WHERE id = ${stul}`;
-  if (!existuje.length) return chyba('Dobrodružství neexistuje', 404);
   const kategorie = (['hrac', 'nepritel', 'npc', 'objekt'].includes(String(telo.kategorie)) ? telo.kategorie : 'nepritel') as KategorieZetonu;
 
   try {
@@ -140,14 +190,17 @@ export async function POST(req: Request) {
       const rows = (await db`SELECT * FROM knihovna WHERE id = ${Number(telo.polozka)}`) as PolozkaKnihovny[];
       const p = rows[0];
       if (!p) return chyba('Položka knihovny neexistuje', 404);
-      await db`UPDATE knihovna SET pouzito_kdy = now() WHERE id = ${p.id}`;
+      await oznacitPouziti(ucet?.id ?? null, Number(p.id));
       if (p.druh === 'zvuk') {
         const { data, typ } = await stahnout(p.url);
+        const plno = await kontrolaKvoty(stul, data.byteLength);
+        if (plno) return plno;
         const pripona = ({ 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mp4': 'm4a' } as Record<string, string>)[typ]
           || p.url.split('?')[0].split('.').pop() || 'mp3';
         const klic = `${stul}/zvuk/${nahodneId(14)}.${pripona}`;
         await ulozitSoubor(klic, data, typ.startsWith('audio/') ? typ : `audio/${pripona === 'mp3' ? 'mpeg' : pripona}`);
-        const r = (await db`INSERT INTO zvuky (stul_id, klic, url, nazev) VALUES (${stul}, ${klic}, ${verejnaUrl(klic)}, ${p.nazev}) RETURNING id`) as { id: number }[];
+        const r = (await db`INSERT INTO zvuky (stul_id, klic, url, nazev, velikost) VALUES (${stul}, ${klic}, ${verejnaUrl(klic)}, ${p.nazev}, ${data.byteLength}) RETURNING id`) as { id: number }[];
+        await pricistVyuziti(stul, data.byteLength);
         await zvysitVerzi(stul);
         return json({ druh: 'zvuk', id: Number(r[0].id) });
       }
@@ -173,9 +226,16 @@ export async function POST(req: Request) {
       return json(vysledek);
     }
   } catch (e) {
+    if (e instanceof ChybaKvoty) return e.odpoved;
     return chyba(e instanceof Error ? e.message : String(e), 502);
   }
   return chyba('Neznámá akce');
+}
+
+class ChybaKvoty extends Error {
+  constructor(public odpoved: Response) {
+    super('kvóta');
+  }
 }
 
 function nazevZUrl(url: string) {
@@ -211,31 +271,35 @@ async function zalozitZUrl(stul: string, url: string, nazev: string, jako: Cil, 
   const typ = PRIPONY_OBRAZKU[hlaseny] ? hlaseny : odhadnoutTyp(url);
   const pripona = PRIPONY_OBRAZKU[typ];
   if (!pripona) throw new Error('Odkaz nevede na obrázek');
+  const plno = await kontrolaKvoty(stul, data.byteLength);
+  if (plno) throw new ChybaKvoty(plno);
+  const velikost = data.byteLength;
   const rozmery = rozmeryObrazku(data) ?? { sirka: 0, vyska: 0 };
   const klic = `${stul}/${jako}/${nahodneId(14)}.${pripona}`;
   await ulozitSoubor(klic, data, typ);
+  await pricistVyuziti(stul, velikost);
   const verejna = verejnaUrl(klic);
 
   if (jako === 'zeton') {
     const rows = (await db`
-      INSERT INTO zetony (stul_id, nazev, url, klic, kategorie) VALUES (${stul}, ${nazev}, ${verejna}, ${klic}, ${kategorie}) RETURNING id`) as { id: number }[];
+      INSERT INTO zetony (stul_id, nazev, url, klic, kategorie, velikost) VALUES (${stul}, ${nazev}, ${verejna}, ${klic}, ${kategorie}, ${velikost}) RETURNING id`) as { id: number }[];
     return { druh: 'zeton', id: Number(rows[0].id) };
   }
   if (jako === 'handout') {
     const rows = (await db`
-      INSERT INTO handouty (stul_id, nazev, url, klic, poradi)
-      VALUES (${stul}, ${nazev}, ${verejna}, ${klic}, (SELECT coalesce(max(poradi), -1) + 1 FROM handouty WHERE stul_id = ${stul})) RETURNING id`) as { id: number }[];
+      INSERT INTO handouty (stul_id, nazev, url, klic, poradi, velikost)
+      VALUES (${stul}, ${nazev}, ${verejna}, ${klic}, (SELECT coalesce(max(poradi), -1) + 1 FROM handouty WHERE stul_id = ${stul}), ${velikost}) RETURNING id`) as { id: number }[];
     return { druh: 'handout', id: Number(rows[0].id) };
   }
   if (jako === 'scena') {
     const rows = (await db`
-      INSERT INTO sceny (stul_id, klic, url, nazev, poradi, sirka, vyska)
+      INSERT INTO sceny (stul_id, klic, url, nazev, poradi, sirka, vyska, velikost)
       VALUES (${stul}, ${klic}, ${verejna}, ${nazev}, (SELECT coalesce(max(poradi), -1) + 1 FROM sceny WHERE stul_id = ${stul}),
-        ${rozmery.sirka || null}, ${rozmery.vyska || null})
+        ${rozmery.sirka || null}, ${rozmery.vyska || null}, ${velikost})
       RETURNING id`) as { id: number }[];
     return { druh: 'scena', id: Number(rows[0].id) };
   }
-  const podklad = { typ: 'obrazek', url: verejna, klic, sirka: rozmery.sirka || 2000, vyska: rozmery.vyska || 2000 };
+  const podklad = { typ: 'obrazek', url: verejna, klic, sirka: rozmery.sirka || 2000, vyska: rozmery.vyska || 2000, velikost };
   const mrizka = { ...vychoziMrizka, zapnuta: true, velikost: mrizkaPx || vychoziMrizka.velikost };
   const rows = (await db`
     INSERT INTO mapy (stul_id, nazev, podklad, mrizka) VALUES (${stul}, ${nazev}, ${JSON.stringify(podklad)}::jsonb, ${JSON.stringify(mrizka)}::jsonb)

@@ -15,6 +15,8 @@ import HorniLista from '../spolecne/HorniLista';
 import Tip from '../spolecne/Tip';
 import Nahled from '../generator/Nahled';
 import type { VrstvyNahledu } from '../generator/Nahled';
+import { chcePrihlaseni } from '../api';
+import { PrihlaseniVyzva } from '../spolecne/Prihlaseni';
 
 type Faze = 'nacitani' | 'ok' | 'pin' | 'nenalezeno' | 'chyba';
 
@@ -196,7 +198,7 @@ export default function Generator({ id }: { id: string }) {
   };
 
   /* ------------------------------------------------------------------ obrazovky stavu */
-  if (faze === 'pin') return <PinObrazovka onHotovo={() => setPokus((p) => p + 1)} />;
+  if (faze === 'pin') return chcePrihlaseni() ? <PrihlaseniVyzva onOk={() => setPokus((p) => p + 1)} /> : <PinObrazovka onHotovo={() => setPokus((p) => p + 1)} />;
   if (faze !== 'ok' || !stul) {
     return (
       <div className="gd-stred">

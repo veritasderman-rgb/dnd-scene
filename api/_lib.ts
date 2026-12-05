@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { AwsClient } from 'aws4fetch';
 import type { Cutscena, Handout, HracVerejny, Mapa, MapaPrehled, Nepritel, Npc, Preset, SadaNepratel, Scena, Stul, Zahada, Zeton, Zvuk, Scenar } from '../src/types.js';
@@ -64,7 +65,7 @@ export function chyba(zprava: string, status = 400) {
 export function overitPin(req: Request): Response | null {
   const pin = process.env.APP_PIN;
   if (!pin) return null;
-  if (req.headers.get('x-pin') === pin) return null;
+  if (stejne(req.headers.get('x-pin') || '', pin)) return null;
   return chyba('Je potřeba PIN', 401);
 }
 
@@ -252,4 +253,309 @@ export async function zvysitVerzi(id: string) {
 
 export function parametr(req: Request, nazev: string) {
   return new URL(req.url).searchParams.get(nazev);
+}
+
+/* ================================================================== účty Pánů jeskyně */
+
+export const COOKIE_RELACE = 'dnd_relace';
+export const DELKA_RELACE_S = 60 * 24 * 3600;
+
+export interface Ucet {
+  id: string;
+  email: string;
+  jmeno: string;
+  overen: boolean;
+  spravce: boolean;
+  ulozenoBajtu: number;
+  limitBajtu: number;
+  /** SHA-256 tokenu relace, ze které požadavek přišel */
+  relace: string;
+}
+
+export function sha256(text: string) {
+  return createHash('sha256').update(text).digest('hex');
+}
+
+/** Porovnání řetězců v konstantním čase (délka se prozradit smí). */
+export function stejne(a: string, b: string) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+export function cookie(req: Request, nazev: string): string | null {
+  const h = req.headers.get('cookie');
+  if (!h) return null;
+  for (const cast of h.split(';')) {
+    const i = cast.indexOf('=');
+    if (i > 0 && cast.slice(0, i).trim() === nazev) return decodeURIComponent(cast.slice(i + 1).trim());
+  }
+  return null;
+}
+
+function hostitel(req: Request) {
+  return (req.headers.get('x-forwarded-host') || req.headers.get('host') || new URL(req.url).host).split(',')[0].trim().toLowerCase();
+}
+
+/** Na localhostu (vývoj přes http) se cookie posílá bez Secure, jinak by ji prohlížeč neuložil. */
+export function jeLocalhost(req: Request) {
+  return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(hostitel(req));
+}
+
+export function cookieRelace(req: Request, token: string | null) {
+  const secure = jeLocalhost(req) ? '' : '; Secure';
+  if (!token) return `${COOKIE_RELACE}=; HttpOnly${secure}; SameSite=Lax; Path=/; Max-Age=0`;
+  return `${COOKIE_RELACE}=${token}; HttpOnly${secure}; SameSite=Lax; Path=/; Max-Age=${DELKA_RELACE_S}`;
+}
+
+/**
+ * Ochrana proti CSRF u požadavků, které něco mění: cookie má SameSite=Lax a navíc
+ * hlavička Origin (posílá ji každý prohlížeč u POST/PATCH/DELETE) musí patřit stejnému webu.
+ */
+export function overitPuvod(req: Request): Response | null {
+  const metoda = req.method.toUpperCase();
+  if (metoda === 'GET' || metoda === 'HEAD' || metoda === 'OPTIONS') return null;
+  if (req.headers.get('sec-fetch-site') === 'cross-site') return chyba('Požadavek z cizího webu byl odmítnut', 403);
+  const origin = req.headers.get('origin');
+  if (!origin || origin === 'null') return origin === 'null' ? chyba('Požadavek z cizího webu byl odmítnut', 403) : null;
+  let host: string;
+  try {
+    host = new URL(origin).host.toLowerCase();
+  } catch {
+    return chyba('Požadavek z cizího webu byl odmítnut', 403);
+  }
+  const povolene = new Set([hostitel(req)]);
+  if (process.env.APP_URL) {
+    try {
+      povolene.add(new URL(process.env.APP_URL).host.toLowerCase());
+    } catch {
+      /* neplatná APP_URL */
+    }
+  }
+  return povolene.has(host) ? null : chyba('Požadavek z cizího webu byl odmítnut', 403);
+}
+
+/** Přihlášený účet podle cookie relace (nebo null). */
+export async function ucetZPozadavku(req: Request): Promise<Ucet | null> {
+  const token = cookie(req, COOKIE_RELACE);
+  if (!token || !/^[A-Za-z0-9_-]{20,100}$/.test(token)) return null;
+  const hash = sha256(token);
+  const rows = (await sql()`
+    SELECT u.id, u.email, u.jmeno, u.overen, u.spravce, u.ulozeno_bajtu AS "ulozenoBajtu", u.limit_bajtu AS "limitBajtu"
+    FROM relace r JOIN ucty u ON u.id = r.ucet_id
+    WHERE r.token_hash = ${hash} AND r.vyprsi > now()`) as Omit<Ucet, 'relace'>[];
+  if (!rows.length) return null;
+  const u = rows[0];
+  return { ...u, ulozenoBajtu: Number(u.ulozenoBajtu), limitBajtu: Number(u.limitBajtu), relace: hash };
+}
+
+/** Správce původních dobrodružství: e-mail ze SPRAVCE_EMAIL; když jdou posílat e-maily, musí být ověřený. */
+export function maBytSpravce(u: { email: string; overen: boolean }) {
+  const e = (process.env.SPRAVCE_EMAIL || '').trim().toLowerCase();
+  if (!e || !stejne(e, u.email.toLowerCase())) return false;
+  // Správcem je jen účet s OVĚŘENÝM e-mailem – bez ověření by si správcovskou adresu mohl zaregistrovat kdokoli.
+  return u.overen;
+}
+
+export function chybaPrihlaseni(prihlasen: boolean) {
+  return prihlasen
+    ? json({ chyba: 'K tomuto dobrodružství nemáte přístup. Požádejte jeho Pána jeskyně, ať vás přidá jako spoluvypravěče.', prihlaseni: true, jinyUcet: true }, 403)
+    : json({ chyba: 'Přihlaste se jako Pán jeskyně tohoto dobrodružství', prihlaseni: true }, 401);
+}
+
+export type Pristup =
+  | { ok: true; ucet: Ucet | null; vlastnik: string | null; role: 'vlastnik' | 'spoluvypravec' | 'puvodni' }
+  | { ok: false; odpoved: Response };
+
+/**
+ * Smí požadavek spravovat dobrodružství?
+ *  a) dobrodružství má vlastníka → přihlášený účet je vlastník nebo spoluvypravěč (stul_spravci),
+ *  b) původní dobrodružství bez vlastníka → staré pravidlo s APP_PIN (overitPin).
+ * jenVlastnik = smazání a správa spoluvypravěčů.
+ */
+export async function pristupKeStulu(req: Request, stulId: string | null | undefined, opts: { jenVlastnik?: boolean } = {}): Promise<Pristup> {
+  const puvod = overitPuvod(req);
+  if (puvod) return { ok: false, odpoved: puvod };
+  if (!stulId) return { ok: false, odpoved: chyba('Chybí dobrodružství') };
+  const rows = (await sql()`SELECT vlastnik FROM stoly WHERE id = ${stulId}`) as { vlastnik: string | null }[];
+  if (!rows.length) return { ok: false, odpoved: chyba('Dobrodružství neexistuje', 404) };
+  const vlastnik = rows[0].vlastnik;
+  if (!vlastnik) {
+    const pin = overitPin(req);
+    if (pin) return { ok: false, odpoved: pin };
+    return { ok: true, ucet: await ucetZPozadavku(req), vlastnik: null, role: 'puvodni' };
+  }
+  const ucet = await ucetZPozadavku(req);
+  if (!ucet) return { ok: false, odpoved: chybaPrihlaseni(false) };
+  if (ucet.id === vlastnik) return { ok: true, ucet, vlastnik, role: 'vlastnik' };
+  if (!opts.jenVlastnik) {
+    const s = (await sql()`SELECT 1 FROM stul_spravci WHERE stul_id = ${stulId} AND ucet_id = ${ucet.id}`) as unknown[];
+    if (s.length) return { ok: true, ucet, vlastnik, role: 'spoluvypravec' };
+  }
+  return { ok: false, odpoved: opts.jenVlastnik ? chyba('Tohle smí jen vlastník dobrodružství', 403) : chybaPrihlaseni(true) };
+}
+
+/** Zkratka: null = povoleno, jinak odpověď s chybou. */
+export async function overitPristup(req: Request, stulId: string | null | undefined, opts: { jenVlastnik?: boolean } = {}): Promise<Response | null> {
+  const p = await pristupKeStulu(req, stulId, opts);
+  return p.ok ? null : p.odpoved;
+}
+
+/** Přístup k dobrodružství podle id mapy. */
+export async function pristupKMape(req: Request, mapaId: number): Promise<Pristup & { stulId?: string }> {
+  const r = (await sql()`SELECT stul_id AS "stulId" FROM mapy WHERE id = ${mapaId}`) as { stulId: string }[];
+  if (!r.length) {
+    const puvod = overitPuvod(req);
+    return { ok: false, odpoved: puvod ?? chyba('Mapa neexistuje', 404) };
+  }
+  return { ...(await pristupKeStulu(req, r[0].stulId)), stulId: r[0].stulId };
+}
+
+/**
+ * Kampaň: s vlastníkem → jen vlastník (čtení i spoluvypravěč některého jejího dobrodružství); bez vlastníka → APP_PIN.
+ */
+export async function overitPristupKampan(req: Request, kampanId: string, opts: { cteni?: boolean } = {}): Promise<Response | null> {
+  const puvod = overitPuvod(req);
+  if (puvod) return puvod;
+  const rows = (await sql()`SELECT vlastnik FROM kampane WHERE id = ${kampanId}`) as { vlastnik: string | null }[];
+  if (!rows.length) return chyba('Kampaň neexistuje', 404);
+  if (!rows[0].vlastnik) return overitPin(req);
+  const ucet = await ucetZPozadavku(req);
+  if (!ucet) return json({ chyba: 'Přihlaste se jako Pán jeskyně této kampaně', prihlaseni: true }, 401);
+  if (ucet.id === rows[0].vlastnik) return null;
+  if (opts.cteni) {
+    const s = (await sql()`SELECT 1 FROM stul_spravci ss JOIN stoly s ON s.id = ss.stul_id WHERE s.kampan_id = ${kampanId} AND ss.ucet_id = ${ucet.id} LIMIT 1`) as unknown[];
+    if (s.length) return null;
+  }
+  return json({ chyba: 'K této kampani nemáte přístup', prihlaseni: true, jinyUcet: true }, 403);
+}
+
+/** Je požadavek oprávněný vidět neveřejná data dobrodružství (řešení hádanek, poznámky…)? Bez vedlejších odpovědí. */
+export async function smiVidetVse(req: Request, stulId: string, vlastnik: string | null): Promise<boolean> {
+  if (!vlastnik) {
+    const pin = process.env.APP_PIN;
+    return !pin || stejne(req.headers.get('x-pin') || '', pin);
+  }
+  const ucet = await ucetZPozadavku(req);
+  if (!ucet) return false;
+  if (ucet.id === vlastnik) return true;
+  const s = (await sql()`SELECT 1 FROM stul_spravci WHERE stul_id = ${stulId} AND ucet_id = ${ucet.id}`) as unknown[];
+  return s.length > 0;
+}
+
+/**
+ * Veřejná podoba dobrodružství pro TV a hráče (jen u dobrodružství s vlastníkem bez přihlášení):
+ * bez řešení a poznámek hádanek, skrytých nápověd, poznámek NPC, statbloků nepřátel, scénářů, presetů a sad
+ * a bez skrytých žetonů, které nepatří hráčům.
+ */
+export function verejnyStul(s: Stul): Stul {
+  return {
+    ...s,
+    nepratele: [],
+    presety: [],
+    sadyNepratel: [],
+    scenare: [],
+    npc: s.npc.map((n) => ({ ...n, poznamky: '', nepritelId: null })),
+    zahady: s.zahady.map((z) => ({
+      ...z,
+      reseni: '',
+      poznamky: '',
+      napovedy: (z.napovedy ?? []).map((n) => (n.odhalena ? n : { ...n, text: '' })),
+    })),
+    aktivniMapa: s.aktivniMapa ? verejnaMapa(s.aktivniMapa) : null,
+  };
+}
+
+export function verejnaMapa<M extends Mapa>(m: M): M {
+  return { ...m, tokeny: m.tokeny.filter((t) => !t.skryty || t.hrac) };
+}
+
+/* ---------------------------------------------------------------- limity pokusů */
+
+/** Zaznamená pokus; true = limit je překročený (pokus se pak nepočítá). */
+export async function prekrocenLimit(klic: string, max: number, oknoSekund: number): Promise<boolean> {
+  const db = sql();
+  const r = (await db`SELECT count(*)::int AS n FROM pokusy WHERE klic = ${klic} AND cas > now() - make_interval(secs => ${oknoSekund})`) as { n: number }[];
+  if (r[0].n >= max) return true;
+  await db`INSERT INTO pokusy (klic) VALUES (${klic})`;
+  if (Math.random() < 0.02) await db`DELETE FROM pokusy WHERE cas < now() - interval '1 day'`;
+  return false;
+}
+
+export function ipAdresa(req: Request) {
+  return (req.headers.get('x-vercel-forwarded-for') || req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || 'neznama').split(',')[0].trim();
+}
+
+/* ---------------------------------------------------------------- kvóta úložiště */
+
+/** Vlastník dobrodružství, jehož kvóta se počítá (null = původní dobrodružství bez kvóty). */
+export async function kontrolaKvoty(stulId: string, bajtu: number): Promise<Response | null> {
+  const r = (await sql()`SELECT u.id, u.ulozeno_bajtu AS ulozeno, u.limit_bajtu AS "limit" FROM stoly s JOIN ucty u ON u.id = s.vlastnik WHERE s.id = ${stulId}`) as { id: string; ulozeno: number; limit: number }[];
+  if (!r.length) return null;
+  if (Number(r[0].ulozeno) + bajtu > Number(r[0].limit)) {
+    const mb = (n: number) => (n < 1048576 ? `${Math.ceil(n / 1024)} kB` : `${Math.round(n / 1048576)} MB`);
+    return chyba(`Úložiště účtu je plné (${mb(Number(r[0].ulozeno))} z ${mb(Number(r[0].limit))}). Smažte nepoužívané scény, mapy nebo zvuky.`, 413);
+  }
+  return null;
+}
+
+export async function pricistVyuziti(stulId: string, bajtu: number) {
+  if (!bajtu) return;
+  await sql()`UPDATE ucty SET ulozeno_bajtu = ulozeno_bajtu + ${bajtu} WHERE id = (SELECT vlastnik FROM stoly WHERE id = ${stulId})`;
+}
+
+/** Přepočítá využití úložiště účtu ze známých velikostí souborů v jeho dobrodružstvích. */
+export async function prepocitatVyuziti(ucetId: string | null | undefined) {
+  if (!ucetId) return;
+  await sql()`
+    UPDATE ucty SET ulozeno_bajtu = coalesce((
+      SELECT sum(v) FROM (
+        SELECT velikost AS v FROM sceny WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
+        UNION ALL SELECT velikost FROM zvuky WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
+        UNION ALL SELECT velikost FROM zetony WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
+        UNION ALL SELECT velikost FROM handouty WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
+        UNION ALL SELECT coalesce((podklad->>'velikost')::bigint, 0) FROM mapy WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
+      ) x), 0)
+    WHERE id = ${ucetId}`;
+}
+
+export async function prepocitatVyuzitiStolu(stulId: string) {
+  const r = (await sql()`SELECT vlastnik FROM stoly WHERE id = ${stulId}`) as { vlastnik: string | null }[];
+  await prepocitatVyuziti(r[0]?.vlastnik);
+}
+
+/* ---------------------------------------------------------------- smazání celého dobrodružství */
+
+export async function smazatDobrodruzstvi(id: string) {
+  const db = sql();
+  // Družina kampaně nesmí zmizet se smazaným dobrodružstvím: když je tu a kampaň má jiné dobrodružství, přesune se tam.
+  const k = (await db`
+    SELECT k.id, (SELECT o.id FROM stoly o WHERE o.kampan_id = k.id AND o.id <> ${id} ORDER BY o.upraveno DESC LIMIT 1) AS jiny
+    FROM kampane k WHERE k.aktivni_stul = ${id}`) as { id: string; jiny: string | null }[];
+  for (const kampan of k) {
+    if (!kampan.jiny) continue;
+    await db`UPDATE ucastnici SET stul_id = ${kampan.jiny} WHERE kampan_id = ${kampan.id} AND stul_id = ${id}`;
+    await db`UPDATE kampane SET aktivni_stul = ${kampan.jiny}, upraveno = now() WHERE id = ${kampan.id}`;
+    await db`UPDATE stoly SET verze = verze + 1, upraveno = now() WHERE id = ${kampan.jiny}`;
+  }
+  const klice = (await db`
+    SELECT klic FROM sceny WHERE stul_id = ${id} AND klic <> '' UNION ALL SELECT klic FROM zvuky WHERE stul_id = ${id}
+    UNION ALL SELECT podklad->>'klic' FROM mapy WHERE stul_id = ${id} AND podklad ? 'klic'`) as { klic: string }[];
+  const zetony = (await db`SELECT klic, url FROM zetony WHERE stul_id = ${id} AND klic IS NOT NULL`) as { klic: string; url: string }[];
+  const vlastnik = (await db`SELECT vlastnik FROM stoly WHERE id = ${id}`) as { vlastnik: string | null }[];
+  await db`DELETE FROM stoly WHERE id = ${id}`;
+  // Obrázky žetonů, portrétů a NPC můžou díky kampani používat i jiná dobrodružství (družina, převzaté NPC/nepřátelé) – ty se nemažou.
+  const urls = zetony.map((z) => z.url);
+  const pouzite = new Set(
+    urls.length
+      ? ((await db`
+          SELECT u FROM unnest(${urls}::text[]) AS u
+          WHERE EXISTS (SELECT 1 FROM ucastnici WHERE portret = u OR zeton = u)
+             OR EXISTS (SELECT 1 FROM npc WHERE obrazek = u)
+             OR EXISTS (SELECT 1 FROM nepratele WHERE obrazek = u)`) as { u: string }[]).map((r) => r.u)
+      : [],
+  );
+  const smazat = [...klice.map((x) => x.klic), ...zetony.filter((z) => !pouzite.has(z.url)).map((z) => z.klic)];
+  await Promise.all(smazat.map((x) => smazatSoubor(x)));
+  await prepocitatVyuziti(vlastnik[0]?.vlastnik);
 }

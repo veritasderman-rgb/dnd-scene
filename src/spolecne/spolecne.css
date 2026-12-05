@@ -36,6 +36,8 @@
 .hl-menu a:hover { color: var(--text); background: var(--panel-2); }
 .hl-menu a.aktivni { color: var(--zlato-svetle); border-color: var(--zlato); background: rgba(212,165,74,.08); }
 .hl-vpravo { display: flex; gap: 8px; flex-shrink: 0; }
+.hl-ucet { display: flex; flex-shrink: 0; align-items: center; }
+.hl-ucet .uc-cip { min-height: 34px; }
 @media (max-width: 640px) {
   .horni-lista { gap: 8px; padding: 6px 8px; }
   .hl-nazev { display: none; }

@@ -1,4 +1,4 @@
-import { chyba, json, nacistMapu, nahodneId, overitPin, parametr, sql, ulozitSoubor, verejnaUrl, zvysitVerzi } from './_lib.js';
+import { chyba, json, kontrolaKvoty, nacistMapu, nahodneId, overitPristup, parametr, pricistVyuziti, sql, ulozitSoubor, verejnaUrl, zvysitVerzi } from './_lib.js';
 import { vychoziMrizka } from '../src/types.js';
 
 const MAX = 4_300_000; // Vercel pustí tělo požadavku do 4,5 MB
@@ -23,9 +23,9 @@ const PRIPONY: Record<string, string> = {
  * mapa: vytvoří novou mapu s tímto obrázkem jako podkladem; zeton: uloží žeton do palety dobrodružství.
  */
 export async function POST(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const id = parametr(req, 'id');
+  const zamitnuto = await overitPristup(req, id);
+  if (zamitnuto) return zamitnuto;
   const druh = parametr(req, 'druh');
   if (!id || !druh || !['scena', 'zvuk', 'mapa', 'zeton', 'handout'].includes(druh)) return chyba('Chybí parametry');
   const typ = (req.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
@@ -39,8 +39,10 @@ export async function POST(req: Request) {
   if (data.byteLength > MAX) return chyba('Soubor je moc velký (max. 4 MB)', 413);
 
   const db = sql();
-  const existuje = await db`SELECT 1 FROM stoly WHERE id = ${id}`;
-  if (!existuje.length) return chyba('Stůl neexistuje', 404);
+  // kvóta úložiště vlastníka dobrodružství (původní dobrodružství bez vlastníka kvótu nemají)
+  const plno = await kontrolaKvoty(id, data.byteLength);
+  if (plno) return plno;
+  const velikost = data.byteLength;
 
   const klic = `${id}/${druh}/${nahodneId(14)}.${pripona}`;
   await ulozitSoubor(klic, data, typ);
@@ -51,7 +53,7 @@ export async function POST(req: Request) {
   if (druh === 'mapa') {
     const sirka = Number(parametr(req, 'sirka')) || 2000;
     const vyska = Number(parametr(req, 'vyska')) || 2000;
-    const podklad = { typ: 'obrazek', url, klic, sirka, vyska };
+    const podklad = { typ: 'obrazek', url, klic, sirka, vyska, velikost };
     const rows = (await db`
       INSERT INTO mapy (stul_id, nazev, podklad, mrizka)
       VALUES (${id}, ${nazev || 'Mapa'}, ${JSON.stringify(podklad)}::jsonb, ${JSON.stringify(vychoziMrizka)}::jsonb)
@@ -59,8 +61,8 @@ export async function POST(req: Request) {
     radek = await nacistMapu(Number(rows[0].id));
   } else if (druh === 'handout') {
     const rows = await db`
-      INSERT INTO handouty (stul_id, nazev, url, klic, poradi)
-      VALUES (${id}, ${nazev || 'Handout'}, ${url}, ${klic}, (SELECT coalesce(max(poradi), -1) + 1 FROM handouty WHERE stul_id = ${id}))
+      INSERT INTO handouty (stul_id, nazev, url, klic, poradi, velikost)
+      VALUES (${id}, ${nazev || 'Handout'}, ${url}, ${klic}, (SELECT coalesce(max(poradi), -1) + 1 FROM handouty WHERE stul_id = ${id}), ${velikost})
       RETURNING id, nazev, url, text, poradi`;
     radek = { ...rows[0], id: Number(rows[0].id) };
   } else if (druh === 'zeton') {
@@ -70,24 +72,25 @@ export async function POST(req: Request) {
     // tvar=puvodni: značka v adrese (úložiště ji ignoruje); mapa pak žeton nekreslí do kruhu, ale v původním tvaru
     const urlZetonu = parametr(req, 'tvar') === 'puvodni' ? `${url}?tvar=puvodni` : url;
     const rows = await db`
-      INSERT INTO zetony (stul_id, nazev, url, klic, kategorie) VALUES (${id}, ${nazev || 'Žeton'}, ${urlZetonu}, ${klic}, ${kategorie})
+      INSERT INTO zetony (stul_id, nazev, url, klic, kategorie, velikost) VALUES (${id}, ${nazev || 'Žeton'}, ${urlZetonu}, ${klic}, ${kategorie}, ${velikost})
       RETURNING id, nazev, url, kategorie`;
     radek = { ...rows[0], id: Number(rows[0].id) };
   } else if (druh === 'scena') {
     const sirka = Number(parametr(req, 'sirka')) || null;
     const vyska = Number(parametr(req, 'vyska')) || null;
     const rows = await db`
-      INSERT INTO sceny (stul_id, klic, url, nazev, poradi, sirka, vyska)
+      INSERT INTO sceny (stul_id, klic, url, nazev, poradi, sirka, vyska, velikost)
       VALUES (${id}, ${klic}, ${url}, ${nazev},
-        (SELECT coalesce(max(poradi), -1) + 1 FROM sceny WHERE stul_id = ${id}), ${sirka}, ${vyska})
+        (SELECT coalesce(max(poradi), -1) + 1 FROM sceny WHERE stul_id = ${id}), ${sirka}, ${vyska}, ${velikost})
       RETURNING id, url, nazev, poradi, sirka, vyska`;
     radek = { ...rows[0], id: Number(rows[0].id) };
   } else {
     const rows = await db`
-      INSERT INTO zvuky (stul_id, klic, url, nazev) VALUES (${id}, ${klic}, ${url}, ${nazev || 'Zvuk'})
+      INSERT INTO zvuky (stul_id, klic, url, nazev, velikost) VALUES (${id}, ${klic}, ${url}, ${nazev || 'Zvuk'}, ${velikost})
       RETURNING id, url, nazev`;
     radek = { ...rows[0], id: Number(rows[0].id) };
   }
+  await pricistVyuziti(id, velikost);
   await zvysitVerzi(id);
   return json(radek);
 }

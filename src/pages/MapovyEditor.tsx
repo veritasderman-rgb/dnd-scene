@@ -38,6 +38,8 @@ import { VYCHOZI_MIL_NA_POLE, normalizovatPatro, zasazeneTokeny } from '../mapa/
 import { RychlyVyberStavu } from '../mapa/StavyUi';
 import { jePozorovatel, pridatProzkoumano, viditelnePolygony } from '../mapa/vyhled';
 import type { DruhHodu } from '../bestiar/Statblok';
+import { chcePrihlaseni } from '../api';
+import { PrihlaseniVyzva } from '../spolecne/Prihlaseni';
 import { hodKostkou, rozebratAkci, textModifikatoru, velikostZetonu, videniVeTmeZeSmyslu } from '../bestiar';
 import type { VysledekHodu } from '../bestiar';
 import UkoncitBoj from '../boj/UkoncitBoj';
@@ -1894,7 +1896,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
   const vybranaZonaObj = mapa && vybranaZona ? (mapa.doplnky.zony ?? []).find((x) => x.id === vybranaZona) ?? null : null;
   const hodina = stul ? sloucitStav(stul.stav).cas.hodina : null;
 
-  if (faze === 'pin') return <PinObrazovka onHotovo={() => setPokus((p) => p + 1)} />;
+  if (faze === 'pin') return chcePrihlaseni() ? <PrihlaseniVyzva onOk={() => setPokus((p) => p + 1)} /> : <PinObrazovka onHotovo={() => setPokus((p) => p + 1)} />;
   if (faze === 'nacitani' || !stul) {
     if (faze === 'nenalezeno') return <Stred titulek="Dobrodružství nenalezeno" text="Odkaz je neplatný, nebo bylo dobrodružství smazáno." odkaz />;
     if (faze === 'chyba') return <Stred titulek="Nepodařilo se načíst" text="Zkontroluj připojení a zkus to znovu." akce={() => setPokus((p) => p + 1)} odkaz />;

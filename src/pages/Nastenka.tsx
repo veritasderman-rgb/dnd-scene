@@ -8,6 +8,8 @@ import HorniLista from '../spolecne/HorniLista';
 import Tip from '../spolecne/Tip';
 import { BARVY_PINU, SIRKA_DESKY, VYSKA_DESKY, korkStyl, noveId, obalkaKaret, pohledPro } from '../nastenka/konstanty';
 import '../nastenka/nastenka.css';
+import { chcePrihlaseni } from '../api';
+import { PrihlaseniVyzva } from '../spolecne/Prihlaseni';
 
 type Faze = 'nacitani' | 'ok' | 'pin' | 'nenalezeno' | 'chyba';
 type Ulozeni = 'ulozeno' | 'ukladam' | 'chyba';
@@ -478,7 +480,7 @@ export default function Nastenka({ id }: { id: string }) {
   const pripnuteHand = new Set(data.karty.filter((k) => k.typ === 'obrazek' && k.ref != null).map((k) => k.ref));
 
   /* ------------------------------------------------------------ vykreslení */
-  if (faze === 'pin') return <PinObrazovka onHotovo={() => setPokus((p) => p + 1)} />;
+  if (faze === 'pin') return chcePrihlaseni() ? <PrihlaseniVyzva onOk={() => setPokus((p) => p + 1)} /> : <PinObrazovka onHotovo={() => setPokus((p) => p + 1)} />;
   if (faze !== 'ok') {
     return (
       <div className="nn-stred">

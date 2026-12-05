@@ -1,8 +1,8 @@
-import { chyba, json, overitPin, parametr, sql, zvysitVerzi } from './_lib.js';
+import { chyba, json, overitPristup, parametr, sql, zvysitVerzi } from './_lib.js';
 import type { Bestie, BestiePrehled, Nepritel } from '../src/types.js';
 
 /**
- * GET /api/bestiar?q=&typ=&crOd=&crDo=  — seznam nestvůr ze SRD 5.2 (CC BY 4.0)
+ * GET /api/bestiar?q=&typ=&crOd=&crDo=&prostredi=sever|podtemno  — seznam nestvůr (SRD 5.2 CC BY 4.0, SRD 5.1, OGL knihy; zdroj a licence u každé)
  * GET /api/bestiar?klic=srd-2024_goblin  — jedna nestvůra s celým statblokem
  */
 export async function GET(req: Request) {
@@ -31,7 +31,7 @@ export async function GET(req: Request) {
   }
   if (klic) {
     const rows = (await db`
-      SELECT id, klic, nazev, nazev_cz AS "nazevCz", typ, velikost, cr, ac, hp, hp_vzorec AS "hpVzorec", staty, zdroj, licence
+      SELECT id, klic, nazev, nazev_cz AS "nazevCz", typ, velikost, cr, ac, hp, hp_vzorec AS "hpVzorec", staty, zdroj, licence, prostredi, zdroj_klic AS "zdrojKlic"
       FROM bestiar WHERE klic = ${klic}`) as Bestie[];
     if (!rows.length) return chyba('Nestvůra neexistuje', 404);
     return json({ ...rows[0], id: Number(rows[0].id) });
@@ -41,13 +41,15 @@ export async function GET(req: Request) {
   const typ = parametr(req, 'typ');
   const crOd = parametr(req, 'crOd');
   const crDo = parametr(req, 'crDo');
+  const prostredi = ['sever', 'podtemno'].includes(String(parametr(req, 'prostredi'))) ? parametr(req, 'prostredi') : null;
   const rows = (await db`
-    SELECT id, klic, nazev, nazev_cz AS "nazevCz", typ, velikost, cr, ac, hp FROM bestiar
-    WHERE (${q} = '' OR nazev ILIKE ${vzor} OR coalesce(nazev_cz, '') ILIKE ${vzor})
+    SELECT id, klic, nazev, nazev_cz AS "nazevCz", typ, velikost, cr, ac, hp, prostredi, zdroj, licence, zdroj_klic AS "zdrojKlic" FROM bestiar
+    WHERE (${prostredi}::text IS NULL OR ${prostredi}::text = ANY(prostredi))
+      AND (${q} = '' OR nazev ILIKE ${vzor} OR coalesce(nazev_cz, '') ILIKE ${vzor})
       AND (${typ}::text IS NULL OR typ = ${typ})
       AND (${crOd}::real IS NULL OR cr >= ${crOd}::real)
       AND (${crDo}::real IS NULL OR cr <= ${crDo}::real)
-    ORDER BY coalesce(nazev_cz, nazev) LIMIT 500`) as BestiePrehled[];
+    ORDER BY coalesce(nazev_cz, nazev) LIMIT 1000`) as BestiePrehled[];
   return json(rows.map((r) => ({ ...r, id: Number(r.id) })));
 }
 
@@ -56,9 +58,9 @@ export async function GET(req: Request) {
  *   Uloží nepřítele dobrodružství (bez id = nový, s id = úprava). Statblok (staty) počítá klient (src/bestiar.ts).
  */
 export async function POST(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const stul = parametr(req, 'stul');
+  const zamitnuto = await overitPristup(req, stul);
+  if (zamitnuto) return zamitnuto;
   if (!stul) return chyba('Chybí stul');
   const n = (await req.json().catch(() => null)) as (Partial<Nepritel> & { id?: number }) | null;
   if (!n || !n.staty || typeof n.staty !== 'object') return chyba('Chybí statblok');
@@ -82,9 +84,9 @@ export async function POST(req: Request) {
 
 /** DELETE /api/bestiar?stul=STUL&nepritel=ID */
 export async function DELETE(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const stul = parametr(req, 'stul');
+  const zamitnuto = await overitPristup(req, stul);
+  if (zamitnuto) return zamitnuto;
   const id = Number(parametr(req, 'nepritel'));
   if (!stul || !id) return chyba('Chybí parametry');
   await sql()`DELETE FROM nepratele WHERE id = ${id} AND stul_id = ${stul}`;

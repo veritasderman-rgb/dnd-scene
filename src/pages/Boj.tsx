@@ -29,6 +29,8 @@ import { idPohybu, posledniPohybZetonu, textTazeni, ukoncitVysilani, zapamatovat
 import type { InfoPohybu } from '../mapa/tazeni';
 import type { PresunZetonu } from '../mapa/PlatnoEditoru';
 import '../boj/boj.css';
+import { chcePrihlaseni } from '../api';
+import { PrihlaseniVyzva } from '../spolecne/Prihlaseni';
 
 const KLICE_MAPY: KlicMapy[] = ['nazev', 'mrizka', 'mlha', 'tokeny', 'pohled', 'steny', 'dynamika', 'doplnky'];
 const ID_AOE = 'boj-aoe';
@@ -635,7 +637,7 @@ export default function Boj({ id }: { id: string }) {
   }, []);
 
   /* ------------------------------------------------------------------ vykreslení */
-  if (faze === 'pin') return <PinObrazovka onHotovo={opakovat} />;
+  if (faze === 'pin') return chcePrihlaseni() ? <PrihlaseniVyzva onOk={opakovat} /> : <PinObrazovka onHotovo={opakovat} />;
   if (faze === 'nenalezeno') return <Stred text="Dobrodružství neexistuje." odkaz />;
   if (faze === 'chyba') return <Stred text="Nepodařilo se načíst dobrodružství." akce={opakovat} />;
   if (!stul || !stav || !ini || !boj) return <div className="bj-nacitani">✦</div>;

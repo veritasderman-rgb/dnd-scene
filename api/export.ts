@@ -1,4 +1,4 @@
-import { chyba, json, nacistMapu, nacistStul, nahodneId, overitPin, parametr, sql } from './_lib.js';
+import { chyba, json, nacistMapu, nacistStul, nahodneId, overitPristup, overitPristupKampan, overitPuvod, parametr, sql, ucetZPozadavku } from './_lib.js';
 import type { Mapa, Stul } from '../src/types.js';
 
 interface Zaloha {
@@ -19,10 +19,10 @@ interface Zaloha {
 
 /** GET /api/export?id=STUL — záloha celého dobrodružství jako JSON (soubory zůstávají v úložišti, záloha drží jejich URL). */
 export async function GET(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
+  const zamitnuto = await overitPristup(req, id);
+  if (zamitnuto) return zamitnuto;
   const stul = await nacistStul(id);
   if (!stul) return chyba('Dobrodružství neexistuje', 404);
   const mapy = await Promise.all(stul.mapy.map((m) => nacistMapu(m.id)));
@@ -61,8 +61,11 @@ export async function GET(req: Request) {
  * Id scén a map se přečíslují; stav se přemapuje na nová id.
  */
 export async function POST(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
+  const puvod = overitPuvod(req);
+  if (puvod) return puvod;
+  // obnovené dobrodružství je nové → patří přihlášenému účtu
+  const ucet = await ucetZPozadavku(req);
+  if (!ucet) return json({ chyba: 'Pro obnovení zálohy se přihlaste', prihlaseni: true }, 401);
   const z = (await req.json().catch(() => null)) as Zaloha | null;
   if (!z || z.format !== 'dnd-scene-zaloha' || !z.stul) return chyba('Neplatná záloha');
   const db = sql();
@@ -72,7 +75,8 @@ export async function POST(req: Request) {
   const mapaMapa = new Map<number, number>();
   const nepritelMapa = new Map<number, number>();
   // kampaň: pokud existuje, obnovené dobrodružství se do ní vrátí (družinu nezakládáme znovu)
-  const kampanR = z.kampan?.id ? ((await db`SELECT id, nazev FROM kampane WHERE id = ${z.kampan.id}`) as { id: string; nazev: string }[]) : [];
+  // do kampaně jen tehdy, když k ní má účet přístup
+  const kampanR = z.kampan?.id && !(await overitPristupKampan(req, z.kampan.id)) ? ((await db`SELECT id, nazev FROM kampane WHERE id = ${z.kampan.id}`) as { id: string; nazev: string }[]) : [];
   const kampan = kampanR[0] ?? null;
   const druzinaDb = kampan ? ((await db`SELECT id, jmeno, postava FROM ucastnici WHERE kampan_id = ${kampan.id} ORDER BY id`) as { id: number; jmeno: string; postava: string }[]) : [];
   const maDruzinu = druzinaDb.length > 0;
@@ -87,7 +91,7 @@ export async function POST(req: Request) {
       existujici.set(Number(u.id), shoda ? Number(shoda.id) : -1);
     }
   }
-  await db`INSERT INTO stoly (id, nazev, stav, kampan_id) VALUES (${id}, ${`${s.nazev} (obnoveno)`}, '{}'::jsonb, ${kampan ? kampan.id : null})`;
+  await db`INSERT INTO stoly (id, nazev, stav, kampan_id, vlastnik) VALUES (${id}, ${`${s.nazev} (obnoveno)`}, '{}'::jsonb, ${kampan ? kampan.id : null}, ${ucet.id})`;
   for (const sc of s.sceny ?? []) {
     const r = (await db`INSERT INTO sceny (stul_id, klic, url, nazev, poradi, typ, youtube_id, sirka, vyska)
       VALUES (${id}, '', ${sc.url}, ${sc.nazev}, ${sc.poradi}, ${sc.typ ?? 'obrazek'}, ${sc.youtubeId ?? null}, ${sc.sirka}, ${sc.vyska}) RETURNING id`) as { id: number }[];
@@ -142,6 +146,7 @@ export async function POST(req: Request) {
   }
   for (const m of s.mapy ?? []) {
     const podklad = { ...m.podklad } as Record<string, unknown>;
+    delete podklad.velikost;
     delete podklad.klic; // soubor patří původnímu dobrodružství – nesmí se smazat s kopií
     const tokeny = (m.tokeny ?? []).map((t) => ({
       ...t,

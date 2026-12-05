@@ -1,4 +1,7 @@
-import { chyba, json, nacistStul, nahledYoutube, overitPin, parametr, smazatSoubor, sql, youtubeId, zapsatDenik, zvysitVerzi } from './_lib.js';
+import {
+  chyba, json, nacistStul, nahledYoutube, overitPristup, parametr, prepocitatVyuzitiStolu, pristupKeStulu, smazatSoubor, smiVidetVse, sql, verejnyStul,
+  youtubeId, zapsatDenik, zvysitVerzi,
+} from './_lib.js';
 import type { Stav } from '../src/types.js';
 
 const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba', 'hod', 'cutscena', 'losovani', 'vizitka', 'kouzloKarta']);
@@ -7,16 +10,19 @@ const KLICE_STAVU = new Set<keyof Stav>([
   'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci', 'reakce', 'npc', 'zahada', 'nastenka', 'kameraSleduje', 'scenar', 'boj',
 ]);
 
-/** Celý stůl: stav, scény a zvuky. Čte ho i televize, proto bez PINu. ?denik = deník sezení (s PINem). */
+/**
+ * Celý stůl: stav, scény a zvuky. Čte ho i televize, proto bez přihlášení – u dobrodružství s vlastníkem ale jen veřejnou podobu.
+ * ?pj = stránky PJ: bez přístupu 401/403 (přihlášení nebo PIN). ?denik, ?zapisky, ?zpravy, ?statistiky = jen PJ.
+ */
 export async function GET(req: Request) {
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
   if (parametr(req, 'nastenka') !== null) {
     const rows = (await sql()`SELECT data, verze FROM nastenky WHERE stul_id = ${id}`) as { data: { karty: unknown[]; nite: unknown[] }; verze: number }[];
     const d = rows[0]?.data ?? { karty: [], nite: [] };
-    // bez PINu (TV) jen veřejné karty a nitě mezi nimi
-    const pin = process.env.APP_PIN;
-    const jePj = !pin || req.headers.get('x-pin') === pin;
+    // bez přístupu PJ (TV) jen veřejné karty a nitě mezi nimi
+    const v = (await sql()`SELECT vlastnik FROM stoly WHERE id = ${id}`) as { vlastnik: string | null }[];
+    const jePj = v.length > 0 && (await smiVidetVse(req, id, v[0].vlastnik));
     if (!jePj || parametr(req, 'verejna') !== null) {
       const karty = (d.karty as { id: string; verejna?: boolean }[]).filter((k) => k.verejna);
       const ids = new Set(karty.map((k) => k.id));
@@ -26,7 +32,7 @@ export async function GET(req: Request) {
     return json({ ...d, verze: rows[0]?.verze ?? 0 });
   }
   if (parametr(req, 'zapisky') !== null || parametr(req, 'zpravy') !== null) {
-    const zamitnuto = overitPin(req);
+    const zamitnuto = await overitPristup(req, id);
     if (zamitnuto) return zamitnuto;
     if (parametr(req, 'zapisky') !== null) {
       // v kampani se zápisník družiny nese napříč všemi dobrodružstvími kampaně
@@ -43,7 +49,7 @@ export async function GET(req: Request) {
     return json((rows as { id: number; ucastnikId: number }[]).map((r) => ({ ...r, id: Number(r.id), ucastnikId: Number(r.ucastnikId) })));
   }
   if (parametr(req, 'statistiky') !== null) {
-    const zamitnuto = overitPin(req);
+    const zamitnuto = await overitPristup(req, id);
     if (zamitnuto) return zamitnuto;
     const db = sql();
     const [souhrn, hraci] = await Promise.all([
@@ -66,13 +72,22 @@ export async function GET(req: Request) {
     return json({ ...(souhrn[0] as object), hraci });
   }
   if (parametr(req, 'denik') !== null) {
-    const zamitnuto = overitPin(req);
+    const zamitnuto = await overitPristup(req, id);
     if (zamitnuto) return zamitnuto;
     const rows = await sql()`SELECT id, cas, typ, text, data FROM denik WHERE stul_id = ${id} ORDER BY cas DESC LIMIT 1000`;
     return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id) })));
   }
+  if (parametr(req, 'pj') !== null) {
+    const p = await pristupKeStulu(req, id);
+    if (!p.ok) return p.odpoved;
+    const stul = await nacistStul(id);
+    if (!stul) return chyba('Stůl neexistuje', 404);
+    return json(stul);
+  }
   const stul = await nacistStul(id);
   if (!stul) return chyba('Stůl neexistuje', 404);
+  const v = (await sql()`SELECT vlastnik FROM stoly WHERE id = ${id}`) as { vlastnik: string | null }[];
+  if (v[0]?.vlastnik && !(await smiVidetVse(req, id, v[0].vlastnik))) return json(verejnyStul(stul));
   return json(stul);
 }
 
@@ -90,7 +105,7 @@ export async function PATCH(req: Request) {
   if (!klice.length || klice.some((k) => !KLICE_STAVU.has(k))) return chyba('Neznámý klíč stavu');
   const jenInfo = klice.length === 1 && klice[0] === 'info';
   if (!jenInfo) {
-    const zamitnuto = overitPin(req);
+    const zamitnuto = await overitPristup(req, id);
     if (zamitnuto) return zamitnuto;
   }
   const rows = (await sql()`
@@ -129,7 +144,7 @@ export async function POST(req: Request) {
     return json({ id: Number(rows[0].id) });
   }
 
-  const zamitnuto = overitPin(req);
+  const zamitnuto = await overitPristup(req, id);
   if (zamitnuto) return zamitnuto;
 
   if (akce === 'udalost') {
@@ -337,9 +352,9 @@ export async function POST(req: Request) {
 
 /** Smazání scény (?scena=), zvuku (?zvuk=), žetonu z palety (?zeton=), presetu (?preset=), handoutu (?handout=) nebo zápisu deníku (?denik=). */
 export async function DELETE(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const id = parametr(req, 'id');
+  const zamitnuto = await overitPristup(req, id);
+  if (zamitnuto) return zamitnuto;
   const scena = parametr(req, 'scena');
   const zvuk = parametr(req, 'zvuk');
   const zeton = parametr(req, 'zeton');
@@ -373,6 +388,7 @@ export async function DELETE(req: Request) {
   if (handout) {
     const h = (await db`DELETE FROM handouty WHERE id = ${Number(handout)} AND stul_id = ${id} RETURNING klic`) as { klic: string | null }[];
     if (h[0]?.klic) await smazatSoubor(h[0].klic);
+    await prepocitatVyuzitiStolu(id);
     await zvysitVerzi(id);
     return json({ ok: true });
   }
@@ -383,6 +399,7 @@ export async function DELETE(req: Request) {
       ? await db`DELETE FROM zvuky WHERE id = ${Number(zvuk)} AND stul_id = ${id} RETURNING klic`
       : await db`DELETE FROM zetony WHERE id = ${Number(zeton)} AND stul_id = ${id} RETURNING klic`) as { klic: string | null }[];
   if (rows[0]?.klic) await smazatSoubor(rows[0].klic);
+  await prepocitatVyuzitiStolu(id);
   await zvysitVerzi(id);
   return json({ ok: true });
 }

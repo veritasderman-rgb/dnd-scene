@@ -9,7 +9,11 @@ export type Blok =
   | { t: 'ul'; x: string[] }
   | { t: 'tip'; x: string }
   | { t: 'pozor'; x: string }
-  | { t: 'kbd'; x: [string, string][] };
+  | { t: 'kbd'; x: [string, string][] }
+  /** předformátovaný text (právní znění licencí, beze změn) */
+  | { t: 'text'; x: string };
+
+import { CC_BY_SRD_51, CC_BY_SRD_52, OGL_TEXT } from './licence';
 
 export interface Kapitola {
   id: string;
@@ -334,6 +338,36 @@ export const KAPITOLY: Kapitola[] = [
     ],
   },
   {
+    id: 'ucty',
+    ikona: '👤',
+    nazev: 'Účty Pánů jeskyně',
+    uvod: 'Každý Pán jeskyně má vlastní účet a vidí jen svá dobrodružství. Hráči ani televize účet nepotřebují.',
+    bloky: [
+      { t: 'h', x: 'Registrace a přihlášení' },
+      {
+        t: 'ol',
+        x: [
+          'Na úvodní stránce klepni na **Vytvořit účet** a zadej e-mail, jméno a heslo (aspoň 8 znaků). Registrace je zdarma.',
+          'Přijde ti e-mail s odkazem na **ověření**. Přihlásit se dá i bez něj, ověřený e-mail ale potřebuješ, aby se ti objevily pozvánky od jiných Pánů jeskyně.',
+          'Příště se přihlásíš heslem, nebo **odkazem z e-mailu** (přijde odkaz a šestimístný kód, platí 15 minut). Zapomenuté heslo obnovíš na stránce [Účet](/ucet).',
+        ],
+      },
+      { t: 'p', x: 'Na stránce [Účet](/ucet) změníš jméno a heslo, uvidíš, kolik místa zabírají nahrané soubory, a můžeš se odhlásit na všech zařízeních. Tam jde také účet smazat – smaže se i se všemi tvými dobrodružstvími.' },
+      { t: 'h', x: 'Spoluvypravěči' },
+      {
+        t: 'ul',
+        x: [
+          'Vedete hru ve dvou? U dobrodružství na úvodní stránce otevři **⋯ → Spoluvypravěči…** a zadej e-mail druhého Pána jeskyně.',
+          'Když už účet má, dostane přístup hned. Když ještě ne, přijde mu pozvánka a přístup dostane po registraci a ověření e-mailu.',
+          'Spoluvypravěč může dobrodružství připravovat i řídit, smazat ho ale smí jen vlastník.',
+        ],
+      },
+      { t: 'h', x: 'Co potřebují hráči a televize' },
+      { t: 'p', x: '**Nic.** Hráči dál používají své osobní odkazy a televize svou adresu `/tv/…`. Neuvidí ale nic, co patří jen tobě: řešení hádanek, poznámky, scénáře ani skryté žetony.' },
+      { t: 'tip', x: 'Dobrodružství založená před zavedením účtů fungují dál přes přímé odkazy. Správce aplikace si je může na úvodní stránce převzít do svého účtu.' },
+    ],
+  },
+  {
     id: 'reseni',
     ikona: '🛠',
     nazev: 'Tipy a řešení problémů',
@@ -376,6 +410,29 @@ export const KAPITOLY: Kapitola[] = [
       { t: 'h', x: 'Záloha a obnova' },
       { t: 'p', x: 'Na úvodní stránce má každé dobrodružství tlačítko **Záloha**: stáhne soubor JSON se vším, co v dobrodružství je. Tlačítko **Obnovit ze zálohy** ho nahraje jako nové dobrodružství. Zálohu si udělej před větší úpravou i před smazáním.' },
       { t: 'pozor', x: 'Smazání dobrodružství je nevratné. Smaže i všechny nahrané obrázky a zvuky. Aplikace se předtím zeptá.' },
+    ],
+  },
+  {
+    id: 'licence',
+    ikona: '⚖',
+    nazev: 'Licence a zdroje',
+    uvod: 'Odkud jsou nestvůry v bestiáři a za jakých podmínek je smíš používat a sdílet.',
+    bloky: [
+      { t: 'h', x: 'Odkud nestvůry jsou' },
+      { t: 'ul', x: [
+        '**SRD 5.2** (Wizards of the Coast), licence **CC BY 4.0**: základ bestiáře.',
+        '**SRD 5.1** (Wizards of the Coast), licence **CC BY 4.0**: drow, duergar, hlubinný gnóm a další.',
+        '**Tome of Beasts 1 (2023), Tome of Beasts 2, Tome of Beasts 3, Creature Codex** (Kobold Press / Open Design), licence **OGL 1.0a**.',
+        '**Level Up: Advanced 5th Edition – Monstrous Menagerie** (EN Publishing), licence **OGL 1.0a**.',
+      ] },
+      { t: 'p', x: 'Všechno se čte z databáze Open5e. U každé stvůry je v bestiáři pod statblokem uvedený zdroj a licence, u stvůr z knih Kobold Press a EN Publishing je v seznamu štítek (ToB, ToB2, ToB3, CC, A5E). Texty akcí a vlastností zůstávají anglicky, jak je napsali autoři. České jsou jen názvy a rozhraní. Statblocky jsou jen z dokumentů s otevřenou licencí, nic z produktů Wizards of the Coast mimo SRD.' },
+      { t: 'h', x: 'Oznámení k CC BY 4.0' },
+      { t: 'text', x: CC_BY_SRD_52 },
+      { t: 'text', x: CC_BY_SRD_51 },
+      { t: 'p', x: 'Provedené změny: statblocky jsou převedené do formátu této aplikace, doplněné o české názvy a v případě SRD 5.1 o iniciativu odvozenou z Obratnosti. Obsah pravidel se nemění.' },
+      { t: 'h', x: 'Open Game License 1.0a a Section 15' },
+      { t: 'p', x: 'Statblocky z knih Kobold Press a EN Publishing jsou Open Game Content podle OGL 1.0a. Product Identity (názvy světů a produktů, vlastní jména, ilustrace) se nepoužívá. Níže je celé znění licence a oznámení o autorských právech (Section 15). Údaje u knih vycházejí z metadat dokumentů v Open5e a z tiráží; kdyby se bestiář šířil dál, zkontroluj je proti tiráži knihy.' },
+      { t: 'text', x: OGL_TEXT },
     ],
   },
 ];

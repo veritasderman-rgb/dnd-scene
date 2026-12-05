@@ -83,6 +83,8 @@ function BlokView({ b, d }: { b: Blok; d: string | null }) {
           </p>
         </aside>
       );
+    case 'text':
+      return <pre className="nv-licence">{b.x}</pre>;
     case 'kbd':
       return (
         <dl className="nv-klavesy">

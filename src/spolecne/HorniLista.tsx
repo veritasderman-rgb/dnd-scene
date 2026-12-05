@@ -1,5 +1,6 @@
 import './spolecne.css';
 import { useTvHdmi } from '../hdmi/HdmiDialog';
+import { UcetCip } from './Prihlaseni';
 
 export type Sekce = 'ovladac' | 'boj' | 'mapy' | 'knihovna' | 'bestiar' | 'generator' | 'nastenka' | 'tv' | 'navod';
 
@@ -48,6 +49,9 @@ export default function HorniLista({ id, nazev, aktivni, vpravo }: { id: string;
         </a>
       </nav>
       {vpravo && <div className="hl-vpravo">{vpravo}</div>}
+      <div className="hl-ucet">
+        <UcetCip kompaktni />
+      </div>
       {hdmi.dialog}
     </header>
   );

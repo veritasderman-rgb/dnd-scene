@@ -15,6 +15,8 @@ import { KnihovnaDialog } from '../mapa/Dialogy';
 import { BARVY_KATEGORII, KATEGORIE, NAZVY_KATEGORII_JEDN, inicialy } from '../mapa/tokeny';
 import { nastavitObrazekZetonuNepritele } from '../mapa/zetonyNepratel';
 import { TvurceZetonuOkno, obrazkyZDobrodruzstvi } from '../spolecne/TvurceZetonu';
+import { chcePrihlaseni } from '../api';
+import { PrihlaseniVyzva } from '../spolecne/Prihlaseni';
 
 type Faze = 'nacitani' | 'ok' | 'pin' | 'nenalezeno' | 'chyba';
 
@@ -49,6 +51,15 @@ const bezDiakritiky = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]
 
 type Zalozka = 'srd' | 'nepratele' | 'sady';
 
+type Prostredi = '' | 'sever' | 'podtemno';
+const PROSTREDI: [Prostredi, string, string][] = [
+  ['', 'Vše', 'Všechny nestvůry'],
+  ['sever', '❄ Sever', 'Stvůry severu: Icewind Dale, Páteř světa, mrazivé pustiny'],
+  ['podtemno', '🕳 Podtemno', 'Stvůry Podtemna: jeskyně, hlubiny, podzemní města'],
+];
+/** Zkratka zdroje pro štítek u stvůr mimo SRD (SRD 5.2 a 5.1 štítek nemají). */
+const STITKY_ZDROJU: Record<string, string> = { 'tob-2023': 'ToB', tob2: 'ToB2', tob3: 'ToB3', ccdx: 'CC', 'a5e-mm': 'A5E' };
+
 const NAZVY_UPRAV: Record<UpravaNepritele, string> = { zaklad: 'SRD', slabsi: 'slabší', silnejsi: 'silnější', vlastni: 'vlastní' };
 
 export default function Bestiar({ id }: { id: string }) {
@@ -62,6 +73,7 @@ export default function Bestiar({ id }: { id: string }) {
   const [crOd, setCrOd] = useState<number | ''>('');
   const [crDo, setCrDo] = useState<number | ''>('');
   const [velikost, setVelikost] = useState('');
+  const [prostredi, setProstredi] = useState<Prostredi>('');
   const [vse, setVse] = useState<BestiePrehled[] | null>(null);
   const [zalozka, setZalozka] = useState<Zalozka>('srd');
   const [hledatNepratele, setHledatNepratele] = useState('');
@@ -172,11 +184,12 @@ export default function Bestiar({ id }: { id: string }) {
         (!hledany || bezDiakritiky(`${b.nazevCz ?? ''} ${b.nazev}`).includes(hledany)) &&
         (!typ || b.typ === typ) &&
         (!velikost || b.velikost === velikost) &&
+        (!prostredi || (b.prostredi ?? []).includes(prostredi)) &&
         (crOd === '' || (b.cr ?? 0) >= crOd) &&
         (crDo === '' || (b.cr ?? 0) <= crDo),
     );
-  }, [vse, q, typ, velikost, crOd, crDo]);
-  const filtruji = Boolean(q.trim() || typ || velikost || crOd !== '' || crDo !== '');
+  }, [vse, q, typ, velikost, prostredi, crOd, crDo]);
+  const filtruji = Boolean(q.trim() || typ || velikost || prostredi || crOd !== '' || crDo !== '');
 
   const vybratBestii = useCallback(
     async (klic: string) => {
@@ -402,7 +415,7 @@ export default function Bestiar({ id }: { id: string }) {
     return out;
   }, [rezim, koncept]);
 
-  if (faze === 'pin') return <PinObrazovka onHotovo={() => setPokus((p) => p + 1)} />;
+  if (faze === 'pin') return chcePrihlaseni() ? <PrihlaseniVyzva onOk={() => setPokus((p) => p + 1)} /> : <PinObrazovka onHotovo={() => setPokus((p) => p + 1)} />;
   if (faze !== 'ok' || !stul) {
     return (
       <div className="me-stred-obrazovka">
@@ -452,7 +465,7 @@ export default function Bestiar({ id }: { id: string }) {
       <aside className="bs-levy">
         <div className="bs-zalozky" role="tablist" aria-label="Část bestiáře">
           {([
-            ['srd', 'Bestiář SRD', vse ? String(vse.length) : '', 'Všechny nestvůry ze SRD 5.2: vyber, uprav a přidej do dobrodružství'],
+            ['srd', 'Bestiář', vse ? String(vse.length) : '', 'Nestvůry ze SRD 5.2, SRD 5.1 a otevřených knih (stvůry severu a Podtemna): vyber, uprav a přidej do dobrodružství'],
             ['nepratele', 'Nepřátelé dobrodružství', String(nepratele.length), 'Nepřátelé uložení v tomto dobrodružství, které najdeš v paletě mapového editoru'],
             ['sady', 'Sady', String((stul.sadyNepratel ?? []).length), 'Skupiny nepřátel, které rozestavíš na mapu jedním přetažením'],
           ] as [Zalozka, string, string, string][]).map(([k, t, n, popis]) => (
@@ -470,6 +483,14 @@ export default function Bestiar({ id }: { id: string }) {
                 <Ikona jmeno="hledat" velikost={15} />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hledat česky i anglicky (goblin, drak, dragon…)" aria-label="Hledat nestvůru" autoFocus />
               </label>
+              <div className="bs-chipy" role="group" aria-label="Prostředí">
+                {PROSTREDI.map(([k, t, popis]) => (
+                  <button key={k || 'vse'} type="button" className={`bs-chip ${prostredi === k ? 'aktivni' : ''}`} aria-pressed={prostredi === k} title={popis} onClick={() => setProstredi(k)}>
+                    {t}
+                    {k && vse ? <small>{vse.filter((b) => (b.prostredi ?? []).includes(k)).length}</small> : null}
+                  </button>
+                ))}
+              </div>
               <div className="bs-filtry">
                 <select className="bs-vstup" value={typ} onChange={(e) => setTyp(e.target.value)} aria-label="Typ nestvůry" title="Typ nestvůry">
                   <option value="">Všechny typy</option>
@@ -512,7 +533,7 @@ export default function Bestiar({ id }: { id: string }) {
                 </span>
               </div>
               <div className="bs-pocet-radek">
-                <small className="bs-pocet">{vysledky ? `${vysledky.length} ${vysledky.length === 1 ? 'nestvůra' : vysledky.length >= 2 && vysledky.length <= 4 ? 'nestvůry' : 'nestvůr'} · SRD 5.2 (CC BY 4.0)` : 'Načítám…'}</small>
+                <small className="bs-pocet">{vysledky ? `${vysledky.length} ${vysledky.length === 1 ? 'nestvůra' : vysledky.length >= 2 && vysledky.length <= 4 ? 'nestvůry' : 'nestvůr'} · SRD 5.2/5.1 a OGL zdroje` : 'Načítám…'}</small>
                 {filtruji && (
                   <button
                     type="button"
@@ -521,6 +542,7 @@ export default function Bestiar({ id }: { id: string }) {
                       setQ('');
                       setTyp('');
                       setVelikost('');
+                      setProstredi('');
                       setCrOd('');
                       setCrDo('');
                     }}
@@ -536,7 +558,14 @@ export default function Bestiar({ id }: { id: string }) {
                 <button key={b.klic} type="button" className={`bs-bestie ${vybranaKlic === b.klic ? 'aktivni' : ''}`} onClick={() => void vybratBestii(b.klic)}>
                   <span className="bs-cr" title="CR – úroveň výzvy">{crText(b.cr)}</span>
                   <span className="bs-bestie-text">
-                    <b>{b.nazevCz || b.nazev}</b>
+                    <b>
+                      {b.nazevCz || b.nazev}
+                      {b.zdrojKlic && STITKY_ZDROJU[b.zdrojKlic] && (
+                        <span className="bs-zdroj-stitek" title={`${b.zdroj} · ${b.licence}`}>
+                          {STITKY_ZDROJU[b.zdrojKlic]}
+                        </span>
+                      )}
+                    </b>
                     <small>
                       {[b.velikost, b.typ].filter(Boolean).join(' · ')}
                       {b.nazevCz ? ` · ${b.nazev}` : ''}
@@ -559,6 +588,7 @@ export default function Bestiar({ id }: { id: string }) {
                         setQ('');
                         setTyp('');
                         setVelikost('');
+                      setProstredi('');
                         setCrOd('');
                         setCrDo('');
                       }}
@@ -822,7 +852,10 @@ export default function Bestiar({ id }: { id: string }) {
             <Statblok staty={rezim.typ === 'varianta' && koncept ? { ...koncept.staty, nazev: koncept.nazev } : zdroj.staty} zmeneno={zmeneno} />
             {zdroj.bestie && rezim.typ === 'nahled' && (
               <p className="bs-licence">
-                {zdroj.bestie.zdroj} · {zdroj.bestie.licence}
+                Zdroj: {zdroj.bestie.zdroj} · Licence: {zdroj.bestie.licence}
+                {(zdroj.bestie.prostredi ?? []).length > 0 && ` · ${(zdroj.bestie.prostredi ?? []).map((p) => (p === 'sever' ? 'Sever' : p === 'podtemno' ? 'Podtemno' : p)).join(', ')}`}
+                {' · '}
+                <a href="/navod#licence" target="_blank" rel="noopener">Licence a zdroje</a>
               </p>
             )}
             {zdroj.nepritel?.poznamky && rezim.typ === 'nahled' && (

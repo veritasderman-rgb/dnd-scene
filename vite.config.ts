@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: true,
-    proxy: { '/api': 'http://localhost:8787' },
+    // changeOrigin: false + xfwd → API vidí původní Host (kontrola Origin proti CSRF) a cookie relace projde beze změny
+    proxy: { '/api': { target: 'http://localhost:8787', changeOrigin: false, xfwd: true } },
   },
 });

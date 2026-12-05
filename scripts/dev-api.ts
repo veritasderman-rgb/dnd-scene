@@ -19,11 +19,12 @@ const moduly: Record<string, () => Promise<Record<string, (req: Request) => Prom
   export: () => import('../api/export.js'),
   hraci: () => import('../api/hraci.js'),
   kampane: () => import('../api/kampane.js'),
+  ucet: () => import('../api/ucet.js'),
 };
 
 createServer(async (req, res) => {
   try {
-    const url = new URL(req.url || '/', 'http://localhost:8787');
+    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost:8787'}`);
     const nazev = url.pathname.replace(/^\/api\//, '').replace(/\/$/, '');
     const nacist = moduly[nazev];
     if (!nacist) {

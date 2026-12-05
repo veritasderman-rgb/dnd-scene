@@ -1,4 +1,4 @@
-import { chyba, json, nahodneId, overitPin, parametr, sql, zapsatDenik, zvysitVerzi } from './_lib.js';
+import { chyba, json, nahodneId, overitPristup, parametr, sql, zapsatDenik, zvysitVerzi } from './_lib.js';
 import type { Ucastnik } from '../src/types.js';
 
 function odkaz(req: Request, stul: string, klic: string) {
@@ -43,9 +43,9 @@ export async function GET(req: Request) {
     if (!rows.length) return chyba('Neplatný odkaz hráče', 404);
     return json({ ...rows[0], id: Number(rows[0].id) });
   }
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const stul = parametr(req, 'stul');
+  const zamitnuto = await overitPristup(req, stul);
+  if (zamitnuto) return zamitnuto;
   if (!stul) return chyba('Chybí stul');
   const rows = (await db`SELECT id, jmeno, postava, email, klic, barva, pozvano, portret, zeton, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${stul} ORDER BY id`) as (Ucastnik & { klic: string })[];
   return json(rows.map((r) => radek(req, r, stul)));
@@ -136,9 +136,9 @@ export async function POST(req: Request) {
     return chyba('Neznámá akce');
   }
 
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const stul = parametr(req, 'stul');
+  const zamitnuto = await overitPristup(req, stul);
+  if (zamitnuto) return zamitnuto;
   if (!stul) return chyba('Chybí stul');
   const akce = parametr(req, 'akce');
   const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -215,9 +215,9 @@ export async function POST(req: Request) {
 
 /** DELETE /api/hraci?stul=STUL&ucastnik=ID */
 export async function DELETE(req: Request) {
-  const zamitnuto = overitPin(req);
-  if (zamitnuto) return zamitnuto;
   const stul = parametr(req, 'stul');
+  const zamitnuto = await overitPristup(req, stul);
+  if (zamitnuto) return zamitnuto;
   const id = Number(parametr(req, 'ucastnik'));
   if (!stul || !id) return chyba('Chybí parametry');
   await sql()`DELETE FROM ucastnici WHERE id = ${id} AND stul_id = ${stul}`;
