@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { AwsClient } from 'aws4fetch';
-import type { Cutscena, Handout, Mapa, MapaPrehled, Nepritel, Npc, Preset, Scena, Stul, Zeton, Zvuk } from '../src/types.js';
+import type { Cutscena, Handout, HracVerejny, Mapa, MapaPrehled, Nepritel, Npc, Preset, SadaNepratel, Scena, Stul, Zahada, Zeton, Zvuk } from '../src/types.js';
 import { sloucitStav, vychoziDoplnky, vychoziDynamika, vychoziMrizka } from '../src/types.js';
 
 function env(nazev: string): string {
@@ -86,7 +86,7 @@ export async function nacistStul(id: string): Promise<Stul | null> {
   const r = rows[0];
   const stav = sloucitStav(r.stav as never);
   const aktivniId = stav.rezim === 'mapa' && stav.mapa ? stav.mapa : null;
-  const [sceny, zvuky, mapy, zetony, aktivni, nepratele, presety, handouty, npc, cutsceny] = await Promise.all([
+  const [sceny, zvuky, mapy, zetony, aktivni, nepratele, presety, handouty, npc, cutsceny, zahady, sady, hraci] = await Promise.all([
     db`SELECT id, typ, youtube_id AS "youtubeId", url, nazev, poradi, sirka, vyska FROM sceny WHERE stul_id = ${id} ORDER BY poradi, id`,
     db`SELECT id, url, nazev FROM zvuky WHERE stul_id = ${id} ORDER BY id`,
     db`SELECT id, nazev, podklad FROM mapy WHERE stul_id = ${id} ORDER BY id`,
@@ -97,6 +97,9 @@ export async function nacistStul(id: string): Promise<Stul | null> {
     db`SELECT id, nazev, url, text, poradi FROM handouty WHERE stul_id = ${id} ORDER BY poradi, id`,
     db`SELECT id, jmeno, obrazek, popis, vztah, poznamky, nepritel_id AS "nepritelId", poradi FROM npc WHERE stul_id = ${id} ORDER BY poradi, id`,
     db`SELECT id, nazev, ikona, kroky, poradi FROM cutsceny WHERE stul_id = ${id} ORDER BY poradi, id`,
+    db`SELECT id, nazev, typ, zadani, napovedy, reseni, obrazek, poznamky, poradi FROM zahady WHERE stul_id = ${id} ORDER BY poradi, id`,
+    db`SELECT id, nazev, polozky FROM sady_nepratel WHERE stul_id = ${id} ORDER BY nazev, id`,
+    db`SELECT id, jmeno, postava, barva, portret, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${id} ORDER BY id`,
   ]);
   return {
     id: r.id,
@@ -113,6 +116,9 @@ export async function nacistStul(id: string): Promise<Stul | null> {
     handouty: (handouty as Handout[]).map((h) => ({ ...h, id: Number(h.id) })),
     npc: (npc as Npc[]).map((n) => ({ ...n, id: Number(n.id), nepritelId: n.nepritelId == null ? null : Number(n.nepritelId) })),
     cutsceny: (cutsceny as Cutscena[]).map((c) => ({ ...c, id: Number(c.id) })),
+    zahady: (zahady as Zahada[]).map((z) => ({ ...z, id: Number(z.id) })),
+    sadyNepratel: (sady as SadaNepratel[]).map((x) => ({ ...x, id: Number(x.id) })),
+    hraci: (hraci as HracVerejny[]).map((h) => ({ ...h, id: Number(h.id) })),
   };
 }
 

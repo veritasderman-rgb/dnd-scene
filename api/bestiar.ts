@@ -8,6 +8,27 @@ import type { Bestie, BestiePrehled, Nepritel } from '../src/types.js';
 export async function GET(req: Request) {
   const klic = parametr(req, 'klic');
   const db = sql();
+  /* ---------- kouzla SRD 5.2: ?kouzla&q=&uroven=  nebo ?kouzlo=KLIC */
+  const kouzlo = parametr(req, 'kouzlo');
+  if (kouzlo) {
+    const rows = (await db`SELECT id, klic, nazev, nazev_cz AS "nazevCz", uroven, skola, data, zdroj, licence FROM kouzla WHERE klic = ${kouzlo}`) as { id: number }[];
+    if (!rows.length) return chyba('Kouzlo neexistuje', 404);
+    return json({ ...rows[0], id: Number(rows[0].id) });
+  }
+  if (parametr(req, 'kouzla') !== null) {
+    const q = (parametr(req, 'q') || '').trim();
+    const vzor = `%${q}%`;
+    const uroven = parametr(req, 'uroven');
+    const klice = parametr(req, 'klice');
+    const seznam = klice ? klice.split(',').slice(0, 200) : null;
+    const rows = (await db`
+      SELECT id, klic, nazev, nazev_cz AS "nazevCz", uroven, skola FROM kouzla
+      WHERE (${q} = '' OR nazev ILIKE ${vzor} OR coalesce(nazev_cz, '') ILIKE ${vzor})
+        AND (${uroven}::int IS NULL OR uroven = ${uroven}::int)
+        AND (${seznam}::text[] IS NULL OR klic = ANY(${seznam}::text[]))
+      ORDER BY uroven, coalesce(nazev_cz, nazev) LIMIT 400`) as { id: number }[];
+    return json(rows.map((r) => ({ ...r, id: Number(r.id) })));
+  }
   if (klic) {
     const rows = (await db`
       SELECT id, klic, nazev, nazev_cz AS "nazevCz", typ, velikost, cr, ac, hp, hp_vzorec AS "hpVzorec", staty, zdroj, licence

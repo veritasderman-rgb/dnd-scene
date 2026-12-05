@@ -33,6 +33,12 @@ export interface Stav {
   reakce: Reakce[];
   /** NPC ukázané na TV jako „kdo mluví“ (id z Stul.npc). */
   npc: { id: number | null; viditelny: boolean };
+  /** Past / hádanka ukázaná na TV jako svitek s odhalenými nápovědami (id z Stul.zahady). */
+  zahada: { id: number | null; viditelna: boolean };
+  /** Nástěnka zjištění na TV. */
+  nastenka: { viditelna: boolean };
+  /** TV kamera na mapě plynule sleduje žeton, který je na tahu. */
+  kameraSleduje: boolean;
 }
 
 export type SpoustecReakce = 'nat20' | 'nat1' | 'smrtNepritele' | 'smrtHrace' | 'noveKolo' | 'zacatekBoje';
@@ -156,6 +162,9 @@ export const vychoziStav: Stav = {
     { id: 'r-smrt', kdy: 'smrtNepritele', zapnuta: true, efekt: 'zasah', synth: 'mec', zvukId: null, text: '' },
   ],
   npc: { id: null, viditelny: false },
+  zahada: { id: null, viditelna: false },
+  nastenka: { viditelna: false },
+  kameraSleduje: false,
 };
 
 export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
@@ -175,6 +184,9 @@ export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
     hraci: { ...vychoziStav.hraci, ...(z.hraci ?? {}) },
     reakce: Array.isArray(z.reakce) ? z.reakce : vychoziStav.reakce,
     npc: { ...vychoziStav.npc, ...(z.npc ?? {}) },
+    zahada: { ...vychoziStav.zahada, ...(z.zahada ?? {}) },
+    nastenka: { ...vychoziStav.nastenka, ...(z.nastenka ?? {}) },
+    kameraSleduje: Boolean(z.kameraSleduje),
   };
 }
 
@@ -218,6 +230,10 @@ export interface Stul {
   handouty: Handout[];
   npc: Npc[];
   cutsceny: Cutscena[];
+  zahady: Zahada[];
+  sadyNepratel: SadaNepratel[];
+  /** veřejné údaje hráčů (bez e-mailů a klíčů) – pro vizitky, iniciativu, zprávy */
+  hraci: HracVerejny[];
   /** Celá mapa, kterou má televize ukázat (stav.rezim === 'mapa' && stav.mapa), jinak null. */
   aktivniMapa: Mapa | null;
 }
@@ -375,9 +391,44 @@ export interface DoplnkyMapy {
   trasa: TrasaMapy | null;
   /** měřítko mapy světa: kolik mil je jedno políčko mřížky (když svet) */
   milNaPole: number | null;
+  /** patro budovy/dungeonu: mapy se stejnou skupinou jsou patra jednoho místa */
+  patro?: { skupina: string; nazev: string; poradi: number } | null;
+  /** zvukové zóny: když do zóny vstoupí žeton hráče, TV přidá ambienci */
+  zony?: ZonaZvuku[];
+  /** vlastní animované efekty položené na mapu (runa, portál, magický kruh…) */
+  efekty?: EfektNaMape[];
+  /** mapa se stmívá podle herního času (Stav.cas) a světla žetonů svítí */
+  svetloDne?: boolean;
+  /** mihotání světel pochodní a ohňů */
+  mihotani?: boolean;
 }
 
-export const vychoziDoplnky: DoplnkyMapy = { svet: false, sablony: [], trasa: null, milNaPole: null };
+export interface ZonaZvuku {
+  id: string;
+  nazev: string;
+  /** mnohoúhelník [x1, y1, x2, y2, …] v pixelech podkladu */
+  body: number[];
+  /** odkaz na YouTube (ambience) */
+  zdroj: string;
+  hlasitost: number;
+}
+
+export interface EfektNaMape {
+  id: string;
+  nazev: string;
+  x: number;
+  y: number;
+  /** velikost (průměr) v políčkách */
+  velikost: number;
+  /** obrázek (PNG/GIF/WebP s průhledností) nebo vestavěný efekt */
+  obrazek: string | null;
+  vestaveny: 'runa' | 'portal' | 'kruh' | 'ohen' | 'mlha' | 'zare' | null;
+  animace: 'pulz' | 'rotace' | 'plamen' | 'zadna';
+  barva: string;
+  verejny: boolean;
+}
+
+export const vychoziDoplnky: DoplnkyMapy = { svet: false, sablony: [], trasa: null, milNaPole: null, patro: null, zony: [], efekty: [], svetloDne: false, mihotani: true };
 
 /** NPC dobrodružství – galerie postav, které PJ ukazuje na TV jako „kdo mluví“. */
 export interface Npc {
@@ -569,7 +620,13 @@ export type Udalost =
   /** Veřejný hod kostkou – TV ukáže animaci. Skryté hody DM se na server neposílají. */
   | { typ: 'hod'; vzorec: string; vysledky: number[]; modifikator: number; soucet: number; popis: string; kdo: string }
   /** přehraj cut-scénu (id z Stul.cutsceny) */
-  | { typ: 'cutscena'; id: number };
+  | { typ: 'cutscena'; id: number }
+  /** losování: TV roztočí kolo se jmény a zastaví na `vybrany` (index) */
+  | { typ: 'losovani'; jmena: string[]; vybrany: number; otazka: string }
+  /** vizitka hráčské postavy na TV (id z Stul.hraci) */
+  | { typ: 'vizitka'; hracId: number }
+  /** karta kouzla na TV (klíč ze SRD, kdo sesílá) */
+  | { typ: 'kouzloKarta'; klic: string; kdo: string };
 
 export interface UdalostZaznam {
   id: number;
@@ -620,4 +677,109 @@ export interface Ucastnik {
   pozvano: string | null;
   /** osobní odkaz /hrac/:stul?k=… (jen pro PJ) */
   odkaz: string;
+}
+
+/* ------------------------------------------------------------------ krok 6 */
+
+export interface NapovedaZahady {
+  text: string;
+  odhalena: boolean;
+}
+
+/** Past nebo hádanka: zadání a nápovědy se ukazují hráčům na TV jako svitek, řešení vidí jen PJ. */
+export interface Zahada {
+  id: number;
+  nazev: string;
+  typ: 'past' | 'hadanka';
+  zadani: string;
+  napovedy: NapovedaZahady[];
+  reseni: string;
+  obrazek: string | null;
+  poznamky: string;
+  poradi: number;
+}
+
+export interface SadaNepratel {
+  id: number;
+  nazev: string;
+  polozky: { nepritelId: number; pocet: number }[];
+}
+
+/** Hráč bez citlivých údajů (bez e-mailu a klíče). */
+export interface HracVerejny {
+  id: number;
+  jmeno: string;
+  postava: string;
+  barva: string;
+  portret: string | null;
+  citat: string;
+  popis: string;
+  /** bonusy pro tajné hody PJ (vnimani, vhled, prirodaPrezitiu…) – vidí jen PJ a hráč sám */
+  bonusy: Record<string, number>;
+  /** klíče kouzel ze SRD, která postava zná */
+  kouzla: string[];
+}
+
+export interface KouzloPrehled {
+  id: number;
+  klic: string;
+  nazev: string;
+  nazevCz: string | null;
+  uroven: number;
+  skola: string | null;
+}
+
+export interface Kouzlo extends KouzloPrehled {
+  data: {
+    nazev: string; uroven: number; skola: string; sesilani: string; dosah: string; slozky: string; material: string; trvani: string;
+    koncentrace: boolean; ritual: boolean; popis: string; vyssiUrovne: string; zachrana: string; utok: boolean; zraneni: string;
+    typyZraneni: string; tvar: string | null; velikostTvaru: number | null; povolani: string[];
+  };
+  zdroj: string;
+  licence: string;
+}
+
+export interface Zapisek {
+  id: number;
+  autor: string;
+  ucastnikId: number | null;
+  text: string;
+  vytvoreno: string;
+}
+
+export interface ZpravaHraci {
+  id: number;
+  ucastnikId: number;
+  text: string;
+  precteno: string | null;
+  vytvoreno: string;
+}
+
+export interface KartaNastenky {
+  id: string;
+  x: number;
+  y: number;
+  typ: 'npc' | 'misto' | 'stopa' | 'obrazek' | 'text';
+  /** odkaz na NPC id / scénu / handout (volitelně) */
+  ref: number | null;
+  nadpis: string;
+  text: string;
+  obrazek: string | null;
+  barva: string;
+  /** vidí ji hráči na TV */
+  verejna: boolean;
+}
+
+export interface NitNastenky {
+  id: string;
+  od: string;
+  do: string;
+  barva: string;
+  popis: string;
+}
+
+export interface Nastenka {
+  karty: KartaNastenky[];
+  nite: NitNastenky[];
+  verze: number;
 }

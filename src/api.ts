@@ -1,6 +1,7 @@
 import type {
   Bestie, BestiePrehled, DruhKnihovny, Handout, KategorieZetonu, Mapa, Nepritel, PolozkaKnihovny, PollOdpoved, Preset, Stav, Stul,
-  StulPrehled, Udalost, Scena, Ucastnik, ZaznamDeniku, Zeton, Zvuk, Npc, Cutscena, Statistiky,
+  StulPrehled, Udalost, Scena, Ucastnik, ZaznamDeniku, Zeton, Zvuk, Npc, Cutscena, Statistiky, Zahada, SadaNepratel, Nastenka,
+  KouzloPrehled, Kouzlo, Zapisek, ZpravaHraci, HracVerejny,
 } from './types';
 
 const PIN_KLIC = 'dnd-scene-pin';
@@ -157,7 +158,7 @@ export const api = {
   hpHrace: (mapaId: number, tokenId: string, zmena: number, k: string) =>
     volat<{ hp: number }>(`/api/mapa?id=${mapaId}&akce=hpHrace`, { method: 'POST', body: JSON.stringify({ tokenId, zmena, k }) }),
   /** Kdo jsem (podle klíče z odkazu) – bez PINu. */
-  hracPodleKlice: (k: string) => volat<{ id: number; stulId: string; jmeno: string; postava: string; barva: string }>(`/api/hraci?k=${encodeURIComponent(k)}`),
+  hracPodleKlice: (k: string) => volat<HracVerejny & { stulId: string }>(`/api/hraci?k=${encodeURIComponent(k)}`),
   hraci: (id: string) => volat<Ucastnik[]>(`/api/hraci?stul=${id}`),
   ulozitHrace: (id: string, h: { id?: number; jmeno: string; postava: string; email: string; barva?: string }) =>
     volat<{ id: number }>(`/api/hraci?stul=${id}`, { method: 'POST', body: JSON.stringify(h) }),
@@ -179,6 +180,43 @@ export const api = {
     volat<{ id: number }>(`/api/stul?id=${id}&akce=cutscena`, { method: 'POST', body: JSON.stringify(c) }),
   smazatCutscenu: (id: string, cutscenaId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&cutscena=${cutscenaId}`, { method: 'DELETE' }),
   statistiky: (id: string) => volat<Statistiky>(`/api/stul?id=${id}&statistiky`),
+
+  /* ---------------------------------------------------------------- krok 6 (PJ) */
+  ulozitZahadu: (id: string, z: Omit<Zahada, 'id' | 'poradi'> & { id?: number }) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=zahada`, { method: 'POST', body: JSON.stringify(z) }),
+  smazatZahadu: (id: string, zahadaId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&zahada=${zahadaId}`, { method: 'DELETE' }),
+  ulozitSadu: (id: string, s: Omit<SadaNepratel, 'id'> & { id?: number }) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=sada`, { method: 'POST', body: JSON.stringify(s) }),
+  smazatSadu: (id: string, sadaId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&sada=${sadaId}`, { method: 'DELETE' }),
+  /** Celá nástěnka pro PJ (s PINem); `verejna` = jen veřejné karty (TV). */
+  nastenka: (id: string, verejna = false) => volat<Nastenka>(`/api/stul?id=${id}&nastenka${verejna ? '&verejna' : ''}`),
+  ulozitNastenku: (id: string, n: Pick<Nastenka, 'karty' | 'nite'>) =>
+    volat<{ verze: number }>(`/api/stul?id=${id}&akce=nastenka`, { method: 'POST', body: JSON.stringify(n) }),
+  poslatZpravu: (id: string, hracId: number, text: string) =>
+    volat<{ id: number }>(`/api/stul?id=${id}&akce=zprava`, { method: 'POST', body: JSON.stringify({ hracId, text }) }),
+  zpravyPj: (id: string) => volat<ZpravaHraci[]>(`/api/stul?id=${id}&zpravy`),
+  zapiskyPj: (id: string) => volat<Zapisek[]>(`/api/stul?id=${id}&zapisky`),
+  zapisekPj: (id: string, text: string) => volat<{ id: number }>(`/api/stul?id=${id}&akce=zapisek`, { method: 'POST', body: JSON.stringify({ text }) }),
+  smazatZapisek: (id: string, zapisekId: number) => volat<{ ok: true }>(`/api/stul?id=${id}&zapisek=${zapisekId}`, { method: 'DELETE' }),
+  /** PJ upraví hráči bonusy pro tajné hody, portrét, citát a popis vizitky. */
+  upravitHrace: (id: string, hracId: number, zmena: { bonusy?: Record<string, number>; portret?: string | null; citat?: string; popis?: string; jmeno: string; postava: string; email: string; barva?: string }) =>
+    volat<{ id: number }>(`/api/hraci?stul=${id}`, { method: 'POST', body: JSON.stringify({ id: hracId, ...zmena }) }),
+  kouzla: (q = '', filtr: { uroven?: number; klice?: string[] } = {}) =>
+    volat<KouzloPrehled[]>(`/api/bestiar?kouzla&q=${encodeURIComponent(q)}${filtr.uroven != null ? `&uroven=${filtr.uroven}` : ''}${filtr.klice ? `&klice=${encodeURIComponent(filtr.klice.join(','))}` : ''}`),
+  kouzlo: (klic: string) => volat<Kouzlo>(`/api/bestiar?kouzlo=${encodeURIComponent(klic)}`),
+
+  /* ---------------------------------------------------------------- krok 6 (hráč s klíčem k) */
+  hracZapisky: (k: string) => volat<Zapisek[]>(`/api/hraci?k=${encodeURIComponent(k)}&zapisky`),
+  hracZpravy: (k: string) => volat<ZpravaHraci[]>(`/api/hraci?k=${encodeURIComponent(k)}&zpravy`),
+  hracNapsatZapisek: (k: string, text: string) =>
+    volat<{ id: number }>(`/api/hraci?k=${encodeURIComponent(k)}&akce=zapisek`, { method: 'POST', body: JSON.stringify({ text }) }),
+  hracPrecteno: (k: string) => volat<{ ok: true }>(`/api/hraci?k=${encodeURIComponent(k)}&akce=precteno`, { method: 'POST', body: '{}' }),
+  hracProfil: (k: string, p: { portret?: string | null; citat?: string; popis?: string; kouzla?: string[] }) =>
+    volat<{ ok: true }>(`/api/hraci?k=${encodeURIComponent(k)}&akce=profil`, { method: 'POST', body: JSON.stringify(p) }),
+  hracIniciativa: (k: string, hodnota: number) =>
+    volat<{ ok: true }>(`/api/hraci?k=${encodeURIComponent(k)}&akce=iniciativa`, { method: 'POST', body: JSON.stringify({ hodnota }) }),
+  hracSeslatKouzlo: (k: string, klic: string) =>
+    volat<{ ok: true }>(`/api/hraci?k=${encodeURIComponent(k)}&akce=kouzlo`, { method: 'POST', body: JSON.stringify({ klic }) }),
 
   nahratZvuk: (id: string, data: Blob, nazev: string) =>
     volat<Zvuk>(`/api/upload?id=${id}&druh=zvuk&nazev=${encodeURIComponent(nazev)}`, {

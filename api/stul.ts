@@ -1,16 +1,40 @@
 import { chyba, json, nacistStul, nahledYoutube, overitPin, parametr, smazatSoubor, sql, youtubeId, zapsatDenik, zvysitVerzi } from './_lib.js';
 import type { Stav } from '../src/types.js';
 
-const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba', 'hod', 'cutscena']);
+const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba', 'hod', 'cutscena', 'losovani', 'vizitka', 'kouzloKarta']);
 const KLICE_STAVU = new Set<keyof Stav>([
   'rezim', 'mapa', 'scena', 'prizpusobeni', 'kenBurns', 'prezentace', 'atmosfera', 'intenzita', 'tma', 'nadech', 'text', 'hudba',
-  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci', 'reakce', 'npc',
+  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci', 'reakce', 'npc', 'zahada', 'nastenka', 'kameraSleduje',
 ]);
 
 /** Celý stůl: stav, scény a zvuky. Čte ho i televize, proto bez PINu. ?denik = deník sezení (s PINem). */
 export async function GET(req: Request) {
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
+  if (parametr(req, 'nastenka') !== null) {
+    const rows = (await sql()`SELECT data, verze FROM nastenky WHERE stul_id = ${id}`) as { data: { karty: unknown[]; nite: unknown[] }; verze: number }[];
+    const d = rows[0]?.data ?? { karty: [], nite: [] };
+    // bez PINu (TV) jen veřejné karty a nitě mezi nimi
+    const pin = process.env.APP_PIN;
+    const jePj = !pin || req.headers.get('x-pin') === pin;
+    if (!jePj || parametr(req, 'verejna') !== null) {
+      const karty = (d.karty as { id: string; verejna?: boolean }[]).filter((k) => k.verejna);
+      const ids = new Set(karty.map((k) => k.id));
+      const nite = (d.nite as { od: string; do: string }[]).filter((n) => ids.has(n.od) && ids.has(n.do));
+      return json({ karty, nite, verze: rows[0]?.verze ?? 0 });
+    }
+    return json({ ...d, verze: rows[0]?.verze ?? 0 });
+  }
+  if (parametr(req, 'zapisky') !== null || parametr(req, 'zpravy') !== null) {
+    const zamitnuto = overitPin(req);
+    if (zamitnuto) return zamitnuto;
+    if (parametr(req, 'zapisky') !== null) {
+      const rows = await sql()`SELECT id, autor, ucastnik_id AS "ucastnikId", text, vytvoreno FROM zapisky WHERE stul_id = ${id} ORDER BY vytvoreno DESC LIMIT 500`;
+      return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id) })));
+    }
+    const rows = await sql()`SELECT id, ucastnik_id AS "ucastnikId", text, precteno, vytvoreno FROM zpravy WHERE stul_id = ${id} ORDER BY vytvoreno DESC LIMIT 300`;
+    return json((rows as { id: number; ucastnikId: number }[]).map((r) => ({ ...r, id: Number(r.id), ucastnikId: Number(r.ucastnikId) })));
+  }
   if (parametr(req, 'statistiky') !== null) {
     const zamitnuto = overitPin(req);
     if (zamitnuto) return zamitnuto;
@@ -197,6 +221,64 @@ export async function POST(req: Request) {
     return json({ id: Number(rows[0]?.id) });
   }
 
+  /* ---------- pasti a hádanky: { id?, nazev, typ, zadani, napovedy[], reseni, obrazek, poznamky } */
+  if (akce === 'zahada') {
+    const zid = Number(telo.id) || 0;
+    const nazev = String(telo.nazev || '').trim().slice(0, 120) || 'Hádanka';
+    const typ = telo.typ === 'past' ? 'past' : 'hadanka';
+    const napovedy = JSON.stringify(Array.isArray(telo.napovedy) ? (telo.napovedy as unknown[]).slice(0, 20) : []);
+    const v = { zadani: String(telo.zadani ?? '').slice(0, 4000), reseni: String(telo.reseni ?? '').slice(0, 4000), obrazek: telo.obrazek ? String(telo.obrazek) : null, poznamky: String(telo.poznamky ?? '').slice(0, 4000) };
+    const rows = (zid
+      ? await db`UPDATE zahady SET nazev = ${nazev}, typ = ${typ}, zadani = ${v.zadani}, napovedy = ${napovedy}::jsonb, reseni = ${v.reseni}, obrazek = ${v.obrazek}, poznamky = ${v.poznamky}
+          WHERE id = ${zid} AND stul_id = ${id} RETURNING id`
+      : await db`INSERT INTO zahady (stul_id, nazev, typ, zadani, napovedy, reseni, obrazek, poznamky, poradi)
+          VALUES (${id}, ${nazev}, ${typ}, ${v.zadani}, ${napovedy}::jsonb, ${v.reseni}, ${v.obrazek}, ${v.poznamky}, (SELECT coalesce(max(poradi), -1) + 1 FROM zahady WHERE stul_id = ${id}))
+          RETURNING id`) as { id: number }[];
+    await zvysitVerzi(id);
+    return json({ id: Number(rows[0]?.id) });
+  }
+
+  /* ---------- sady nepřátel: { id?, nazev, polozky: [{nepritelId, pocet}] } */
+  if (akce === 'sada') {
+    const sid = Number(telo.id) || 0;
+    const nazev = String(telo.nazev || '').trim().slice(0, 120) || 'Sada nepřátel';
+    const polozky = JSON.stringify(Array.isArray(telo.polozky) ? (telo.polozky as { nepritelId: number; pocet: number }[]).slice(0, 30).map((p) => ({ nepritelId: Number(p.nepritelId), pocet: Math.max(1, Math.min(30, Number(p.pocet) || 1)) })) : []);
+    const rows = (sid
+      ? await db`UPDATE sady_nepratel SET nazev = ${nazev}, polozky = ${polozky}::jsonb WHERE id = ${sid} AND stul_id = ${id} RETURNING id`
+      : await db`INSERT INTO sady_nepratel (stul_id, nazev, polozky) VALUES (${id}, ${nazev}, ${polozky}::jsonb) RETURNING id`) as { id: number }[];
+    await zvysitVerzi(id);
+    return json({ id: Number(rows[0]?.id) });
+  }
+
+  /* ---------- nástěnka zjištění: { karty, nite } (celá) */
+  if (akce === 'nastenka') {
+    const data = JSON.stringify({ karty: Array.isArray(telo.karty) ? (telo.karty as unknown[]).slice(0, 300) : [], nite: Array.isArray(telo.nite) ? (telo.nite as unknown[]).slice(0, 600) : [] });
+    const rows = (await db`
+      INSERT INTO nastenky (stul_id, data) VALUES (${id}, ${data}::jsonb)
+      ON CONFLICT (stul_id) DO UPDATE SET data = EXCLUDED.data, verze = nastenky.verze + 1, upraveno = now()
+      RETURNING verze`) as { verze: number }[];
+    await zvysitVerzi(id);
+    return json({ verze: rows[0].verze });
+  }
+
+  /* ---------- skrytá zpráva hráči: { hracId, text } */
+  if (akce === 'zprava') {
+    const text = String(telo.text || '').trim().slice(0, 2000);
+    if (!text) return chyba('Prázdná zpráva');
+    const h = (await db`SELECT id FROM ucastnici WHERE id = ${Number(telo.hracId)} AND stul_id = ${id}`) as { id: number }[];
+    if (!h.length) return chyba('Hráč neexistuje', 404);
+    const rows = (await db`INSERT INTO zpravy (stul_id, ucastnik_id, text) VALUES (${id}, ${h[0].id}, ${text}) RETURNING id`) as { id: number }[];
+    return json({ id: Number(rows[0].id) });
+  }
+
+  /* ---------- zápisek PJ do společného zápisníku družiny: { text } */
+  if (akce === 'zapisek') {
+    const text = String(telo.text || '').trim().slice(0, 4000);
+    if (!text) return chyba('Prázdný zápisek');
+    const rows = (await db`INSERT INTO zapisky (stul_id, autor, text) VALUES (${id}, 'Pán jeskyně', ${text}) RETURNING id`) as { id: number }[];
+    return json({ id: Number(rows[0].id) });
+  }
+
   /* ---------- deník: { typ?, text } ruční zápis DM */
   if (akce === 'denik') {
     const text = String(telo.text || '').trim();
@@ -245,8 +327,18 @@ export async function DELETE(req: Request) {
   const denik = parametr(req, 'denik');
   const npcId = parametr(req, 'npc');
   const cutscena = parametr(req, 'cutscena');
+  const zahada = parametr(req, 'zahada');
+  const sada = parametr(req, 'sada');
+  const zapisek = parametr(req, 'zapisek');
   if (!id) return chyba('Chybí parametry');
   const db = sql();
+  if (zahada || sada || zapisek) {
+    if (zahada) await db`DELETE FROM zahady WHERE id = ${Number(zahada)} AND stul_id = ${id}`;
+    if (sada) await db`DELETE FROM sady_nepratel WHERE id = ${Number(sada)} AND stul_id = ${id}`;
+    if (zapisek) await db`DELETE FROM zapisky WHERE id = ${Number(zapisek)} AND stul_id = ${id}`;
+    await zvysitVerzi(id);
+    return json({ ok: true });
+  }
   if (preset || denik || npcId || cutscena) {
     if (preset) await db`DELETE FROM presety WHERE id = ${Number(preset)} AND stul_id = ${id}`;
     if (npcId) await db`DELETE FROM npc WHERE id = ${Number(npcId)} AND stul_id = ${id}`;

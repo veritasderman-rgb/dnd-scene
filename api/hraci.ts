@@ -17,8 +17,19 @@ function radek(req: Request, r: Ucastnik & { klic: string }, stul: string): Ucas
 export async function GET(req: Request) {
   const db = sql();
   const k = parametr(req, 'k');
+  /** ?k=…&zapisky | ?k=…&zpravy — zápisník družiny a moje zprávy od PJ */
+  if (k && (parametr(req, 'zapisky') !== null || parametr(req, 'zpravy') !== null)) {
+    const h = (await db`SELECT id, stul_id AS "stulId" FROM ucastnici WHERE klic = ${k}`) as { id: number; stulId: string }[];
+    if (!h.length) return chyba('Neplatný odkaz hráče', 404);
+    if (parametr(req, 'zapisky') !== null) {
+      const rows = await db`SELECT id, autor, ucastnik_id AS "ucastnikId", text, vytvoreno FROM zapisky WHERE stul_id = ${h[0].stulId} ORDER BY vytvoreno DESC LIMIT 300`;
+      return json((rows as { id: number }[]).map((r) => ({ ...r, id: Number(r.id) })));
+    }
+    const rows = await db`SELECT id, ucastnik_id AS "ucastnikId", text, precteno, vytvoreno FROM zpravy WHERE ucastnik_id = ${h[0].id} ORDER BY vytvoreno DESC LIMIT 100`;
+    return json((rows as { id: number; ucastnikId: number }[]).map((r) => ({ ...r, id: Number(r.id), ucastnikId: Number(r.ucastnikId) })));
+  }
   if (k) {
-    const rows = (await db`SELECT id, stul_id AS "stulId", jmeno, postava, barva FROM ucastnici WHERE klic = ${k}`) as {
+    const rows = (await db`SELECT id, stul_id AS "stulId", jmeno, postava, barva, portret, citat, popis, bonusy, kouzla FROM ucastnici WHERE klic = ${k}`) as {
       id: number; stulId: string; jmeno: string; postava: string; barva: string;
     }[];
     if (!rows.length) return chyba('Neplatný odkaz hráče', 404);
@@ -28,7 +39,7 @@ export async function GET(req: Request) {
   if (zamitnuto) return zamitnuto;
   const stul = parametr(req, 'stul');
   if (!stul) return chyba('Chybí stul');
-  const rows = (await db`SELECT id, jmeno, postava, email, klic, barva, pozvano FROM ucastnici WHERE stul_id = ${stul} ORDER BY id`) as (Ucastnik & { klic: string })[];
+  const rows = (await db`SELECT id, jmeno, postava, email, klic, barva, pozvano, portret, citat, popis, bonusy, kouzla FROM ucastnici WHERE stul_id = ${stul} ORDER BY id`) as (Ucastnik & { klic: string })[];
   return json(rows.map((r) => radek(req, r, stul)));
 }
 
@@ -38,6 +49,73 @@ export async function GET(req: Request) {
  * POST /api/hraci?stul=STUL&akce=novyKlic  { id } — zneplatní starý odkaz a vytvoří nový.
  */
 export async function POST(req: Request) {
+  /* ---------- akce hráče s klíčem z odkazu (bez PINu) ---------- */
+  const k = parametr(req, 'k');
+  if (k) {
+    const db = sql();
+    const akceHrace = parametr(req, 'akce');
+    const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const h = (await db`SELECT id, stul_id AS "stulId", jmeno, postava FROM ucastnici WHERE klic = ${k}`) as { id: number; stulId: string; jmeno: string; postava: string }[];
+    if (!h.length) return chyba('Neplatný odkaz hráče', 404);
+    const ja = h[0];
+    const jmenoPostavy = ja.postava || ja.jmeno;
+
+    if (akceHrace === 'zapisek') {
+      const text = String(telo.text || '').trim().slice(0, 4000);
+      if (!text) return chyba('Prázdný zápisek');
+      const rows = (await db`INSERT INTO zapisky (stul_id, autor, ucastnik_id, text) VALUES (${ja.stulId}, ${jmenoPostavy}, ${ja.id}, ${text}) RETURNING id`) as { id: number }[];
+      return json({ id: Number(rows[0].id) });
+    }
+    if (akceHrace === 'precteno') {
+      await db`UPDATE zpravy SET precteno = now() WHERE ucastnik_id = ${ja.id} AND precteno IS NULL`;
+      return json({ ok: true });
+    }
+    if (akceHrace === 'profil') {
+      // hráč si upraví vizitku a seznam kouzel
+      const portret = telo.portret === undefined ? undefined : telo.portret ? String(telo.portret) : null;
+      const citat = telo.citat === undefined ? undefined : String(telo.citat).slice(0, 300);
+      const popis = telo.popis === undefined ? undefined : String(telo.popis).slice(0, 1000);
+      const kouzla = Array.isArray(telo.kouzla) ? JSON.stringify((telo.kouzla as unknown[]).map(String).slice(0, 120)) : undefined;
+      await db`UPDATE ucastnici SET
+        portret = CASE WHEN ${portret !== undefined} THEN ${portret ?? null} ELSE portret END,
+        citat = coalesce(${citat ?? null}, citat),
+        popis = coalesce(${popis ?? null}, popis),
+        kouzla = coalesce(${kouzla ?? null}::jsonb, kouzla)
+        WHERE id = ${ja.id}`;
+      await zvysitVerzi(ja.stulId);
+      return json({ ok: true });
+    }
+    if (akceHrace === 'iniciativa') {
+      // hráč zadá iniciativu (z aplikace nebo z fyzického hodu) → zapíše se rovnou do pořadí u jeho žetonu / jména
+      const hodnota = Math.round(Number(telo.hodnota));
+      if (!Number.isFinite(hodnota) || hodnota < -10 || hodnota > 60) return chyba('Neplatná hodnota');
+      const st = (await db`SELECT stav FROM stoly WHERE id = ${ja.stulId}`) as { stav: { iniciativa?: { polozky?: { id: string; tokenId: string | null; nazev: string; hrac: boolean; hodnota: number }[] }; mapa?: number; rezim?: string } }[];
+      const stav = st[0]?.stav ?? {};
+      const ini = { zapnuta: false, kolo: 1, naTahu: 0, ukazatNaTv: true, polozky: [], ...(stav.iniciativa ?? {}) } as { polozky: { id: string; tokenId: string | null; nazev: string; hrac: boolean; hodnota: number; nepritelId?: number | null; skryta?: boolean }[] };
+      let tokenId: string | null = null;
+      if (stav.rezim === 'mapa' && stav.mapa) {
+        const m = (await db`SELECT tokeny FROM mapy WHERE id = ${stav.mapa}`) as { tokeny: { id: string; hrac?: string | null }[] }[];
+        tokenId = m[0]?.tokeny.find((t) => String(t.hrac ?? '') === String(ja.id))?.id ?? null;
+      }
+      const existujici = ini.polozky.find((p) => (tokenId && p.tokenId === tokenId) || (p.hrac && p.nazev === jmenoPostavy));
+      if (existujici) existujici.hodnota = hodnota;
+      else ini.polozky.push({ id: crypto.randomUUID(), nazev: jmenoPostavy, hodnota, tokenId, nepritelId: null, hrac: true, skryta: false });
+      await db`UPDATE stoly SET stav = stav || ${JSON.stringify({ iniciativa: ini })}::jsonb, verze = verze + 1, upraveno = now() WHERE id = ${ja.stulId}`;
+      await zapsatDenik(ja.stulId, 'iniciativa', `${jmenoPostavy}: iniciativa ${hodnota}`);
+      return json({ ok: true });
+    }
+    if (akceHrace === 'kouzlo') {
+      // hráč sešle kouzlo → TV ukáže kartu
+      const klic = String(telo.klic || '');
+      const kz = (await db`SELECT nazev, nazev_cz FROM kouzla WHERE klic = ${klic}`) as { nazev: string; nazev_cz: string | null }[];
+      if (!kz.length) return chyba('Kouzlo neexistuje', 404);
+      await db`INSERT INTO udalosti (stul_id, typ, data) VALUES (${ja.stulId}, 'kouzloKarta', ${JSON.stringify({ klic, kdo: jmenoPostavy })}::jsonb)`;
+      await zapsatDenik(ja.stulId, 'kouzlo', `${jmenoPostavy} sesílá ${kz[0].nazev_cz || kz[0].nazev}`);
+      return json({ ok: true });
+    }
+    return chyba('Neznámá akce');
+  }
+
   const zamitnuto = overitPin(req);
   if (zamitnuto) return zamitnuto;
   const stul = parametr(req, 'stul');
@@ -93,6 +171,15 @@ export async function POST(req: Request) {
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return chyba('Neplatný e-mail');
   const barva = /^#[0-9a-f]{6}$/i.test(String(telo.barva)) ? String(telo.barva) : '#3b82f6';
   const id = Number(telo.id) || 0;
+  const bonusy = telo.bonusy && typeof telo.bonusy === 'object' ? JSON.stringify(telo.bonusy) : null;
+  const portret = telo.portret === undefined ? undefined : telo.portret ? String(telo.portret) : null;
+  if (id && (bonusy || portret !== undefined || telo.citat !== undefined || telo.popis !== undefined)) {
+    await db`UPDATE ucastnici SET bonusy = coalesce(${bonusy}::jsonb, bonusy),
+      portret = CASE WHEN ${portret !== undefined} THEN ${portret ?? null} ELSE portret END,
+      citat = coalesce(${telo.citat === undefined ? null : String(telo.citat).slice(0, 300)}, citat),
+      popis = coalesce(${telo.popis === undefined ? null : String(telo.popis).slice(0, 1000)}, popis)
+      WHERE id = ${id} AND stul_id = ${stul}`;
+  }
   const rows = (id
     ? await db`UPDATE ucastnici SET jmeno = ${jmeno}, postava = ${postava}, email = ${email}, barva = ${barva} WHERE id = ${id} AND stul_id = ${stul} RETURNING id`
     : await db`INSERT INTO ucastnici (stul_id, jmeno, postava, email, klic, barva) VALUES (${stul}, ${jmeno}, ${postava}, ${email}, ${nahodneId(24)}, ${barva}) RETURNING id`) as { id: number }[];
