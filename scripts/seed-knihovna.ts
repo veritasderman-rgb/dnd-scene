@@ -10,7 +10,8 @@ config({ path: '.env.local' });
 const sql = neon(process.env.DATABASE_URL!);
 
 interface Radek {
-  druh: 'mapa' | 'zeton' | 'animovana';
+  druh: 'mapa' | 'zeton' | 'animovana' | 'zvuk';
+  skryta?: boolean;
   nazev: string;
   url: string;
   nahled: string | null;
@@ -49,13 +50,14 @@ for (const soubor of ['data/knihovna-mapy.json', 'data/knihovna-zetony.json', 'd
   for (const r of JSON.parse(readFileSync(soubor, 'utf8')) as Radek[]) radky.push(r);
 }
 
+await sql`ALTER TABLE knihovna ADD COLUMN IF NOT EXISTS skryta boolean NOT NULL DEFAULT false`;
 let n = 0;
 for (const r of radky) {
   await sql`
-    INSERT INTO knihovna (druh, nazev, url, nahled, zdroj, autor, licence, stitky, mrizka, data)
-    VALUES (${r.druh}, ${r.nazev}, ${r.url}, ${r.nahled}, ${r.zdroj}, ${r.autor}, ${r.licence}, ${r.stitky}, ${r.mrizka}, ${JSON.stringify(r.data ?? {})}::jsonb)
+    INSERT INTO knihovna (druh, nazev, url, nahled, zdroj, autor, licence, stitky, mrizka, data, skryta)
+    VALUES (${r.druh}, ${r.nazev}, ${r.url}, ${r.nahled}, ${r.zdroj}, ${r.autor}, ${r.licence}, ${r.stitky}, ${r.mrizka}, ${JSON.stringify(r.data ?? {})}::jsonb, ${r.skryta ?? false})
     ON CONFLICT (druh, url) DO UPDATE SET nazev = EXCLUDED.nazev, nahled = EXCLUDED.nahled, zdroj = EXCLUDED.zdroj, autor = EXCLUDED.autor,
-      licence = EXCLUDED.licence, stitky = EXCLUDED.stitky, mrizka = EXCLUDED.mrizka, data = EXCLUDED.data`;
+      licence = EXCLUDED.licence, stitky = EXCLUDED.stitky, mrizka = EXCLUDED.mrizka, data = EXCLUDED.data, skryta = EXCLUDED.skryta`;
   n++;
 }
 console.log(`Hotovo: ${n} položek`);

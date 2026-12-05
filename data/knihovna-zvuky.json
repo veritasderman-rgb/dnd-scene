@@ -126,7 +126,8 @@
       "puvodni": "Silent beast growls(4) – silent_beast_growl_1.mp3",
       "puvodniUrl": "https://opengameart.org/sites/default/files/silent_beast_growl_1.mp3",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -147,7 +148,8 @@
       "puvodni": "Silent beast growls(4) – silent_beast_growl_2.mp3",
       "puvodniUrl": "https://opengameart.org/sites/default/files/silent_beast_growl_2.mp3",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -168,7 +170,8 @@
       "puvodni": "Silent beast growls(4) – silent_beast_growl_3.mp3",
       "puvodniUrl": "https://opengameart.org/sites/default/files/silent_beast_growl_3.mp3",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -210,7 +213,8 @@
       "puvodni": "Wolf Monster Sound – wolf_monster_6.mp3",
       "puvodniUrl": "https://opengameart.org/sites/default/files/wolf_monster_6.mp3",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -508,7 +512,8 @@
       "puvodni": "Magic Spell SFX – magical_1_0.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_1_0.ogg",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -530,7 +535,8 @@
       "puvodni": "Magic Spell SFX – magical_2.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_2.ogg",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -552,7 +558,8 @@
       "puvodni": "Magic Spell SFX – magical_3.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_3.ogg",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -596,7 +603,8 @@
       "puvodni": "Magic Spell SFX – magical_5.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/magical_5.ogg",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1237,7 +1245,8 @@
       "puvodni": "Slime ultimate the best – slime_step_1.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/slime_step_1.ogg",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1343,7 +1352,8 @@
       "puvodni": "Insect or alien scream – insectoralien.flac",
       "puvodniUrl": "https://opengameart.org/sites/default/files/insectoralien.flac",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1365,7 +1375,8 @@
       "puvodni": "Insect or alien scream (short) – insectoralienshort_0.flac",
       "puvodniUrl": "https://opengameart.org/sites/default/files/insectoralienshort_0.flac",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1515,7 +1526,8 @@
       "puvodni": "Teleport Spell – teleport.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/teleport.wav",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1557,7 +1569,8 @@
       "puvodni": "Fireball – 105016__julien-matthey__jm-fx-fireball-01.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/105016__julien-matthey__jm-fx-fireball-01.wav",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1687,7 +1700,8 @@
       "puvodni": "SkeletonSFXShortPack – skeleton2sfx_0.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/skeleton2sfx_0.wav",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1772,7 +1786,8 @@
       "puvodni": "Goblin Death – Goblin Death.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/Goblin%20Death.wav",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1793,7 +1808,8 @@
       "puvodni": "Goblin Scream – Goblin Scream.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/Goblin%20Scream.wav",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1879,7 +1895,8 @@
       "puvodni": "Heal – heal.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/heal.wav",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1922,7 +1939,8 @@
       "puvodni": "80 CC0 creature SFX – roar_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1943,7 +1961,8 @@
       "puvodni": "80 CC0 creature SFX – roar_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1964,7 +1983,8 @@
       "puvodni": "80 CC0 creature SFX – roar_03.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -1985,7 +2005,8 @@
       "puvodni": "80 CC0 creature SFX – troll_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2006,7 +2027,8 @@
       "puvodni": "80 CC0 creature SFX – troll_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2027,7 +2049,8 @@
       "puvodni": "80 CC0 creature SFX – troll_03.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2049,7 +2072,8 @@
       "puvodni": "80 CC0 creature SFX – howl.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2070,7 +2094,8 @@
       "puvodni": "80 CC0 creature SFX – scream_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2091,7 +2116,8 @@
       "puvodni": "80 CC0 creature SFX – scream_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2112,7 +2138,8 @@
       "puvodni": "80 CC0 creture SFX #2 – attack_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2133,7 +2160,8 @@
       "puvodni": "80 CC0 creture SFX #2 – attack_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2154,7 +2182,8 @@
       "puvodni": "80 CC0 creture SFX #2 – attack_03.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2175,7 +2204,8 @@
       "puvodni": "80 CC0 creture SFX #2 – die_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2196,7 +2226,8 @@
       "puvodni": "80 CC0 creture SFX #2 – die_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2217,7 +2248,8 @@
       "puvodni": "80 CC0 creture SFX #2 – stomp_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2238,7 +2270,8 @@
       "puvodni": "80 CC0 creture SFX #2 – slime_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2260,7 +2293,8 @@
       "puvodni": "80 CC0 creature SFX – grunt_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2282,7 +2316,8 @@
       "puvodni": "80 CC0 creature SFX – grunt_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2304,7 +2339,8 @@
       "puvodni": "80 CC0 creature SFX – grunt_03.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2326,7 +2362,8 @@
       "puvodni": "80 CC0 creature SFX – bug_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2348,7 +2385,8 @@
       "puvodni": "80 CC0 creature SFX – bug_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2370,7 +2408,8 @@
       "puvodni": "80 CC0 creture SFX #2 – bug_05.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2392,7 +2431,8 @@
       "puvodni": "80 CC0 creture SFX #2 – bug_06.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2413,7 +2453,8 @@
       "puvodni": "80 CC0 creature SFX – eat_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2434,7 +2475,8 @@
       "puvodni": "80 CC0 creature SFX – eat_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2455,7 +2497,8 @@
       "puvodni": "16 Monster Growls – monster.1.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/monster_-_starninjas.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2476,7 +2519,8 @@
       "puvodni": "16 Monster Growls – monster.5.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/monster_-_starninjas.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2497,7 +2541,8 @@
       "puvodni": "16 Monster Growls – monster.9.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/monster_-_starninjas.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2539,7 +2584,8 @@
       "puvodni": "6 monstrous growls – growl2.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/growls.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2582,7 +2628,8 @@
       "puvodni": "Bear Growls – ogg/bear_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/bear.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2604,7 +2651,8 @@
       "puvodni": "Bear Growls – ogg/bear_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/bear.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2626,7 +2674,8 @@
       "puvodni": "Gorilla Sounds – ogg/gorilla_roar.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/gorilla.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2648,7 +2697,8 @@
       "puvodni": "Gorilla Sounds – ogg/gorilla_snarl_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/gorilla.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2669,7 +2719,8 @@
       "puvodni": "Bat Screeches – ogg/bat_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/bat.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2690,7 +2741,8 @@
       "puvodni": "Bat Screeches – ogg/bat_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/bat.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2711,7 +2763,8 @@
       "puvodni": "Bat Screeches – ogg/bat_03.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/bat.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2733,7 +2786,8 @@
       "puvodni": "7 Ghast Sounds – ghast - StarNinjas/ghast_hurt.1.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/ghast_-_starninjas.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2755,7 +2809,8 @@
       "puvodni": "7 Ghast Sounds – ghast - StarNinjas/ghast_cries.1.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/ghast_-_starninjas.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2799,7 +2854,8 @@
       "puvodni": "Undead Moans – undead-2.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/undead-moans.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2821,7 +2877,8 @@
       "puvodni": "Undead Moans – undead-3.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/undead-moans.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2842,7 +2899,8 @@
       "puvodni": "Zombies Sound Pack – zombies/zombie-1.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/zombies.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2863,7 +2921,8 @@
       "puvodni": "Zombies Sound Pack – zombies/zombie-13.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/zombies.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -2907,7 +2966,8 @@
       "puvodni": "Ghost Monster Voice Moaning & Growling – qubodup-GhostMoans/mp3/qubodup-GhostMoan05.mp3",
       "puvodniUrl": "https://opengameart.org/sites/default/files/qubodup-GhostMoans.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -3017,7 +3077,8 @@
       "puvodni": "Bones rattle – 0.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/bones_rattle.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -3039,7 +3100,8 @@
       "puvodni": "Bones rattle – 1.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/bones_rattle.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -3061,7 +3123,8 @@
       "puvodni": "Bones rattle – 2.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/bones_rattle.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -3807,7 +3870,8 @@
       "puvodni": "80 CC0 RPG SFX – spell_fire_01.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -3829,7 +3893,8 @@
       "puvodni": "80 CC0 RPG SFX – spell_fire_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -3961,7 +4026,8 @@
       "puvodni": "8 Heals and Buffs SFX – 02_Heal_02.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/8_rpg_heals_buffs_sfx_samples.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -4026,7 +4092,8 @@
       "puvodni": "Cure Magic – Cure1.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/curemagic.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -4047,7 +4114,8 @@
       "puvodni": "Cure Magic – Cure2.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/curemagic.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -4068,7 +4136,8 @@
       "puvodni": "Cure Magic – Cure3.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/curemagic.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -4112,7 +4181,8 @@
       "puvodni": "Ice spells – ice.wav",
       "puvodniUrl": "https://opengameart.org/sites/default/files/icespells.zip",
       "normalizovano": true
-    }
+    },
+    "skryta": true
   },
   {
     "druh": "zvuk",
@@ -5096,6 +5166,980 @@
       "delkaSek": 0.7,
       "puvodni": "80 CC0 creture SFX #2 – human_02.ogg",
       "puvodniUrl": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Drak – ohnivý dech",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/drak-dech.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "drak",
+      "dech"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 6,
+      "prompt": "Dragon breathing a massive stream of fire: inhale hiss, roaring flame blast, crackling burning tail",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Drak – mávání křídly",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/drak-kridla.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "drak",
+      "kridla"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5.8,
+      "prompt": "Huge leathery dragon wings flapping slowly and powerfully, wind gusts, a low rumble of a flying beast",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Drak – řev",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/drak-rev.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "drak",
+      "rev"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 6,
+      "prompt": "Ancient dragon roar: deep rumbling growl rising to a huge screeching roar with echo and reverb",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Goblin – chechot",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/goblin-chechot.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "goblin",
+      "chechot"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Goblin creature cackling with a high-pitched wicked laugh, nasal gibbering and snickering",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Goblin – jekot",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/goblin-jekot.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "goblin",
+      "jekot"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 4.9,
+      "prompt": "Goblin screeching shrill war shrieks and angry squealing yelling, chaotic",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Medvěd – řev",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/medved-rev.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "medved",
+      "rev"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Angry grizzly bear roar, deep powerful growl and bellow, huffing",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Medvěd – útok",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/medved-utok.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "medved",
+      "utok"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Bear attack: snarling charge, heavy paws pounding, claws swiping, ferocious roar",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Obr – těžké kroky",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/obr-kroky.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "obr",
+      "kroky"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 8,
+      "prompt": "Giant heavy footsteps thudding on the ground, each step shaking the earth with deep low booms, gravel rattling",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Obr – řev",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/obr-rev.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "obr",
+      "rev"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 6,
+      "prompt": "Enormous giant bellowing a deep booming roar that echoes across a valley, slow and menacing",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Ork – chrochtání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/ork-chrochtani.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "ork",
+      "chrochtani"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Orc grunting and snorting, low guttural growls and heavy breathing, menacing",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Ork – válečný pokřik",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/ork-pokrik.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "ork",
+      "pokrik"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Orc warband war cry: deep guttural roars and battle shouting, fierce and brutal",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Troll – řev",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/trol-rev.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "trol",
+      "rev"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Giant troll roar: a low rumbling growl building into a thunderous guttural roar, then heavy snorting breaths",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Troll – útok",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/trol-utok.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "trol",
+      "utok"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Troll attack: angry bellow, a heavy club swung through the air and smashing into stone with a crunch, grunting",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Vlk – vrčení",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/vlk-vrceni.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "vlk",
+      "vrceni"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 5,
+      "prompt": "Aggressive wolf growling low and menacing, snarling, snapping jaws and heavy breathing",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Vlk – vytí",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/vlk-vyti.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "netvoři",
+      "vlk",
+      "vyti"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "netvoři",
+      "delkaSek": 6,
+      "prompt": "Lone wolf howling at night, long mournful howl with echo, distant wolves answering",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Blesk – sesílání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/blesk-cast.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "blesk",
+      "cast"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.5,
+      "prompt": "Lightning spell casting: electric buzzing charge rising, static crackle building up",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Blesk – zásah",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/blesk-zasah.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "blesk",
+      "zasah"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Lightning bolt impact: sharp electric crack, thunderous zap, sizzling arcs fading",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Hrom – sesílání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/hrom-cast.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "hrom",
+      "cast"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.5,
+      "prompt": "Thunderwave casting: deep rumbling energy gathering, pressure building, low drone rising",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Hrom – zásah",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/hrom-zasah.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "hrom",
+      "zasah"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Thunderwave impact: massive booming shockwave blast, rolling thunder and rumbling echo",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Dračí řeč – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-draci-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "draci"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 5.6,
+      "prompt": "TTS eleven_multilingual_v2: Sssakh tharess ixkaal, vorssketh kazzh... sssakh ixkaal, tharess vorssketh.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Sssakh tharess ixkaal, vorssketh kazzh... sssakh ixkaal, tharess vorssketh.",
+      "vyznam": "Tvůj oheň je mým ohněm, smrtelníku, mluv."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Dračí řeč – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-draci-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "draci"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 6.8,
+      "prompt": "TTS eleven_multilingual_v2: Kssharr! Ixzzak thessar vorrkaal, mhezz kath ssurak... kssharr! Ixzzak thessar!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Kssharr! Ixzzak thessar vorrkaal, mhezz kath ssurak... kssharr! Ixzzak thessar!",
+      "vyznam": "Jsi jen potrava, smrtelníku, a já mám hlad."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Drowština – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-drowstina-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "drowstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 5.7,
+      "prompt": "TTS eleven_multilingual_v2: Vel'ssin dru'thalak, naut xilar zhah... vel'ssin zhaun, naut xilar.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Vel'ssin dru'thalak, naut xilar zhah... vel'ssin zhaun, naut xilar.",
+      "vyznam": "Ať tě stíny ochraňují, sestro, a mlčí o tobě."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Drowština – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-drowstina-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "drowstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 5.9,
+      "prompt": "TTS eleven_multilingual_v2: Ssil'nar kyorl, vhorak ulu draeth zhaun... ssil'nar kyorl, vhorak ulu.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Ssil'nar kyorl, vhorak ulu draeth zhaun... ssil'nar kyorl, vhorak ulu.",
+      "vyznam": "Padni na kolena, nebo zemřeš pomalu."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Elfština – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-elfstina-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "elfstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 6.6,
+      "prompt": "TTS eleven_multilingual_v2: Aelethra silvanis, mirelë anoth vaelithar... lorenë ssaluth ainael, mirelë vaelis.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Aelethra silvanis, mirelë anoth vaelithar... lorenë ssaluth ainael, mirelë vaelis.",
+      "vyznam": "Vítej, poutníku, ať ti hvězdy svítí na cestu lesem."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Elfština – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-elfstina-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "elfstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 5.8,
+      "prompt": "TTS eleven_multilingual_v2: Elethar nol vaelis, morren sil thaluva... lae oren falthië, nol vaelis morren!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Elethar nol vaelis, morren sil thaluva... lae oren falthië, nol vaelis morren!",
+      "vyznam": "Opusť náš les, než ti pomůžeme ho opustit."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Goblinština – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-goblinstina-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "goblinstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 6.1,
+      "prompt": "TTS eleven_multilingual_v2: Eek! Snik snak, grib nazzik, yeek bik! Snik snak, grib nazzik, eek eek!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Eek! Snik snak, grib nazzik, yeek bik! Snik snak, grib nazzik, eek eek!",
+      "vyznam": "Hej, kámo, nemáš něco lesklého?"
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Goblinština – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-goblinstina-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "goblinstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 7.7,
+      "prompt": "TTS eleven_multilingual_v2: Zik zik! Nigrak snag flik, stab stab stabbit! Zik zik, nigrak snag flik!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Zik zik! Nigrak snag flik, stab stab stabbit! Zik zik, nigrak snag flik!",
+      "vyznam": "Bodneme tě do zad, dej nám všechno!"
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Obří řeč – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-obri-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "obri"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 6.2,
+      "prompt": "TTS eleven_multilingual_v2: Ooorm... grumm hoth, bamm drogg... ooorm grumm hoth, bamm drogg ulm.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Ooorm... grumm hoth, bamm drogg... ooorm grumm hoth, bamm drogg ulm.",
+      "vyznam": "Vítej, malý človíčku, pojď blíž."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Obří řeč – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-obri-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "obri"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 5.8,
+      "prompt": "TTS eleven_multilingual_v2: Hrooomm! Bam thorg ulm, grumm snag drogga... hrooomm! Bam thorg ulm!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Hrooomm! Bam thorg ulm, grumm snag drogga... hrooomm! Bam thorg ulm!",
+      "vyznam": "Rozšlápnu vás jako mravence!"
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Orkština – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-orkstina-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "orkstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 4.8,
+      "prompt": "TTS eleven_multilingual_v2: Grosh nar ugdak, mogh zul brakka... grosh nar mogh, ugdak zul!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Grosh nar ugdak, mogh zul brakka... grosh nar mogh, ugdak zul!",
+      "vyznam": "Krev a železo, bratře, dnes budeme hodovat."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Orkština – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-orkstina-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "orkstina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 6.4,
+      "prompt": "TTS eleven_multilingual_v2: Gharr! Nuzgoth krul, brak ugmash dul zaag... Gharr! Nuzgoth krul!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Gharr! Nuzgoth krul, brak ugmash dul zaag... Gharr! Nuzgoth krul!",
+      "vyznam": "Rozdrtíme vás a sežerem vaše kosti!"
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Pekelná řeč – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-pekelna-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "pekelna"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 7,
+      "prompt": "TTS eleven_multilingual_v2: Vex'aral mor pactus, sin ael'dorash... vex'aral mor, sin ael'dorash pactus.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Vex'aral mor pactus, sin ael'dorash... vex'aral mor, sin ael'dorash pactus.",
+      "vyznam": "Smlouva byla uzavřena a podpis je platný."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Pekelná řeč – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-pekelna-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "pekelna"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 5,
+      "prompt": "TTS eleven_multilingual_v2: Mor kaal durex, nahzeth vor'adar ixil... mor kaal durex, nahzeth vor'adar.",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Mor kaal durex, nahzeth vor'adar ixil... mor kaal durex, nahzeth vor'adar.",
+      "vyznam": "Tvoje duše mi patří, dluh bude zaplacen."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Trpasličtina – pozdrav",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-trpaslicina-pozdrav.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "trpaslicina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 5.4,
+      "prompt": "TTS eleven_multilingual_v2: Khazgrum dum-bor, grath khun ulgar... dum durak brom, khun grath dum-bor!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Khazgrum dum-bor, grath khun ulgar... dum durak brom, khun grath dum-bor!",
+      "vyznam": "Buď zdráv, bratře od kovadliny, sedni si k ohni a pij."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Trpasličtina – výhrůžka",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/jaz-trpaslicina-vyhruzka.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "jazyky",
+      "jaz",
+      "trpaslicina"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "jazyky",
+      "delkaSek": 5.6,
+      "prompt": "TTS eleven_multilingual_v2: Gor khundrak! Dumbor grath kul... urgrim vok stangrim, gor khundrak!",
+      "vygenerovano": true,
+      "normalizovano": true,
+      "text": "Gor khundrak! Dumbor grath kul... urgrim vok stangrim, gor khundrak!",
+      "vyznam": "Ani krok dál! Moje sekera žízní po tvé krvi."
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Léčení",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/leceni.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "leceni"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.9,
+      "prompt": "Healing spell: warm shimmering chime swell, soft harp-like sparkle, gentle uplifting glow",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Led – sesílání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/led-cast.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "led",
+      "cast"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.5,
+      "prompt": "Ice spell casting: crystalline shimmering charge, freezing wind rising, ice crackling",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Led – zásah",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/led-zasah.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "led",
+      "zasah"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Ice spell impact: ice shattering explosion, frost crystals tinkling, cold wind fading",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Oheň – sesílání",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/ohen-cast.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "ohen",
+      "cast"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 3.5,
+      "prompt": "Fire spell casting: rising crackling fiery energy charging up, whoosh and ignition build-up",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Oheň – zásah",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/ohen-zasah.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "ohen",
+      "zasah"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Fireball explosion impact: huge fiery blast, roaring flames, crackling burning embers fading",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Portál",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/portal.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "portal"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 8.9,
+      "prompt": "Magic portal: a swirling energy gateway opening with a whoosh then a steady pulsing mystical hum, crackling",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Štít",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/stit.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "stit"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Magical shield spell: energy barrier appearing with a humming resonant whoomph and crystalline shimmer",
+      "vygenerovano": true,
+      "normalizovano": true
+    }
+  },
+  {
+    "druh": "zvuk",
+    "nazev": "Teleport",
+    "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zvuky-el/teleport.mp3",
+    "nahled": null,
+    "zdroj": "https://elevenlabs.io",
+    "autor": "ElevenLabs (vygenerováno pro DnD scénu)",
+    "licence": "Vygenerováno – vlastní použití",
+    "stitky": [
+      "kouzla",
+      "teleport"
+    ],
+    "mrizka": null,
+    "data": {
+      "kategorie": "kouzla",
+      "delkaSek": 4,
+      "prompt": "Misty step teleport: swirling whoosh, magical pop, shimmering mist dissolving",
+      "vygenerovano": true,
       "normalizovano": true
     }
   }

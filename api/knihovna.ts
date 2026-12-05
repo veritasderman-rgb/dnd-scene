@@ -46,19 +46,19 @@ export async function GET(req: Request) {
   if (parametr(req, 'fasety')) {
     const [stitky, zdroje, celkem, druhy] = await Promise.all([
       db`SELECT k AS nazev, count(*)::int AS pocet FROM knihovna, unnest(kategorie) AS k
-         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND hledani ILIKE ALL(${f.vzory}::text[])
+         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[])
            AND (${f.zdroj}::text IS NULL OR autor = ${f.zdroj}) AND (NOT ${f.oblibene} OR oblibena)
          GROUP BY k ORDER BY pocet DESC, k LIMIT 60`,
       db`SELECT coalesce(autor, 'neuvedeno') AS nazev, count(*)::int AS pocet FROM knihovna
-         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND hledani ILIKE ALL(${f.vzory}::text[])
+         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[])
            AND (${f.stitek}::text IS NULL OR ${f.stitek} = ANY(kategorie)) AND (NOT ${f.oblibene} OR oblibena)
          GROUP BY 1 ORDER BY pocet DESC, 1 LIMIT 60`,
       db`SELECT count(*)::int AS n FROM knihovna
-         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND hledani ILIKE ALL(${f.vzory}::text[])
+         WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[])
            AND (${f.stitek}::text IS NULL OR ${f.stitek} = ANY(kategorie)) AND (${f.zdroj}::text IS NULL OR autor = ${f.zdroj})
            AND (NOT ${f.oblibene} OR oblibena)`,
       db`SELECT druh, count(*)::int AS pocet FROM knihovna
-         WHERE hledani ILIKE ALL(${f.vzory}::text[]) AND (NOT ${f.oblibene} OR oblibena) GROUP BY druh`,
+         WHERE NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[]) AND (NOT ${f.oblibene} OR oblibena) GROUP BY druh`,
     ]);
     return json({ celkem: Number(celkem[0].n), stitky, zdroje, druhy });
   }
@@ -72,7 +72,7 @@ export async function GET(req: Request) {
   const [rows, pocet] = await Promise.all([
     db.query(
       `SELECT ${SLOUPCE} FROM knihovna
-       WHERE ($1::text IS NULL OR druh = $1) AND hledani ILIKE ALL($2::text[])
+       WHERE ($1::text IS NULL OR druh = $1) AND NOT skryta AND hledani ILIKE ALL($2::text[])
          AND ($3::text IS NULL OR $3 = ANY(kategorie)) AND ($4::text IS NULL OR autor = $4)
          AND (NOT $5::boolean OR oblibena) AND (NOT $6::boolean OR pouzito_kdy IS NOT NULL)
        ORDER BY
@@ -86,7 +86,7 @@ export async function GET(req: Request) {
     ),
     strankovat
       ? db`SELECT count(*)::int AS n FROM knihovna
-           WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND hledani ILIKE ALL(${f.vzory}::text[])
+           WHERE (${f.druh}::text IS NULL OR druh = ${f.druh}) AND NOT skryta AND hledani ILIKE ALL(${f.vzory}::text[])
              AND (${f.stitek}::text IS NULL OR ${f.stitek} = ANY(kategorie)) AND (${f.zdroj}::text IS NULL OR autor = ${f.zdroj})
              AND (NOT ${f.oblibene} OR oblibena) AND (NOT ${nedavne} OR pouzito_kdy IS NOT NULL)`
       : Promise.resolve(null),
