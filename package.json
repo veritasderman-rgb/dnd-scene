@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "@vercel/analytics": "^2.0.1",
     "aws4fetch": "^1.0.20",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
