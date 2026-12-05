@@ -11,6 +11,9 @@ interface Props {
   ja: Ja;
   mojeIds: ReadonlySet<string>;
   naTahuJa: boolean;
+  /** „Zbývá 2 pole · 3 m“, když se pohyb hlídá */
+  pohybText?: string | null;
+  pohybPreslo?: boolean;
   /** moje žetony na mapě (pro stavy) */
   moje: Token[];
   bonusIniciativy?: number;
@@ -30,7 +33,7 @@ function druh(p: PolozkaIniciativy, tokeny: Token[]): 'hrac' | 'nepritel' | 'npc
 }
 
 /** Pořadí iniciativy jako na TV (skryté položky vynechané, skrytý aktér na tahu jako „???“) a veřejné odpočty. */
-export default function BojHrace({ ini, odpocty, tokeny, ja, mojeIds, naTahuJa, moje, bonusIniciativy, onIniciativa, onStav, onPravidla }: Props) {
+export default function BojHrace({ ini, odpocty, tokeny, ja, mojeIds, naTahuJa, pohybText, pohybPreslo, moje, bonusIniciativy, onIniciativa, onStav, onPravidla }: Props) {
   const { serazene, naTahu } = stavIniciativy(ini);
   const viditelna = ini.zapnuta && ini.ukazatNaTv && serazene.length > 0;
   const verejne = odpocty.filter((o) => o.verejny && o.zbyva > 0);
@@ -42,6 +45,7 @@ export default function BojHrace({ ini, odpocty, tokeny, ja, mojeIds, naTahuJa, 
       {ini.zapnuta && naTahuJa && (
         <div className="hr-boj-tah" role="status">
           <span className="hr-boj-tah-ozdoba">◆</span> Jsi na tahu! <span className="hr-boj-tah-ozdoba">◆</span>
+          {pohybText && <div className={`hr-boj-pohyb ${pohybPreslo ? 'preslo' : ''}`}>{pohybText}</div>}
         </div>
       )}
       {ini.zapnuta && naTahuJa && (

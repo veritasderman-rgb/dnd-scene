@@ -39,6 +39,9 @@ import type { DruhHodu } from '../bestiar/Statblok';
 import { hodKostkou, rozebratAkci, textModifikatoru, velikostZetonu, videniVeTmeZeSmyslu } from '../bestiar';
 import type { VysledekHodu } from '../bestiar';
 import UkoncitBoj from '../boj/UkoncitBoj';
+import { posouditPohybSeZdmi, polickaText } from '../boj/dosah';
+import { rychlostZetonuBoj } from '../boj/model';
+import { maxPohyb } from '../boj/vzdalenost';
 
 type Faze = 'nacitani' | 'ok' | 'pin' | 'nenalezeno' | 'chyba';
 interface Toast {
@@ -477,6 +480,28 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         return;
       }
       const pred = new Map((mapaRef.current?.tokeny ?? []).map((t) => [t.id, t]));
+      // bojový režim: přesun žetonu na tahu se započítá do pohybu tahu (stejně jako na bojové obrazovce)
+      const sb = stulRef.current;
+      const stb = sb ? sloucitStav(sb.stav) : null;
+      const tah = stb?.boj.tah;
+      const m0 = mapaRef.current;
+      if (sb && stb && m0 && tah?.tokenId && stb.iniciativa.zapnuta && polozkaNaTahu(stb.iniciativa)?.id === tah.polozkaId) {
+        const p0 = pred.get(tah.tokenId);
+        const n0 = tokeny.find((t) => t.id === tah.tokenId);
+        if (p0 && n0 && (p0.x !== n0.x || p0.y !== n0.y)) {
+          const rychlost = rychlostZetonuBoj(n0, sb.nepratele.find((x) => x.id === n0.nepritelId) ?? null, sb.hraci);
+          const r = posouditPohybSeZdmi(stb.boj.pravidla, rychlost, m0.mrizka, tah, n0, n0.x, n0.y, m0.steny, m0.podklad.sirka, m0.podklad.vyska);
+          if (stb.boj.pravidla.hlidatPohyb !== 'vypnuto' && !r.povoleno) {
+            tokeny = tokeny.map((t) => (t.id === n0.id ? { ...t, x: p0.x, y: p0.y } : t));
+            toast(`Nad limit pohybu – zbývá ${polickaText(Math.max(0, maxPohyb(rychlost, m0.mrizka, tah) - tah.ujito))}`);
+          } else {
+            const boj = { ...stb.boj, tah: r.nove };
+            setStul((x) => (x ? { ...x, stav: { ...x.stav, boj } } : x));
+            api.zmenitStav(id, { boj }).catch(() => undefined);
+            if (r.prekroceno > 0 && stb.boj.pravidla.hlidatPohyb === 'varovat') toast(`${n0.nazev}: +${polickaText(r.prekroceno)} nad limit`);
+          }
+        }
+      }
       const hracSePohnul = tokeny.some((t) => {
         const p = pred.get(t.id);
         return jePozorovatel(t) && (!p || p.x !== t.x || p.y !== t.y);
@@ -484,7 +509,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       zmenit('tokeny', tokeny, { historie: true });
       if (hracSePohnul) aktualizovatProzkoumano();
     },
-    [zmenit, aktualizovatProzkoumano],
+    [zmenit, aktualizovatProzkoumano, toast, setStul, id],
   );
 
   /* ------------------------------------------------------------------ zdi a dynamická mlha */
@@ -1875,6 +1900,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
             <button type="button" className="me-tl male zlate" onClick={() => posunoutTah(1)} title="Další tah (])" aria-label="Další tah (])">
               <span className="me-tl-text">Další tah</span> <Ikona jmeno="dalsi" velikost={14} />
             </button>
+            <a className="me-tl male zlate" href={`/boj/${id}`} title="Otevřít bojovou obrazovku: pohyb, cíle, zásahy a kouzla na jednom místě">⚔ <span className="me-tl-text">Bojový režim</span></a>
             <button type="button" className="me-tl male me-ukoncit-boj" onClick={() => setUkoncovaniBoje(true)} title="Ukončit souboj: vymazat iniciativu, odklidit poražené, odpočty a bojové stavy" aria-label="Ukončit souboj">
               ⚑ <span className="me-tl-text">Ukončit</span>
             </button>

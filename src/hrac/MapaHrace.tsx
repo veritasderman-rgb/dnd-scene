@@ -7,6 +7,9 @@ import { polozkaNaTahu } from '../mapa/stavy';
 import { VykreslovacMapy, zaoblenyObdelnik } from '../mapa/vykreslovac';
 import { zmerPlatno } from '../tv/platno';
 import { poliText } from './pomocne';
+import { policka } from '../boj/vzdalenost';
+import { zbyvaText } from './pohyb';
+import type { PohybHrace } from './pohyb';
 
 const MAX_ZOOM = 8;
 const PRAH_POHYBU = 6;
@@ -39,6 +42,10 @@ interface Props {
   /** odešle nový střed žetonu na server; při chybě vyhodí výjimku */
   onPresun: (tokenId: string, x: number, y: number) => Promise<void>;
   onChyba: (e: unknown) => void;
+  /** bojový režim: můj pohyb na tahu (dosah, trasa, zbývající políčka) */
+  pohyb?: PohybHrace | null;
+  /** text pro zamčený žeton („Počkej na svůj tah – na tahu je X“) */
+  zamknuto?: string | null;
 }
 
 /**
@@ -46,7 +53,7 @@ interface Props {
  * a nepřátelé mimo výhled vynechané), posun jedním prstem, přiblížení dvěma, dvojí ťuknutí = můj žeton.
  * Vlastní žeton jde přetáhnout (přichytí se k mřížce, ukáže se pravítko).
  */
-export default function MapaHrace({ mapa: surova, mojeId, smiPohyb, iniciativa, onPresun, onChyba }: Props) {
+export default function MapaHrace({ mapa: surova, mojeId, smiPohyb, iniciativa, onPresun, onChyba, pohyb, zamknuto }: Props) {
   const obalRef = useRef<HTMLDivElement>(null);
   const platnoRef = useRef<HTMLCanvasElement>(null);
   const vykreslovacRef = useRef<VykreslovacMapy | null>(null);
@@ -67,8 +74,8 @@ export default function MapaHrace({ mapa: surova, mojeId, smiPohyb, iniciativa, 
     posledniTap: null as { t: number; x: number; y: number } | null,
     naTahu: null as string | null,
   });
-  const propsRef = useRef({ mojeId, smiPohyb, onPresun, onChyba });
-  propsRef.current = { mojeId, smiPohyb, onPresun, onChyba };
+  const propsRef = useRef({ mojeId, smiPohyb, onPresun, onChyba, pohyb: pohyb ?? null });
+  propsRef.current = { mojeId, smiPohyb, onPresun, onChyba, pohyb: pohyb ?? null };
   const kreslitRef = useRef<() => void>(() => {});
   const [taham, setTaham] = useState(false);
   const [napoveda, setNapoveda] = useState(true);
@@ -208,7 +215,10 @@ export default function MapaHrace({ mapa: surova, mojeId, smiPohyb, iniciativa, 
     });
 
     const g = st.gesto;
-    if (g.typ === 'zeton' && g.pohnuto) kreslitPravitko(ctx, st.dpr, k, st.mapa, g.start, g.nahled, tokeny.find((t) => t.id === g.tokenId), st.naTahu === g.tokenId);
+    const poh = propsRef.current.pohyb;
+    if (poh && poh.naTahu && poh.tokenId && poh.hlidat !== 'vypnuto') kreslitDosah(ctx, st.dpr, k, st.mapa, poh, tokeny.find((t) => t.id === poh.tokenId));
+    if (g.typ === 'zeton' && g.pohnuto)
+      kreslitPravitko(ctx, st.dpr, k, st.mapa, g.start, g.nahled, tokeny.find((t) => t.id === g.tokenId), st.naTahu === g.tokenId, poh && poh.naTahu && poh.tokenId === g.tokenId && poh.hlidat !== 'vypnuto' ? poh : null);
     if (st.naTahu) naplanovat();
   };
 
@@ -277,6 +287,12 @@ export default function MapaHrace({ mapa: surova, mojeId, smiPohyb, iniciativa, 
     naplanovat();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surova]);
+
+  // změna dosahu / trasy v bojovém režimu
+  useEffect(() => {
+    naplanovat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pohyb]);
 
   // pohyb byl zakázán uprostřed tažení
   useEffect(() => {
@@ -447,6 +463,16 @@ export default function MapaHrace({ mapa: surova, mojeId, smiPohyb, iniciativa, 
       } else if (!zruseno && (Math.abs(g.nahled.x - g.start.x) > 0.5 || Math.abs(g.nahled.y - g.start.y) > 0.5)) {
         const { tokenId } = g;
         const cil = { ...g.nahled };
+        const poh = propsRef.current.pohyb;
+        if (poh && poh.naTahu && poh.tokenId === tokenId && poh.hlidat === 'blokovat' && st.mapa) {
+          const usek = policka(g.start.x, g.start.y, cil.x, cil.y, st.mapa.mrizka, poh.diagonaly);
+          if (usek > poh.zbyva) {
+            // nad limit: žeton se hned vrátí, na server se to ani neposílá
+            propsRef.current.onChyba(new Error(`Nad limit pohybu, zbývá ${zbyvaText(poh.zbyva, st.mapa.mrizka.stopy || 5)}`));
+            naplanovat();
+            return;
+          }
+        }
         st.cekajici.set(tokenId, { ...cil, t: performance.now() });
         propsRef.current.onPresun(tokenId, cil.x, cil.y).catch((chyba) => {
           const c = st.cekajici.get(tokenId);
@@ -503,7 +529,20 @@ export default function MapaHrace({ mapa: surova, mojeId, smiPohyb, iniciativa, 
         onWheel={onWheel}
         onContextMenu={(e) => e.preventDefault()}
       />
-      {napoveda && smiPohyb && mojeViditelne && <div className="hr-mapa-napoveda">Svůj žeton přesuneš tažením prstem</div>}
+      {pohyb?.naTahu && pohyb.hlidat !== 'vypnuto' && (
+        <div className={`hr-pohyb-chip ${pohyb.zbyva < 0 ? 'preslo' : ''}`} role="status">
+          {pohyb.zbyva < 0 ? `Překročeno o ${poliText(-pohyb.zbyva)}` : `Zbývá ${zbyvaText(pohyb.zbyva, surova.mrizka?.stopy || 5)}`}
+          <small>
+            ušel jsi {pohyb.ujito} z {pohyb.maxPolicek} polí
+          </small>
+        </div>
+      )}
+      {zamknuto && !(pohyb?.naTahu && pohyb.hlidat !== 'vypnuto') && mojeViditelne && (
+        <div className="hr-zamek-chip" role="status">
+          🔒 {zamknuto}
+        </div>
+      )}
+      {napoveda && smiPohyb && mojeViditelne && !(pohyb?.naTahu && pohyb.hlidat !== 'vypnuto') && !zamknuto && <div className="hr-mapa-napoveda">Svůj žeton přesuneš tažením prstem</div>}
       <div className="hr-mapa-tlacitka">
         <button type="button" className="hr-kulate" onClick={naCelouMapu} aria-label="Celá mapa" title="Celá mapa">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
@@ -534,6 +573,7 @@ function kreslitPravitko(
   na: { x: number; y: number },
   t: Token | undefined,
   naTahu: boolean,
+  poh: PohybHrace | null,
 ) {
   const m = mapa.mrizka;
   const sx = (x: number) => x * k.zoom + k.x;
@@ -548,9 +588,12 @@ function kreslitPravitko(
   ctx.moveTo(sx(z.x), sy(z.y));
   ctx.lineTo(sx(na.x), sy(na.y));
   ctx.stroke();
+  const usek = poh ? policka(z.x, z.y, na.x, na.y, m, poh.diagonaly) : 0;
+  const zbytek = poh ? poh.zbyva - usek : 0;
+  const nad = Boolean(poh && zbytek < 0);
   ctx.setLineDash([7, 6]);
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = 'rgba(240,207,126,0.95)';
+  ctx.strokeStyle = nad ? 'rgba(255,110,96,0.98)' : 'rgba(240,207,126,0.95)';
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.beginPath();
@@ -559,7 +602,11 @@ function kreslitPravitko(
   ctx.fill();
 
   const pole = vzdalenostPolicek(na.x - z.x, na.y - z.y, m);
-  const text = `${poliText(pole)} · ${pole * (m.stopy || 5)} ft`;
+  const text = poh
+    ? nad
+      ? `${poliText(usek)}, nad limit o ${poliText(-zbytek)}`
+      : `${poliText(usek)}, zbývá ${poliText(zbytek)}`
+    : `${poliText(pole)} · ${pole * (m.stopy || 5)} ft`;
   const r = ((t?.velikost ?? 1) * m.velikost * k.zoom) / 2;
   const x = sx(na.x);
   // nad žetonem (nad značkou „na tahu“, pokud tam je), u horního okraje pod ním
@@ -575,9 +622,54 @@ function kreslitPravitko(
   ctx.fillStyle = 'rgba(14,10,6,0.92)';
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#e8c06a';
+  ctx.strokeStyle = nad ? '#e0463c' : '#e8c06a';
   ctx.stroke();
-  ctx.fillStyle = '#f6dc94';
+  ctx.fillStyle = nad ? '#ffb4ab' : '#f6dc94';
   ctx.fillText(text, lx, y + 0.5);
+  ctx.restore();
+}
+
+/** Dosah pohybu kolem žetonu na tahu (políčka, kam ještě dojde; zdi se nepočítají) a už ušlá trasa. */
+function kreslitDosah(ctx: CanvasRenderingContext2D, dpr: number, k: Kamera, mapa: Mapa, poh: PohybHrace, t: Token | undefined) {
+  if (!t) return;
+  const m = mapa.mrizka;
+  const v = Math.max(1, m.velikost);
+  ctx.save();
+  ctx.setTransform(dpr * k.zoom, 0, 0, dpr * k.zoom, dpr * k.x, dpr * k.y);
+  const n = Math.min(30, Math.max(0, poh.zbyva));
+  if (n > 0) {
+    ctx.fillStyle = 'rgba(240,207,126,0.24)';
+    ctx.strokeStyle = 'rgba(240,207,126,0.4)';
+    ctx.lineWidth = 1.2 / k.zoom;
+    for (let dx = -n; dx <= n; dx++) {
+      for (let dy = -n; dy <= n; dy++) {
+        if (policka(0, 0, dx * v, dy * v, m, poh.diagonaly) > n) continue;
+        const x = t.x + dx * v - v / 2;
+        const y = t.y + dy * v - v / 2;
+        if (x < -v / 2 || y < -v / 2 || x + v > mapa.podklad.sirka + v / 2 || y + v > mapa.podklad.vyska + v / 2) continue;
+        ctx.fillRect(x, y, v, v);
+        ctx.strokeRect(x + 0.5 / k.zoom, y + 0.5 / k.zoom, v - 1 / k.zoom, v - 1 / k.zoom);
+      }
+    }
+  }
+  const trasa = poh.tah?.trasa ?? [];
+  if (trasa.length > 1) {
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 6 / k.zoom;
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    trasa.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+    ctx.setLineDash([8 / k.zoom, 6 / k.zoom]);
+    ctx.lineWidth = 3 / k.zoom;
+    ctx.strokeStyle = poh.zbyva < 0 ? 'rgba(255,110,96,0.95)' : 'rgba(240,207,126,0.95)';
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(trasa[0][0], trasa[0][1], 6 / k.zoom, 0, Math.PI * 2);
+    ctx.fillStyle = '#f0cf7e';
+    ctx.fill();
+  }
   ctx.restore();
 }

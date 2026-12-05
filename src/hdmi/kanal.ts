@@ -111,7 +111,7 @@ export function poslouchat(id: string, f: (z: ZpravaKanalu) => void): () => void
 export function stulZAdresy(): string | null {
   if (typeof location === 'undefined') return null;
   const c = location.pathname.split('/').filter(Boolean);
-  const stranky = ['ovladac', 'mapa', 'tv', 'knihovna', 'bestiar', 'generator', 'nastenka'];
+  const stranky = ['ovladac', 'mapa', 'tv', 'knihovna', 'bestiar', 'generator', 'nastenka', 'boj'];
   return c.length >= 2 && stranky.includes(c[0]) ? c[1] : null;
 }
 

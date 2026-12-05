@@ -84,11 +84,23 @@ export async function POST(req: Request) {
       const citat = telo.citat === undefined ? undefined : String(telo.citat).slice(0, 300);
       const popis = telo.popis === undefined ? undefined : String(telo.popis).slice(0, 1000);
       const kouzla = Array.isArray(telo.kouzla) ? JSON.stringify((telo.kouzla as unknown[]).map(String).slice(0, 120)) : undefined;
+      // rychlost chůze ve stopách (násobek 5, 5–120); null = smazat vlastní rychlost (platí 30 ft = 9 m)
+      let rychlost: number | null | undefined;
+      if (telo.rychlost === null) rychlost = null;
+      else if (telo.rychlost !== undefined) {
+        const r = Math.round(Number(telo.rychlost) / 5) * 5;
+        if (!Number.isFinite(r) || r < 5 || r > 120) return chyba('Neplatná rychlost');
+        rychlost = r;
+      }
       await db`UPDATE ucastnici SET
         portret = CASE WHEN ${portret !== undefined} THEN ${portret ?? null} ELSE portret END,
         citat = coalesce(${citat ?? null}, citat),
         popis = coalesce(${popis ?? null}, popis),
-        kouzla = coalesce(${kouzla ?? null}::jsonb, kouzla)
+        kouzla = coalesce(${kouzla ?? null}::jsonb, kouzla),
+        bonusy = CASE
+          WHEN ${rychlost === undefined} THEN bonusy
+          WHEN ${rychlost === null} THEN coalesce(bonusy, '{}'::jsonb) - 'rychlost'
+          ELSE coalesce(bonusy, '{}'::jsonb) || jsonb_build_object('rychlost', ${rychlost ?? 0}::int) END
         WHERE id = ${ja.id}`;
       await zvysitVerzi(ja.stulId);
       return json({ ok: true });

@@ -6,6 +6,7 @@ import type { Mapa, Stul } from '../types';
 import { normalizovatMapu } from '../mapa/tokeny';
 import type { HodHrace, Ja } from '../hrac/pomocne';
 import { jeMojePolozka, mojeTokeny, nacistLokalne, stavIniciativy, ulozitLokalne, zpravaChyby } from '../hrac/pomocne';
+import { spocitatPohyb, zbyvaText } from '../hrac/pohyb';
 import MapaHrace from '../hrac/MapaHrace';
 import KostkyHrace from '../hrac/KostkyHrace';
 import BojHrace from '../hrac/BojHrace';
@@ -145,6 +146,8 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
   const [vizitka, setVizitka] = useState<Vizitka>({ portret: ja.portret ?? null, citat: ja.citat ?? '', popis: ja.popis ?? '' });
   const [kouzla, setKouzla] = useState<string[]>(() => (Array.isArray(ja.kouzla) ? ja.kouzla : []));
   const [hpSheet, setHpSheet] = useState<{ tokenId: string; rezim: RezimHp } | null>(null);
+  /** moje rychlost po uložení v profilu (než ji doběhne polling); undefined = ještě neměněno */
+  const [rychlostMistni, setRychlostMistni] = useState<number | null | undefined>(undefined);
   const pollRef = useRef<ReturnType<typeof spustitPolling> | null>(null);
 
   const setZalozka = (z: Zalozka) => {
@@ -255,6 +258,15 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
     predchoziTah.current = klicTahu;
   }, [klicTahu]);
 
+  /* ------------------------------------------------------------ pohyb v boji */
+  const rychlostHrace = rychlostMistni !== undefined ? rychlostMistni : stul?.hraci?.find((h) => Number(h.id) === Number(ja.id))?.bonusy?.rychlost ?? ja.bonusy?.rychlost ?? null;
+  const pohyb = useMemo(
+    () => spocitatPohyb(stav, mapaProPostavu, ja, mojeTokeny(aktivniMapa ?? zalozniMapa, ja), rychlostHrace),
+    [stav, mapaProPostavu, ja, aktivniMapa, zalozniMapa, rychlostHrace],
+  );
+  const stopyMapy = mapaProPostavu?.mrizka.stopy || 5;
+  const pohybText = pohyb.naTahu && pohyb.hlidat !== 'vypnuto' ? (pohyb.zbyva < 0 ? `Překročeno o ${-pohyb.zbyva} polí` : `Zbývá ${zbyvaText(pohyb.zbyva, stopyMapy)}`) : null;
+
   /* ------------------------------------------------------------ handout */
   const handout = stav.handout.id != null ? stul?.handouty?.find((h) => h.id === stav.handout.id) ?? null : null;
   useEffect(() => {
@@ -363,6 +375,8 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
           }}
           onStav={setStavInfo}
           onVizitka={setVizitka}
+          rychlost={rychlostHrace ?? undefined}
+          onRychlost={setRychlostMistni}
           onPravidla={() => setPravidlaOtevrena(true)}
           onToast={ukazToast}
           onZavrit={() => setPostavaOtevrena(false)}
@@ -401,6 +415,7 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
       {naTahuJa && zalozka !== 'boj' && (
         <button type="button" className="hr-banner-tah" onClick={() => setZalozka('boj')}>
           ◆ Jsi na tahu! ◆
+          {pohybText && <small>{pohybText}</small>}
         </button>
       )}
       {!spojeno && <div className="hr-pruh-spojeni">Spojení ztraceno, zkouším znovu…</div>}
@@ -411,10 +426,17 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
             <MapaHrace
               mapa={aktivniMapa}
               mojeId={ja.id}
-              smiPohyb={stav.hraci.pohybZetonu}
+              smiPohyb={stav.hraci.pohybZetonu && !pohyb.zamknuto}
               iniciativa={stav.iniciativa}
               onPresun={presun}
-              onChyba={(e) => ukazToast(`Žeton se nepodařilo přesunout: ${zpravaChyby(e)}`)}
+              pohyb={pohyb}
+              zamknuto={pohyb.zamknuto ? `Počkej na svůj tah – na tahu je ${pohyb.kdoNaTahu ?? '???'}` : null}
+              onChyba={(e) => {
+                const zprava = zpravaChyby(e);
+                if (/^Nad limit pohybu/.test(zprava)) ukazToast(`${zprava.includes('zbývá') ? zprava : `Nad limit pohybu, zbývá ${zbyvaText(pohyb.zbyva, stopyMapy)}`}. Žeton se vrátil.`);
+                else if (/nejsi na tahu/i.test(zprava)) ukazToast('Teď nejsi na tahu, žeton se vrátil.');
+                else ukazToast(`Žeton se nepodařilo přesunout: ${zprava}`);
+              }}
             />
           ) : (
             <div className="hr-scena">
@@ -446,6 +468,8 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
             ja={ja}
             mojeIds={mojeIds}
             naTahuJa={naTahuJa}
+            pohybText={pohybText}
+            pohybPreslo={pohyb.zbyva < 0}
             moje={moje}
             bonusIniciativy={typeof ja.bonusy?.iniciativa === 'number' ? ja.bonusy.iniciativa : undefined}
             onIniciativa={zapsatIniciativu}

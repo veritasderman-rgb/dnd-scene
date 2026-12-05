@@ -822,6 +822,8 @@ export default function Tv({ id }: { id: string }) {
               cas={stav.cas}
               kameraSleduje={stav.kameraSleduje}
               onZony={onZony}
+              boj={stav.boj}
+              hraci={stul?.hraci}
             />
           )}
         </div>

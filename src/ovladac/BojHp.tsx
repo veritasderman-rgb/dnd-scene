@@ -34,7 +34,7 @@ export interface Bojovnik {
 
 const PORADI_KATEGORII: Record<KategorieZetonu, number> = { nepritel: 0, hrac: 1, npc: 2, objekt: 3 };
 
-function sestavit(c: Ctx): { seznam: Bojovnik[]; zIniciativy: boolean } {
+export function sestavit(c: Ctx): { seznam: Bojovnik[]; zIniciativy: boolean } {
   const mapa = c.stul.aktivniMapa;
   const ini = c.stav.iniciativa;
   const tokeny = mapa?.tokeny ?? [];
@@ -141,7 +141,33 @@ interface Zprava {
   odebrat: { id: string; nazev: string }[];
 }
 
-export default function BojHp({ c, onTah }: { c: Ctx; onTah: (smer: 1 | -1) => void }) {
+export interface SheetZvenku {
+  klic: string;
+  n: number;
+  /** jen zásah, nebo jen léčení (jinak obojí) */
+  rezim?: 'zasah' | 'leceni';
+}
+
+/**
+ * Seznam bojovníků se zásahy a léčením. V bojovém režimu na telefonu (BojTah) se karta „Na tahu“ skryje
+ * (`skrytKartu`) a list zásahu/léčení se otevírá zvenku (`sheetZvenku`).
+ */
+export default function BojHp({
+  c,
+  onTah,
+  skrytKartu,
+  sheetZvenku,
+  onSheetZavren,
+  onPouzit,
+}: {
+  c: Ctx;
+  onTah: (smer: 1 | -1) => void;
+  skrytKartu?: boolean;
+  sheetZvenku?: SheetZvenku | null;
+  onSheetZavren?: () => void;
+  /** po potvrzeném zásahu / léčení: výsledek pro vnější UI (např. započtení akce) */
+  onPouzit?: (rezim: 'zasah' | 'leceni') => void;
+}) {
   const ini = c.stav.iniciativa;
   const cr = useRef(c);
   cr.current = c;
@@ -150,7 +176,8 @@ export default function BojHp({ c, onTah }: { c: Ctx; onTah: (smer: 1 | -1) => v
   const aktualni = naTahuPolozka(ini, serazene);
   const bAktualni = zIniciativy && aktualni ? seznam.find((b) => b.klic === aktualni.id) ?? null : null;
 
-  const [sheet, setSheet] = useState<{ klic: string; n: number } | null>(null);
+  const [sheetVlastni, setSheet] = useState<SheetZvenku | null>(null);
+  const sheet = sheetZvenku ?? sheetVlastni;
   const [zprava, setZprava] = useState<Zprava | null>(null);
   const casovac = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(casovac.current), []);
@@ -225,6 +252,8 @@ export default function BojHp({ c, onTah }: { c: Ctx; onTah: (smer: 1 | -1) => v
     const text = radky.length <= 2 ? radky.join(' · ') : `${radky.slice(0, 2).join(' · ')} · a ${radky.length - 2} dalších`;
     ukazZpravu({ text, zaloha, odebrat });
     setSheet(null);
+    onSheetZavren?.();
+    onPouzit?.(zmena < 0 ? 'zasah' : 'leceni');
   };
 
   const vratit = (z: Zaloha, text: string) => {
@@ -322,7 +351,7 @@ export default function BojHp({ c, onTah }: { c: Ctx; onTah: (smer: 1 | -1) => v
 
   return (
     <>
-      {zIniciativy && bAktualni && aktualni ? (
+      {skrytKartu ? null : zIniciativy && bAktualni && aktualni ? (
         <section className="zr-tah" style={{ ['--kat' as string]: barvaTahu }} aria-label="Na tahu">
           <div className="zr-tah-horni">
             <span>Na tahu</span>
@@ -410,7 +439,11 @@ export default function BojHp({ c, onTah }: { c: Ctx; onTah: (smer: 1 | -1) => v
           vychoziUtocnik={zIniciativy && aktualni ? aktualni.nazev : ''}
           nahled={(b, zmena, pol) => nahledZraneni(b, c.stul.aktivniMapa, c.stav.iniciativa, zmena, pol)}
           onPotvrdit={potvrdit}
-          onZavrit={() => setSheet(null)}
+          rezim={sheet!.rezim}
+          onZavrit={() => {
+            setSheet(null);
+            onSheetZavren?.();
+          }}
         />
       )}
     </>

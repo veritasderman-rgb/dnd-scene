@@ -15,6 +15,7 @@ import { barvaHp, inicialy, jeTvarPuvodni } from './tokeny';
 import { PRIBLIZENI_YT } from './videoPozadi';
 import { MaskaVyhledu, jeZetonVidet } from './vyhled';
 import type { Vyhled } from './vyhled';
+import { kreslitPrekryvBoje, type PrekryvBoje } from '../boj/kresleniBoje';
 
 export type RezimVykresleni = 'pj' | 'tv';
 
@@ -76,6 +77,8 @@ export interface VstupVykresleni {
   /** PJ: zóny, ve kterých právě stojí hráč (zvýrazní se) */
   aktivniZony?: ReadonlySet<string>;
   vybranyEfekt?: string | null;
+  /** bojový režim: dosah pohybu, trasa tahu, výchozí pozice a čára k cíli (kreslí se pod žetony) */
+  boj?: PrekryvBoje | null;
 }
 
 /** Geometrie prstenců stavů kolem žetonu (v px obrazovky). */
@@ -187,6 +190,7 @@ export class VykreslovacMapy {
       }
       kreslitEf(spodni);
       this.kreslitDoplnky(ctx, v);
+      if (v.boj) kreslitPrekryvBoje(ctx, v.boj, k, dpr, true);
       this.kreslitTokeny(ctx, { ...v, tokeny });
       kreslitEf(horni);
       this.kreslitMlhu(ctx, v);
@@ -198,6 +202,7 @@ export class VykreslovacMapy {
       kreslitEf(spodni);
       if (v.kreslitZony && d?.zony?.length) kreslitZony(ctx, d.zony, { kamera: k, dpr, vybrana: v.vybranaZona, aktivni: v.aktivniZony });
       this.kreslitDoplnky(ctx, v);
+      if (v.boj) kreslitPrekryvBoje(ctx, v.boj, k, dpr, false);
       this.kreslitTokeny(ctx, v);
       kreslitEf(horni);
     }

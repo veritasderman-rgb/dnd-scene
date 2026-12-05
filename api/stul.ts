@@ -4,7 +4,7 @@ import type { Stav } from '../src/types.js';
 const POVOLENE_UDALOSTI = new Set(['blesk', 'otres', 'zasah', 'vybuch', 'kouzlo', 'leceni', 'zvuk', 'hudba', 'hod', 'cutscena', 'losovani', 'vizitka', 'kouzloKarta']);
 const KLICE_STAVU = new Set<keyof Stav>([
   'rezim', 'mapa', 'scena', 'prizpusobeni', 'kenBurns', 'prezentace', 'atmosfera', 'intenzita', 'tma', 'nadech', 'text', 'hudba',
-  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci', 'reakce', 'npc', 'zahada', 'nastenka', 'kameraSleduje', 'scenar',
+  'hlasitostEfektu', 'info', 'ambience', 'iniciativa', 'handout', 'cas', 'odpocty', 'hraci', 'reakce', 'npc', 'zahada', 'nastenka', 'kameraSleduje', 'scenar', 'boj',
 ]);
 
 /** Celý stůl: stav, scény a zvuky. Čte ho i televize, proto bez PINu. ?denik = deník sezení (s PINem). */

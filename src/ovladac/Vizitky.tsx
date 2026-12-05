@@ -62,6 +62,15 @@ export function ProfilEditor({ c, jmeno, barva, profil, onZmena }: { c: Ctx; jme
     onZmena({ ...profil, bonusy: b });
   };
 
+  /** rychlost se ukládá ve stopách (bonusy.rychlost), PJ ji zadává v metrech (1,5 m = 1 políčko) */
+  const nastavitRychlost = (text: string) => {
+    const b = { ...profil.bonusy };
+    const m = Number(text.replace(',', '.'));
+    if (text.trim() === '' || !Number.isFinite(m) || m <= 0) delete b.rychlost;
+    else b.rychlost = Math.max(5, Math.min(120, Math.round(m / 0.3 / 5) * 5));
+    onZmena({ ...profil, bonusy: b });
+  };
+
   return (
     <>
       <div className="ov-podnadpis">Vizitka postavy</div>
@@ -129,6 +138,23 @@ export function ProfilEditor({ c, jmeno, barva, profil, onZmena }: { c: Ctx; jme
           </label>
         ))}
       </div>
+
+      <div className="ov-podnadpis">Rychlost v boji</div>
+      <label className="ov-pole">
+        <span>Rychlost chůze (m)</span>
+        <input
+          type="number"
+          inputMode="decimal"
+          step="1.5"
+          min="1.5"
+          max="36"
+          value={profil.bonusy.rychlost ? String(Math.round(profil.bonusy.rychlost * 0.3 * 10) / 10) : ''}
+          placeholder="9"
+          onChange={(e) => nastavitRychlost(e.target.value)}
+          aria-label="Rychlost chůze v metrech"
+        />
+      </label>
+      <p className="ov-napoveda" style={{ marginTop: 0 }}>Prázdné pole = 9 m (6 políček na tah). Hlídání pohybu v boji s ní počítá; hráč si ji může nastavit i sám v telefonu.</p>
     </>
   );
 }

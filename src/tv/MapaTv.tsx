@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
-import type { HerniCas, Iniciativa, Mapa, SablonaDosahu, Token, ZonaZvuku } from '../types';
+import type { HerniCas, HracVerejny, Iniciativa, Mapa, SablonaDosahu, StavBoje, Token, ZonaZvuku } from '../types';
+import type { PrekryvBoje } from '../boj/kresleniBoje';
+import { dosahTahu, prekryvTahu, rychlostZetonuBoj } from '../boj/model';
 import type { Kamera, Obdelnik } from '../mapa/kamera';
 import { easeInOut, easeOut, prizpusobit, prolnoutKamery } from '../mapa/kamera';
 import { aktivniZony } from '../mapa/efekty';
@@ -44,6 +46,10 @@ interface PropsMapyTv {
   kameraSleduje?: boolean;
   /** zvukové zóny, ve kterých stojí aspoň jeden viditelný hráčský žeton; volá se při každé změně této množiny */
   onZony?: (aktivni: ZonaZvuku[]) => void;
+  /** bojový režim (Stav.boj): při zapnutém ukazatDosahNaTv ukáže dosah pohybu a trasu žetonu na tahu */
+  boj?: StavBoje | null;
+  /** hráči (rychlost z profilu hráče pro dosah na TV) */
+  hraci?: HracVerejny[];
 }
 
 /**
@@ -51,7 +57,7 @@ interface PropsMapyTv {
  * dynamická mlha (výhled hráčů přes zdi a dveře), zvýraznění žetonu na tahu (předej `iniciativa` ze stavu stolu),
  * efekty na mapě, den a noc (`cas`), sledování tahu kamerou (`kameraSleduje`) a zvukové zóny (`onZony`).
  */
-export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, onZony }: PropsMapyTv) {
+export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, onZony, boj, hraci }: PropsMapyTv) {
   const platnoRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLDivElement>(null);
   const stavRef = useRef({
@@ -65,6 +71,9 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
     hodina: null as number | null,
     tokeny: new Map<string, AnimTokenu>(),
     naTahu: null as string | null,
+    boj: null as StavBoje | null,
+    hraci: [] as HracVerejny[],
+    prekryv: { klic: '', p: null as PrekryvBoje | null },
     videoHraje: false,
     sablony: new Map<string, StavSablony>(),
     trasaBodu: 0,
@@ -148,6 +157,23 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
       videoRef.current.style.transform = `translate3d(${k.x}px, ${k.y}px, 0) scale(${k.zoom})`;
     }
 
+    // bojový režim: dosah pohybu a trasa žetonu na tahu (počítá se jen při změně)
+    let prekryv: PrekryvBoje | null = null;
+    const bj = s.boj;
+    if (bj?.tah && bj.pravidla.ukazatDosahNaTv && s.naTahu && bj.tah.tokenId === s.naTahu) {
+      const tz = s.mapa.tokeny.find((x) => x.id === s.naTahu);
+      if (tz && !tz.skryty) {
+        const tah = bj.tah;
+        const klicP = `${s.hraci.length}|${s.mapa.id}|${s.mapa.verze}|${tz.x},${tz.y},${tz.velikost},${tz.rychlost ?? ''}|${tah.polozkaId}|${tah.ujito}|${tah.sprint}|${tah.obtiznyTeren}|${tah.trasa.length}|${bj.pravidla.diagonaly}`;
+        if (s.prekryv.klic !== klicP) {
+          const r = rychlostZetonuBoj(tz, null, s.hraci);
+          const d = dosahTahu(s.mapa, bj, tz, r);
+          s.prekryv = { klic: klicP, p: prekryvTahu(s.mapa, bj, tz, r, d?.dosah ?? null, true) };
+        }
+        prekryv = s.prekryv.p;
+      }
+    }
+
     const animaceMapy = v.kreslit(ctx, {
       sirka: s.w,
       vyska: s.h,
@@ -168,6 +194,7 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
       pruhlednostSablon: pruhlednost,
       postupTrasy: easeInOut(postupTrasy),
       hodina: s.hodina,
+      boj: prekryv,
     });
     if (animuje || animaceMapy || s.naTahu) naplanovat();
   };
@@ -316,6 +343,14 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
     naplanovat();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [naTahu, surova]);
+
+  // bojový režim (dosah na TV)
+  useEffect(() => {
+    stavRef.current.boj = boj && iniciativa?.zapnuta ? boj : null;
+    stavRef.current.hraci = hraci ?? [];
+    naplanovat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boj, iniciativa?.zapnuta, hraci]);
 
   // sledování tahu kamerou (jen při zapnuté iniciativě)
   const sledovat = Boolean(kameraSleduje && iniciativa?.zapnuta);

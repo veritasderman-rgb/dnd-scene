@@ -1,6 +1,11 @@
 import { chyba, json, nacistMapu, nahledYoutube, overitPin, parametr, smazatSoubor, sql, youtubeId, zapsatDenik, zvysitVerzi } from './_lib.js';
-import type { Mapa } from '../src/types.js';
-import { vychoziMrizka } from '../src/types.js';
+import type { Mapa, TahBoje } from '../src/types.js';
+import { sloucitStav, vychoziMrizka } from '../src/types.js';
+import { seraditIniciativu } from '../src/odpocty.js';
+import { VYCHOZI_RYCHLOST, maxPohyb, novyTah, posouditPohyb } from '../src/boj/vzdalenost.js';
+
+const bezDiakritiky = (s: string | null | undefined) =>
+  (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
 /** GET /api/mapa?id=MAPA — celá mapa (mřížka, mlha, žetony). Čte i televize, proto bez PINu. */
 export async function GET(req: Request) {
@@ -29,18 +34,57 @@ export async function POST(req: Request) {
     const t = (await req.json().catch(() => ({}))) as { tokenId?: string; x?: number; y?: number; k?: string };
     const mapa = await nacistMapu(id);
     if (!mapa) return chyba('Mapa neexistuje', 404);
-    const st = (await db`SELECT stav->'hraci' AS hraci FROM stoly WHERE id = ${mapa.stulId}`) as { hraci: { zapnuto?: boolean; pohybZetonu?: boolean } | null }[];
+    const st = (await db`SELECT stav->'hraci' AS hraci, stav->'boj' AS boj, stav->'iniciativa' AS iniciativa FROM stoly WHERE id = ${mapa.stulId}`) as {
+      hraci: { zapnuto?: boolean; pohybZetonu?: boolean } | null;
+      boj: unknown;
+      iniciativa: unknown;
+    }[];
     if (!st[0]?.hraci?.zapnuto || !st[0].hraci.pohybZetonu) return chyba('Pohyb žetonů hráči není povolený', 403);
-    const hrac = (await db`SELECT id FROM ucastnici WHERE klic = ${String(t.k || '')} AND stul_id = ${mapa.stulId}`) as { id: number }[];
+    const hrac = (await db`SELECT id, postava, bonusy FROM ucastnici WHERE klic = ${String(t.k || '')} AND stul_id = ${mapa.stulId}`) as {
+      id: number;
+      postava: string;
+      bonusy: Record<string, number> | null;
+    }[];
     if (!hrac.length) return chyba('Neplatný odkaz hráče', 403);
     const token = mapa.tokeny.find((k) => k.id === t.tokenId);
     if (!token || String(token.hrac ?? '') !== String(hrac[0].id)) return chyba('Tohle není tvůj žeton', 403);
     const x = Number(t.x), y = Number(t.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return chyba('Neplatná pozice');
-    const nove = mapa.tokeny.map((k) => (k.id === token.id ? { ...k, x: Math.max(0, Math.min(mapa.podklad.sirka, x)), y: Math.max(0, Math.min(mapa.podklad.vyska, y)) } : k));
+    const nx = Math.max(0, Math.min(mapa.podklad.sirka, x));
+    const ny = Math.max(0, Math.min(mapa.podklad.vyska, y));
+
+    // bojový režim: kdo je na tahu a kolik smí ještě ujít
+    const stavBoje = sloucitStav({ boj: st[0].boj, iniciativa: st[0].iniciativa } as never);
+    const ini = stavBoje.iniciativa;
+    const pravidla = stavBoje.boj.pravidla;
+    let novaTah: TahBoje | null = null;
+    let zbyva: number | null = null;
+    if (ini.zapnuta && ini.polozky.length) {
+      const serazene = seraditIniciativu(ini.polozky);
+      const naTahu = serazene[Math.min(Math.max(0, Math.floor(ini.naTahu)), serazene.length - 1)];
+      const jeMuj = Boolean(naTahu && (naTahu.tokenId === token.id || (!naTahu.tokenId && naTahu.hrac && bezDiakritiky(naTahu.nazev) === bezDiakritiky(hrac[0].postava))));
+      if (!jeMuj) {
+        if (pravidla.hraciJenNaTahu) return chyba('Teď nejsi na tahu', 403);
+      } else if (pravidla.hlidatPohyb !== 'vypnuto') {
+        const puvodni = stavBoje.boj.tah;
+        const tah: TahBoje = puvodni && puvodni.polozkaId === naTahu.id && puvodni.tokenId === token.id ? puvodni : novyTah(naTahu.id, token);
+        const rychlost = Number(token.rychlost) || Number(hrac[0].bonusy?.rychlost) || VYCHOZI_RYCHLOST;
+        const v = posouditPohyb(pravidla, rychlost, mapa.mrizka, tah, nx, ny);
+        zbyva = maxPohyb(rychlost, mapa.mrizka, v.nove) - v.nove.ujito;
+        if (!v.povoleno) return json({ chyba: 'Nad limit pohybu', zbyva: maxPohyb(rychlost, mapa.mrizka, tah) - tah.ujito }, 409);
+        novaTah = v.nove;
+      }
+    }
+
+    const nove = mapa.tokeny.map((k) => (k.id === token.id ? { ...k, x: nx, y: ny } : k));
     await db`UPDATE mapy SET tokeny = ${JSON.stringify(nove)}::jsonb, verze = verze + 1, upraveno = now() WHERE id = ${id}`;
-    await zvysitVerzi(mapa.stulId);
-    return json({ ok: true });
+    if (novaTah) {
+      const boj = { pravidla, tah: novaTah };
+      await db`UPDATE stoly SET stav = stav || jsonb_build_object('boj', ${JSON.stringify(boj)}::jsonb), verze = verze + 1, upraveno = now() WHERE id = ${mapa.stulId}`;
+    } else {
+      await zvysitVerzi(mapa.stulId);
+    }
+    return json({ ok: true, ...(zbyva != null ? { zbyva } : {}) });
   }
 
   /**

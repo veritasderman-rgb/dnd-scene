@@ -19,10 +19,12 @@ interface Props {
   nahled: (b: Bojovnik, zmena: number, polovina: boolean) => { hp: number | null; hpMax: number | null } | null;
   onPotvrdit: (cile: CilVolba[], zmena: number, kdo: string | null) => void;
   onZavrit: () => void;
+  /** jen zásah, nebo jen léčení (jinak obě tlačítka) */
+  rezim?: 'zasah' | 'leceni';
 }
 
 /** Spodní list „Zásah / Léčení“: cíl → číslo → tlačítko. Víc cílů najednou (kulový blesk) s polovinou u každého. */
-export default function ZraneniSheet({ vse, vychozi, utocnici, vychoziUtocnik, nahled, onPotvrdit, onZavrit }: Props) {
+export default function ZraneniSheet({ vse, vychozi, utocnici, vychoziUtocnik, nahled, onPotvrdit, onZavrit, rezim }: Props) {
   const [cislo, setCislo] = useState('');
   const [vybrani, setVybrani] = useState<string[]>([vychozi.klic]);
   const [polovina, setPolovina] = useState<Record<string, boolean>>({});
@@ -62,7 +64,7 @@ export default function ZraneniSheet({ vse, vychozi, utocnici, vychoziUtocnik, n
   const jedenCil = cile.length === 1;
 
   return (
-    <Sheet nadpis="Zásah / Léčení" onZavrit={onZavrit}>
+    <Sheet nadpis={rezim === 'zasah' ? 'Zásah' : rezim === 'leceni' ? 'Léčení' : 'Zásah / Léčení'} onZavrit={onZavrit}>
       <div className="zs">
         <ul className="zs-cile">
           {cile.map((b) => {
@@ -193,12 +195,16 @@ export default function ZraneniSheet({ vse, vychozi, utocnici, vychoziUtocnik, n
         </label>
 
         <div className="zs-akce">
-          <button type="button" className="ov-tl zs-zasah" disabled={!mozno} onClick={() => jdi(-1)}>
-            Zásah −{n}
-          </button>
-          <button type="button" className="ov-tl zs-leceni" disabled={!mozno} onClick={() => jdi(1)}>
-            Léčení +{n}
-          </button>
+          {rezim !== 'leceni' && (
+            <button type="button" className="ov-tl zs-zasah" disabled={!mozno} onClick={() => jdi(-1)}>
+              Zásah −{n}
+            </button>
+          )}
+          {rezim !== 'zasah' && (
+            <button type="button" className="ov-tl zs-leceni" disabled={!mozno} onClick={() => jdi(1)}>
+              Léčení +{n}
+            </button>
+          )}
         </div>
       </div>
     </Sheet>

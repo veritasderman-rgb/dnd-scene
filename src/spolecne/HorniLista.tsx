@@ -1,10 +1,11 @@
 import './spolecne.css';
 import { useTvHdmi } from '../hdmi/HdmiDialog';
 
-export type Sekce = 'ovladac' | 'mapy' | 'knihovna' | 'bestiar' | 'generator' | 'nastenka' | 'tv' | 'navod';
+export type Sekce = 'ovladac' | 'boj' | 'mapy' | 'knihovna' | 'bestiar' | 'generator' | 'nastenka' | 'tv' | 'navod';
 
 const POLOZKY: { sekce: Sekce; nazev: string; ikona: string; cesta: (id: string) => string; popis: string; noveOkno?: boolean }[] = [
   { sekce: 'ovladac', nazev: 'Ovladač', ikona: '🎛', cesta: (id) => `/ovladac/${id}`, popis: 'Řízení hry: scény, hudba, efekty, boj' },
+  { sekce: 'boj', nazev: 'Boj', ikona: '⚔', cesta: (id) => `/boj/${id}`, popis: 'Bojový režim: iniciativa, pohyb, cíle, zásahy a kouzla na jedné obrazovce' },
   { sekce: 'mapy', nazev: 'Mapy', ikona: '🗺', cesta: (id) => `/mapa/${id}`, popis: 'Mapový editor: mřížka, žetony, mlha války' },
   { sekce: 'knihovna', nazev: 'Knihovna', ikona: '📚', cesta: (id) => `/knihovna/${id}`, popis: 'Mapy, žetony, hudba a zvuky zdarma' },
   { sekce: 'bestiar', nazev: 'Bestiář', ikona: '🐉', cesta: (id) => `/bestiar/${id}`, popis: 'Nepřátelé podle pravidel a jejich varianty' },

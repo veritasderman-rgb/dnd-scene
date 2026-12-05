@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Iniciativa, PolozkaIniciativy } from '../types';
-import { posunoutTah } from '../odpocty';
+import { posunoutTah, seraditIniciativu } from '../odpocty';
+import { novyTah } from '../boj/pravidla';
 import { haptika, Prepinac, Sekce, Stepper } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import { KostkyPanel } from './KostkyPanel';
@@ -11,6 +12,10 @@ import BojHp from './BojHp';
 import Odpocty from './Odpocty';
 import { zpracovatVyprsele } from './vyprsele';
 import UkoncitBoj from '../boj/UkoncitBoj';
+import BojTah from './BojTah';
+import BojTahStart from './BojTahStart';
+import { tokenPolozky } from './BojTahPomocne';
+import { Zbalitelna } from './Zbalitelna';
 
 let pocitadlo = 0;
 function noveId() {
@@ -85,7 +90,13 @@ export default function TabBoj({ c }: { c: Ctx }) {
     haptika(20);
     if (!ini.polozky.length) return;
     const v = posunoutTah({ iniciativa: ini, odpocty: stav.odpocty ?? [] }, smer);
-    c.zmenit({ iniciativa: v.iniciativa, odpocty: v.odpocty });
+    // nový tah (pohyb, cíl, akce) pro toho, kdo je teď na řadě; stejně ho čte i velká obrazovka a mobil hráče
+    const dalsi = seraditIniciativu(v.iniciativa.polozky)[v.iniciativa.naTahu];
+    c.zmenit({
+      iniciativa: v.iniciativa,
+      odpocty: v.odpocty,
+      boj: { ...stav.boj, tah: dalsi ? novyTah(dalsi.id, tokenPolozky(dalsi, stul.aktivniMapa)) : null },
+    });
     if (v.noveKolo) c.denik(`Kolo ${v.iniciativa.kolo}`, 'kolo');
     if (v.vyprsele.length) {
       for (const o of v.vyprsele) c.denik(`Vypršelo: ${o.nazev}`, 'kolo');
@@ -129,10 +140,8 @@ export default function TabBoj({ c }: { c: Ctx }) {
 
   const celkem = Object.values(pocty).reduce((a, b) => a + b, 0);
 
-  return (
+  const sprava = (
     <>
-      <BojHp c={c} onTah={posunout} />
-
       <Sekce
         klic="iniciativa"
         tip="Pořadí bojovníků podle hodu na iniciativu. Po zapnutí boje se počítají kola a vždy je vidět, kdo je na tahu."
@@ -178,20 +187,6 @@ export default function TabBoj({ c }: { c: Ctx }) {
           <button type="button" className="ov-tl siroke ov-ukoncit-boj" onClick={() => setUkoncovani(true)}>
             ⚑ Ukončit souboj
           </button>
-        )}
-        {ukoncovani && (
-          <UkoncitBoj
-            id={stul.id}
-            iniciativa={ini}
-            odpocty={stav.odpocty ?? []}
-            mapaId={stav.mapa ?? null}
-            onZavrit={() => setUkoncovani(false)}
-            onHotovo={(z) => {
-              setUkoncovani(false);
-              c.zmenit({ iniciativa: z.iniciativa, odpocty: z.odpocty });
-              c.info(z.souhrn);
-            }}
-          />
         )}
       </Sekce>
 
@@ -254,6 +249,41 @@ export default function TabBoj({ c }: { c: Ctx }) {
       <Sekce klic="kostky" tip="Hody kostkou. „Hodit veřejně“ ukáže výsledek na TV, „Hodit skrytě“ ho uvidíš jen ty." nadpis="Kostky">
         <KostkyPanel c={c} />
       </Sekce>
+    </>
+  );
+
+  return (
+    <>
+      {ukoncovani && (
+          <UkoncitBoj
+            id={stul.id}
+            iniciativa={ini}
+            odpocty={stav.odpocty ?? []}
+            mapaId={stav.mapa ?? null}
+            onZavrit={() => setUkoncovani(false)}
+            onHotovo={(z) => {
+              setUkoncovani(false);
+              c.zmenit({ iniciativa: z.iniciativa, odpocty: z.odpocty });
+              c.info(z.souhrn);
+            }}
+          />
+        )}
+
+      <a className="ov-tl siroke" href={`/boj/${c.id}`} style={{ marginBottom: 10, textAlign: 'center', textDecoration: 'none' }} title="Bojová obrazovka pro iPad na šířku nebo počítač">⚔ Bojový režim (obrazovka)</a>
+      {ini.zapnuta ? (
+        <>
+          <BojTah c={c} onTah={posunout} onUkoncit={() => setUkoncovani(true)} />
+          <Zbalitelna klic="sprava-iniciativy" nadpis="Správa iniciativy" napoveda="Pořadí, přidávání bojovníků, sady nepřátel, odpočty, hráči a kostky">
+            {sprava}
+          </Zbalitelna>
+        </>
+      ) : (
+        <>
+          <BojTahStart c={c} />
+          <BojHp c={c} onTah={posunout} />
+          {sprava}
+        </>
+      )}
     </>
   );
 }

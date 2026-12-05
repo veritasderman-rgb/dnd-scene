@@ -41,6 +41,8 @@ export interface Stav {
   scenar: { id: number | null; krok: number };
   /** TV kamera na mapě plynule sleduje žeton, který je na tahu. */
   kameraSleduje: boolean;
+  /** Bojový režim: pravidla a stav aktuálního tahu (pohyb, akce, cíl). */
+  boj: StavBoje;
 }
 
 export type SpoustecReakce = 'nat20' | 'nat1' | 'smrtNepritele' | 'smrtHrace' | 'noveKolo' | 'zacatekBoje';
@@ -168,6 +170,10 @@ export const vychoziStav: Stav = {
   nastenka: { viditelna: false },
   scenar: { id: null, krok: 0 },
   kameraSleduje: false,
+  boj: {
+    pravidla: { diagonaly: '5', hlidatPohyb: 'varovat', hraciJenNaTahu: false, ukazatDosahNaTv: true },
+    tah: null,
+  },
 };
 
 export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
@@ -189,6 +195,7 @@ export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
     npc: { ...vychoziStav.npc, ...(z.npc ?? {}) },
     zahada: { ...vychoziStav.zahada, ...(z.zahada ?? {}) },
     scenar: { ...vychoziStav.scenar, ...(z.scenar ?? {}) },
+    boj: { pravidla: { ...vychoziStav.boj.pravidla, ...(z.boj?.pravidla ?? {}) }, tah: z.boj?.tah ?? null },
     nastenka: { ...vychoziStav.nastenka, ...(z.nastenka ?? {}) },
     kameraSleduje: Boolean(z.kameraSleduje),
   };
@@ -302,6 +309,8 @@ export interface Token {
   /** střed žetonu v pixelech podkladu */
   x: number;
   y: number;
+  /** rychlost chůze ve stopách (30 = 9 m = 6 políček); chybí = podle nepřítele/hráče, jinak 30 */
+  rychlost?: number | null;
   /** velikost v políčkách (1 = Medium, 2 = Large, 3 = Huge, 4 = Gargantuan, 0.5 = Tiny) */
   velikost: number;
   skryty: boolean;
@@ -928,4 +937,45 @@ export interface StrankaKroniky {
   zaznamy: ZaznamKroniky[];
   /** kurzor pro další (starší) stránku, null = konec */
   dalsi: string | null;
+}
+
+/* ------------------------------------------------------------------ bojový režim */
+
+export interface PravidlaBoje {
+  /** počítání úhlopříček: '5' = každé políčko 1,5 m (pravidla 2024), '5-10-5' = každá druhá úhlopříčka 3 m */
+  diagonaly: '5' | '5-10-5';
+  /** hlídání pohybu na tahu: vypnuto / jen varovat (červená trasa) / zablokovat pohyb nad limit */
+  hlidatPohyb: 'vypnuto' | 'varovat' | 'blokovat';
+  /** hráči smí hýbat svým žetonem z mobilu jen na svém tahu (a v rámci zbývajícího pohybu podle hlídání) */
+  hraciJenNaTahu: boolean;
+  /** na TV ukázat dosah pohybu postavy na tahu */
+  ukazatDosahNaTv: boolean;
+}
+
+/** Stav aktuálního tahu – nuluje se při každém posunu iniciativy. */
+export interface TahBoje {
+  /** položka iniciativy na tahu */
+  polozkaId: string;
+  tokenId: string | null;
+  /** kde žeton stál na začátku tahu (px podkladu) */
+  start: { x: number; y: number } | null;
+  /** ušlá políčka v tomto tahu (součet úseků) */
+  ujito: number;
+  /** body trasy v tomto tahu (px podkladu), pro vykreslení */
+  trasa: [number, number][];
+  /** sprint (Dash) = dvojnásobný pohyb */
+  sprint: boolean;
+  /** pohyb obtížným terénem = každé políčko za dvě */
+  obtiznyTeren: boolean;
+  /** využité akce v tahu */
+  akce: boolean;
+  bonusova: boolean;
+  reakce: boolean;
+  /** vybraný cíl (tokenId) – pro dosah, viditelnost a odečet HP */
+  cil: string | null;
+}
+
+export interface StavBoje {
+  pravidla: PravidlaBoje;
+  tah: TahBoje | null;
 }

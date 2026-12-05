@@ -50,6 +50,7 @@ export function normalizovatToken(t: Partial<Token> & { id?: string }): Token {
     stavy: Array.isArray(t.stavy) ? [...new Set(t.stavy.filter((x) => typeof x === 'string' && x))] : [],
     nepritelId: typeof t.nepritelId === 'number' && Number.isFinite(t.nepritelId) ? t.nepritelId : null,
     ac: typeof t.ac === 'number' && Number.isFinite(t.ac) ? t.ac : null,
+    rychlost: typeof t.rychlost === 'number' && Number.isFinite(t.rychlost) && t.rychlost > 0 ? t.rychlost : null,
     svetlo:
       t.svetlo && typeof t.svetlo === 'object' && (cislo(t.svetlo.jasne, 0) > 0 || cislo(t.svetlo.sere, 0) > 0)
         ? { jasne: Math.max(0, cislo(t.svetlo.jasne, 0)), sere: Math.max(0, cislo(t.svetlo.sere, 0)) }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ChybaApi, spustitPolling } from '../api';
 import { sloucitStav } from '../types';
 import { poslouchat } from '../hdmi/kanal';
+import { sladitTah } from './BojTahPomocne';
 import type { Stav, Stul } from '../types';
 
 export type Faze = 'nacitani' | 'ok' | 'nenalezeno' | 'pin' | 'chyba';
@@ -70,9 +71,11 @@ export function useStul(id: string) {
   }, [id, klic, prijmi]);
 
   const zmenitStav = useCallback(
-    (zmena: Partial<Stav>) => {
-      const klice = Object.keys(zmena);
+    (puvodniZmena: Partial<Stav>) => {
       const s = stulRef.current;
+      // bojový režim: kdykoli se mění iniciativa, tah (pohyb, cíl) musí patřit tomu, kdo je na tahu
+      const zmena = s ? sladitTah(s.stav, s.aktivniMapa, puvodniZmena) : puvodniZmena;
+      const klice = Object.keys(zmena);
       if (s) {
         const novy = { ...s, stav: { ...s.stav, ...zmena } };
         stulRef.current = novy;

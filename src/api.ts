@@ -266,7 +266,7 @@ export const api = {
   hracNapsatZapisek: (k: string, text: string) =>
     volat<{ id: number }>(`/api/hraci?k=${encodeURIComponent(k)}&akce=zapisek`, { method: 'POST', body: JSON.stringify({ text }) }),
   hracPrecteno: (k: string) => volat<{ ok: true }>(`/api/hraci?k=${encodeURIComponent(k)}&akce=precteno`, { method: 'POST', body: '{}' }),
-  hracProfil: (k: string, p: { portret?: string | null; citat?: string; popis?: string; kouzla?: string[] }) =>
+  hracProfil: (k: string, p: { portret?: string | null; citat?: string; popis?: string; kouzla?: string[]; /** rychlost chůze ve stopách, null = výchozí 30 */ rychlost?: number | null }) =>
     volat<{ ok: true }>(`/api/hraci?k=${encodeURIComponent(k)}&akce=profil`, { method: 'POST', body: JSON.stringify(p) }),
   hracIniciativa: (k: string, hodnota: number) =>
     volat<{ ok: true }>(`/api/hraci?k=${encodeURIComponent(k)}&akce=iniciativa`, { method: 'POST', body: JSON.stringify({ hodnota }) }),
