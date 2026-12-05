@@ -1,0 +1,70 @@
+/* Tvůrce žetonu (TvurceZetonu.tsx): samostatné styly, fungují v editoru, bestiáři i ovladači. */
+.tz-pozadi { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.65); }
+.tz-okno { display: flex; flex-direction: column; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); border-radius: 14px; background: var(--panel); border: 1px solid var(--linka); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.tz-hlava { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 10px 18px; border-bottom: 1px solid var(--linka); }
+.tz-hlava h2 { margin: 0; font-family: var(--font-nadpis); font-size: 15px; color: var(--zlato-svetle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tz-zavrit { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--linka); background: var(--panel-2); color: var(--text); }
+.tz-telo { padding: 16px 18px; overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+
+.tz { position: relative; display: flex; flex-direction: column; gap: 12px; font-family: var(--font-ui); }
+.tz input, .tz select { font-size: 16px; }
+.tz button { touch-action: manipulation; }
+.tz-taz { position: absolute; inset: -6px; z-index: 5; display: grid; place-items: center; border: 2px dashed var(--zlato); border-radius: 14px; background: rgba(13,11,9,.88); color: var(--zlato-svetle); font-size: 18px; font-weight: 600; pointer-events: none; }
+.tz-napoveda { margin: 0; font-size: 14px; color: var(--text-tlumeny); line-height: 1.45; }
+.tz-mala { margin: 0; font-size: 12px; color: var(--text-tlumeny); line-height: 1.4; }
+.tz-prazdno { margin: 4px 0; color: var(--text-tlumeny); font-size: 14px; }
+
+.tz-tl { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--linka); color: var(--text); font-size: 15px; font-weight: 500; text-align: center; transition: transform .08s, background .15s, border-color .15s; user-select: none; -webkit-user-select: none; }
+.tz-tl:active { transform: scale(.96); background: #2c2319; }
+.tz-tl:disabled { opacity: .45; cursor: default; }
+.tz-tl.aktivni { border-color: var(--zlato); color: var(--zlato-svetle); box-shadow: 0 0 0 1px var(--zlato) inset; }
+.tz-tl.zlate { background: linear-gradient(180deg, #e0b35a, #b88a31); color: #1a1209; border-color: #e8c06a; font-weight: 600; }
+.tz-tl.siroke { width: 100%; }
+
+.tz-zdroje { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.tz-zdroje .tz-nahrat { grid-column: 1 / -1; min-height: 54px; font-size: 17px; }
+.tz-adresa { display: flex; gap: 8px; }
+.tz-adresa input, .tz-knihovna input[type=search], .tz-pole input[type=text] { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; background: var(--pozadi); border: 1px solid var(--linka); color: var(--text); outline: none; width: 100%; }
+.tz-adresa input:focus, .tz-knihovna input[type=search]:focus, .tz-pole input[type=text]:focus { border-color: var(--zlato); box-shadow: 0 0 0 2px rgba(212,165,74,.25); }
+.tz-knihovna { display: flex; flex-direction: column; gap: 8px; }
+.tz-paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; max-height: 240px; overflow-y: auto; }
+.tz-paleta-pol { aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--linka); background: var(--panel-2); padding: 0; overflow: hidden; }
+.tz-paleta-pol:hover { border-color: var(--zlato); }
+.tz-paleta-pol img { width: 100%; height: 100%; object-fit: cover; }
+.tz-chyba { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(220,38,38,.15); border: 1px solid rgba(220,38,38,.55); color: #fecaca; font-size: 14px; }
+
+.tz-editor { display: grid; gap: 14px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 640px) { .tz-editor { grid-template-columns: 320px 1fr; } }
+.tz-platno-obal { position: relative; width: min(100%, 320px); aspect-ratio: 1; margin: 0 auto; border-radius: 16px; background: repeating-conic-gradient(#2a251d 0 25%, #211d16 0 50%) 0 0 / 20px 20px; border: 1px solid var(--linka); overflow: hidden; }
+.tz-platno { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tz-platno.aktivni { cursor: grab; }
+.tz-platno.aktivni:active { cursor: grabbing; }
+.tz-prazdne { position: absolute; inset: auto 12px 12px 12px; text-align: center; font-size: 13px; color: var(--text-tlumeny); pointer-events: none; }
+.tz-ovladani { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tz-pole { display: flex; flex-direction: column; gap: 6px; }
+.tz-pole > span, .tz-barva > span { font-size: 12px; color: var(--text-tlumeny); text-transform: uppercase; letter-spacing: .08em; }
+.tz-zoom { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.tz-zoom b { color: var(--zlato-svetle); font-weight: 600; }
+.tz-zoom input[type=range] { width: 100%; min-height: 32px; }
+.tz-styly { display: flex; flex-wrap: wrap; gap: 6px; }
+.tz-styly .tz-tl { flex: 1 1 auto; min-height: 40px; font-size: 14px; padding: 0 10px; }
+.tz-segment { display: flex; flex-wrap: wrap; gap: 6px; }
+.tz-segment button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--linka); color: var(--text); font-size: 14px; }
+.tz-segment button i { width: 10px; height: 10px; border-radius: 50%; }
+.tz-segment button.aktivni { border-color: var(--zlato); color: var(--zlato-svetle); box-shadow: 0 0 0 1px var(--zlato) inset; }
+.tz-barva { display: flex; align-items: center; gap: 10px; }
+.tz-barva input[type=color] { width: 48px; height: 36px; padding: 0; border: 1px solid var(--linka); border-radius: 8px; background: var(--pozadi); }
+.tz-prepinac { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; cursor: pointer; }
+.tz-prepinac input { width: 20px; height: 20px; accent-color: var(--zlato); }
+.tz-nahledy { display: flex; align-items: flex-end; gap: 18px; padding: 12px; border-radius: 12px; background-image: linear-gradient(135deg, #4a4a40, #2f2f29); border: 1px solid var(--linka); }
+.tz-nahledy > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tz-nahledy small { font-size: 11px; color: var(--text-tlumeny); }
+.tz-mini { display: block; }
+.tz-dodatek { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--linka); font-size: 14px; }
+.tz-dodatek label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; line-height: 1.4; }
+.tz-dodatek input[type=checkbox] { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--zlato); }
+.tz-tlacitka { position: sticky; bottom: -16px; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 0 2px; margin-top: 2px; background: linear-gradient(180deg, rgba(23,19,15,0), var(--panel) 28%); }
+@media (max-width: 520px) {
+  .tz-pozadi { padding: 0; align-items: end; }
+  .tz-okno { width: 100%; max-height: 96dvh; border-radius: 18px 18px 0 0; }
+}

@@ -1508,3 +1508,7 @@ select.me-vstup { padding-right: 6px; cursor: pointer; }
 .me-paleta-obr.me-hrac-zeton { background: transparent; box-shadow: none; overflow: visible; border-width: 0; }
 .me-paleta-obr.me-hrac-zeton img { object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55)); }
 .me-hrac-na-mape { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 2px var(--panel, #1c1812); }
+
+/* žetony v původním tvaru (truhla, vůz…) se v náhledech nekreslí do kruhu */
+img.tvar-puvodni { border-radius: 4px !important; object-fit: contain !important; background: transparent !important; }
+*:has(> img.tvar-puvodni) { border-radius: 6px; }

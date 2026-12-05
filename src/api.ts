@@ -89,8 +89,9 @@ export const api = {
       body: data,
       headers: { 'content-type': data.type || 'image/jpeg' },
     }),
-  nahratZeton: (id: string, data: Blob, nazev: string, kategorie: KategorieZetonu | 'postava') =>
-    volat<Zeton>(`/api/upload?id=${id}&druh=zeton&nazev=${encodeURIComponent(nazev)}&kategorie=${kategorie}`, {
+  /** tvar = 'puvodni': žeton se na mapě nekreslí do kruhu, ale v původním tvaru (předměty). */
+  nahratZeton: (id: string, data: Blob, nazev: string, kategorie: KategorieZetonu | 'postava', tvar?: 'puvodni') =>
+    volat<Zeton>(`/api/upload?id=${id}&druh=zeton&nazev=${encodeURIComponent(nazev)}&kategorie=${kategorie}${tvar ? `&tvar=${tvar}` : ''}`, {
       method: 'POST',
       body: data,
       headers: { 'content-type': data.type || 'image/png' },

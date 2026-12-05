@@ -28,7 +28,9 @@ import { Ukladac } from '../mapa/ukladani';
 import type { KlicMapy, Planovani } from '../mapa/ukladani';
 import { BARVY_KATEGORII, dalsiJmeno, normalizovatMapu, normalizovatToken, prichytit } from '../mapa/tokeny';
 import { nazevZetonuHrace, zakladZetonuHrace } from '../mapa/zetonyHracu';
-import { nazevZeSouboru, noveId, pripravitObrazekZetonu } from '../mapa/soubory';
+import { nazevZeSouboru, noveId } from '../mapa/soubory';
+import FotkaZetonu from '../mapa/FotkaZetonu';
+import { TvurceZetonuOkno, obrazkyZDobrodruzstvi } from '../spolecne/TvurceZetonu';
 import { polozkaNaTahu, prepnoutStav, serazenaIniciativa, vycistitPotlaceni } from '../mapa/stavy';
 import { VYCHOZI_MIL_NA_POLE, normalizovatPatro, zasazeneTokeny } from '../mapa/doplnky';
 import { RychlyVyberStavu } from '../mapa/StavyUi';
@@ -49,6 +51,8 @@ type Dialog =
   | { typ: 'knihovnaMap' }
   | { typ: 'knihovnaZetonu' }
   | { typ: 'napoveda' }
+  | { typ: 'fotkaPaleta'; kategorie: KategorieZetonu }
+  | { typ: 'fotkaTokenu'; ids: string[] }
   | { typ: 'sada'; sada: SadaNepratel | null };
 
 /** Záznam v deníku hodů editoru (počítá se lokálně, hráčům se pošle jen na přání). */
@@ -1082,22 +1086,37 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
   );
 
   /* ------------------------------------------------------------------ paleta žetonů */
-  const nahratZeton = useCallback(
-    async (f: File, kategorie: KategorieZetonu) => {
-      setNahravam('Nahrávám žeton…');
-      try {
-        const blob = await pripravitObrazekZetonu(f);
-        const z = await api.nahratZeton(id, blob, nazevZeSouboru(f, 'Žeton'), kategorie);
-        setStul((s) => (s ? { ...s, zetony: [...s.zetony, z] } : s));
-        pollRef.current?.obnovit();
-        toast(`Žeton „${z.nazev}“ přidán do palety`);
-      } catch (e) {
-        chyba('Nahrání žetonu selhalo', e);
-      } finally {
-        setNahravam(null);
-      }
+  /** Žeton z vlastní fotky přibyl do palety (tvůrce žetonu už ho nahrál). */
+  const zetonPridanDoPalety = useCallback(
+    (z: Zeton) => {
+      setStul((s) => (s && !s.zetony.some((x) => x.id === z.id) ? { ...s, zetony: [...s.zetony, z] } : s));
+      pollRef.current?.obnovit();
     },
-    [id, setStul, toast, chyba],
+    [setStul],
+  );
+
+  /** Nastaví obrázek žetonům s danými id (jedna změna do historie). */
+  const pouzitFotku = useCallback(
+    (ids: string[], url: string) => {
+      const m = mapaRef.current;
+      if (!m) return;
+      const sel = new Set(ids);
+      zmenit(
+        'tokeny',
+        m.tokeny.map((t) => (sel.has(t.id) ? normalizovatToken({ ...t, obrazek: url }) : t)),
+        { historie: true },
+      );
+      toast(ids.length > 1 ? `Fotka nastavena ${ids.length} žetonům` : 'Fotka nastavena žetonu');
+    },
+    [zmenit, toast],
+  );
+
+  const nepritelSNovymObrazkem = useCallback(
+    (n: Nepritel) => {
+      setStul((s) => (s ? { ...s, nepratele: (s.nepratele ?? []).map((x) => (x.id === n.id ? { ...x, obrazek: n.obrazek } : x)) } : s));
+      pollRef.current?.obnovit();
+    },
+    [setStul],
   );
 
   const zetonOdkaz = useCallback(
@@ -1894,7 +1913,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         onPrejmenovatMapu={prejmenovatMapu}
         onDuplikovatMapu={duplikovatMapu}
         onSmazatMapu={smazatMapu}
-        onNahratZeton={nahratZeton}
+        onVlastniZeton={(k) => setDialog({ typ: 'fotkaPaleta', kategorie: k })}
         onZetonOdkaz={zetonOdkaz}
         onZetonKnihovna={() => setDialog({ typ: 'knihovnaZetonu' })}
         onRychlyZeton={rychlyZeton}
@@ -2094,6 +2113,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
           kalibracePolicek={kalibracePolicek}
           onKalibracePolicek={setKalibracePolicek}
           onUpravit={upravitVybrane}
+          onVlastniFotka={() => vybraneTokeny.length && setDialog({ typ: 'fotkaTokenu', ids: vybraneTokeny.map((t) => t.id) })}
           onSmazatVybrane={smazatVybrane}
           onDuplikovat={duplikovatVybrane}
           onMrizka={zmenitMrizku}
@@ -2151,6 +2171,32 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       {dialog?.typ === 'formular' && <FormularDialog zadani={dialog.zadani} onHotovo={dialog.hotovo} />}
       {dialog?.typ === 'knihovnaMap' && <KnihovnaDialog titulek="Knihovna map" druhy={['mapa', 'animovana']} onPridat={(p) => mapaZKnihovny(p)} onZavrit={() => setDialog(null)} />}
       {dialog?.typ === 'knihovnaZetonu' && <KnihovnaDialog titulek="Knihovna žetonů" druhy={['zeton']} sKategorii onPridat={zetonZKnihovny} onZavrit={() => setDialog(null)} />}
+      {dialog?.typ === 'fotkaPaleta' && (
+        <TvurceZetonuOkno
+          id={id}
+          nazev=""
+          kategorie={dialog.kategorie}
+          vyberKategorie
+          upravitNazev
+          nadpis="Žeton z vlastní fotky"
+          napoveda="Nahraj fotku z disku (nebo z galerie telefonu), posuň ji a přibliž do kruhu. Pro předměty jako truhla nebo vůz zvol „Čtverec / původní tvar“. Hotový žeton se uloží do palety."
+          dobrodruzstvi={obrazkyZDobrodruzstvi(stul)}
+          potvrdit="Přidat do palety"
+          onChyba={chyba}
+          onZavrit={() => setDialog(null)}
+          onHotovo={(_url, _puvodni, z) => {
+            zetonPridanDoPalety(z);
+            toast(`Žeton „${z.nazev}“ přidán do palety`);
+          }}
+        />
+      )}
+      {dialog?.typ === 'fotkaTokenu' &&
+        (() => {
+          const ks = vybraneTokeny.filter((t) => dialog.ids.includes(t.id));
+          return ks.length ? (
+            <FotkaZetonu id={id} stul={stul} vybrane={ks} vsechnyZetony={mapa?.tokeny ?? []} onChyba={chyba} onZeton={zetonPridanDoPalety} onPouzit={pouzitFotku} onNepritel={nepritelSNovymObrazkem} onZavrit={() => setDialog(null)} />
+          ) : null;
+        })()}
       {dialog?.typ === 'napoveda' && <NapovedaDialog onZavrit={() => setDialog(null)} />}
       {dialog?.typ === 'sada' && <SadaDialog sada={dialog.sada} nepratele={stul.nepratele ?? []} onUlozit={ulozitSadu} onZavrit={() => setDialog(null)} />}
       {rychleStavy && vybraneTokeny.length > 0 && <RychlyVyberStavu tokeny={vybraneTokeny} onPrepnout={prepnoutStavVybranych} onZavrit={() => setRychleStavy(false)} />}

@@ -67,8 +67,10 @@ export async function POST(req: Request) {
     const k = parametr(req, 'kategorie');
     // 'postava' = obrázek hráčského žetonu / portrétu: uloží se (kvůli úklidu souborů při smazání dobrodružství), ale v paletě se neukazuje
     const kategorie = k && ['hrac', 'nepritel', 'npc', 'objekt', 'postava'].includes(k) ? k : 'nepritel';
+    // tvar=puvodni: značka v adrese (úložiště ji ignoruje); mapa pak žeton nekreslí do kruhu, ale v původním tvaru
+    const urlZetonu = parametr(req, 'tvar') === 'puvodni' ? `${url}?tvar=puvodni` : url;
     const rows = await db`
-      INSERT INTO zetony (stul_id, nazev, url, klic, kategorie) VALUES (${id}, ${nazev || 'Žeton'}, ${url}, ${klic}, ${kategorie})
+      INSERT INTO zetony (stul_id, nazev, url, klic, kategorie) VALUES (${id}, ${nazev || 'Žeton'}, ${urlZetonu}, ${klic}, ${kategorie})
       RETURNING id, nazev, url, kategorie`;
     radek = { ...rows[0], id: Number(rows[0].id) };
   } else if (druh === 'scena') {

@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../api';
-import { zmensitObrazek } from '../obrazky';
 import type { Npc } from '../types';
 import { haptika, Sekce, Sheet } from './Komponenty';
 import type { Ctx } from './Komponenty';
+import { TvurceZetonuOvladac } from './TvurceOvladac';
 
 const VZTAHY = ['Přítel', 'Spojenec', 'Neutrální', 'Podezřelý', 'Nepřítel', 'Zaměstnavatel'];
 
@@ -39,29 +39,13 @@ function Formular({ c, npc, onZavrit }: { c: Ctx; npc?: Npc; onZavrit: () => voi
   const [poznamky, setPoznamky] = useState(npc?.poznamky ?? '');
   const [nepritelId, setNepritelId] = useState<number | null>(npc?.nepritelId ?? null);
   const [paleta, setPaleta] = useState(false);
-  const [nahrava, setNahrava] = useState(false);
+  const [fotka, setFotka] = useState(false);
   const [pracuje, setPracuje] = useState(false);
-  const vstup = useRef<HTMLInputElement>(null);
 
   const zPaletyUrl = new Set<string>();
   const obrazky: { url: string; nazev: string }[] = [];
   for (const z of c.stul.zetony) if (!zPaletyUrl.has(z.url)) (zPaletyUrl.add(z.url), obrazky.push({ url: z.url, nazev: z.nazev }));
   for (const n of c.stul.nepratele) if (n.obrazek && !zPaletyUrl.has(n.obrazek)) (zPaletyUrl.add(n.obrazek), obrazky.push({ url: n.obrazek, nazev: n.nazev }));
-
-  const nahrat = async (file: File | undefined) => {
-    if (vstup.current) vstup.current.value = '';
-    if (!file) return;
-    setNahrava(true);
-    try {
-      const { blob } = await zmensitObrazek(file, 1024);
-      const z = await api.nahratZeton(c.id, blob, jmeno.trim() || file.name.replace(/\.[^.]+$/, '') || 'NPC', 'npc');
-      setObrazek(z.url);
-      c.obnovit();
-    } catch (e) {
-      c.chyba('Nepodařilo se nahrát portrét', e);
-    }
-    setNahrava(false);
-  };
 
   const ulozit = async () => {
     if (!jmeno.trim()) return;
@@ -90,9 +74,8 @@ function Formular({ c, npc, onZavrit }: { c: Ctx; npc?: Npc; onZavrit: () => voi
       <div className="npc-form-portret">
         <Portret n={{ jmeno, obrazek }} velky />
         <div className="npc-form-tl">
-          <input ref={vstup} type="file" accept="image/*" hidden onChange={(e) => nahrat(e.target.files?.[0])} />
-          <button type="button" className="ov-tl" disabled={nahrava} onClick={() => vstup.current?.click()}>
-            {nahrava ? 'Nahrávám…' : 'Nahrát portrét'}
+          <button type="button" className="ov-tl zlate" onClick={() => setFotka(true)} title="Nahrát fotku z disku nebo z galerie telefonu">
+            📷 Nahrát fotku
           </button>
           <button type="button" className={`ov-tl ${paleta ? 'aktivni' : ''}`} onClick={() => setPaleta((p) => !p)}>
             Z žetonů
@@ -104,6 +87,25 @@ function Formular({ c, npc, onZavrit }: { c: Ctx; npc?: Npc; onZavrit: () => voi
           )}
         </div>
       </div>
+      {fotka && (
+        <TvurceZetonuOvladac
+          c={c}
+          nazev={jmeno.trim() || 'Postava'}
+          kategorie="npc"
+          ramecek="zlaty"
+          upravitNazev
+          ulozitPuvodni
+          nadpis={`Fotka postavy: ${jmeno.trim() || 'nová postava'}`}
+          napoveda="Nahraj fotku postavy. Na TV zůstane původní fotka, na mapu se z ní udělá kulatý žeton se zlatým rámem (uloží se do palety žetonů, kategorie NPC)."
+          potvrdit="Použít fotku"
+          onZavrit={() => setFotka(false)}
+          onHotovo={(zeton, puvodni) => {
+            // na TV (karta „kdo mluví“) se ukáže původní fotka, kulatý žeton je v paletě pro mapu
+            setObrazek(puvodni ?? zeton);
+            c.obnovit();
+          }}
+        />
+      )}
       {paleta &&
         (obrazky.length === 0 ? (
           <p className="ov-prazdno">V dobrodružství zatím nejsou žádné žetony s obrázkem.</p>
@@ -188,7 +190,7 @@ function Formular({ c, npc, onZavrit }: { c: Ctx; npc?: Npc; onZavrit: () => voi
           ))}
         </select>
       </label>
-      <button type="button" className="ov-tl zlate siroke" disabled={pracuje || nahrava || !jmeno.trim()} onClick={ulozit}>
+      <button type="button" className="ov-tl zlate siroke" disabled={pracuje || !jmeno.trim()} onClick={ulozit}>
         {pracuje ? 'Ukládám…' : 'Uložit'}
       </button>
     </Sheet>

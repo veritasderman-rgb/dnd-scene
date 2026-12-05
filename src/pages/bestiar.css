@@ -278,3 +278,5 @@ select.bs-vstup { padding-right: 4px; }
 .bs .me-kn-hledat input:focus-visible { outline: none; }
 .bs .horni-lista .tip-bublina { left: auto; right: -4px; transform: none; }
 .bs-pocet-radek { min-height: 18px; }
+.bs-aktmapy { display: flex; align-items: flex-start; gap: 8px; color: var(--text-tlumeny); font-size: 12px; line-height: 1.4; cursor: pointer; }
+.bs-aktmapy input { flex: none; margin-top: 2px; accent-color: var(--zlato); }

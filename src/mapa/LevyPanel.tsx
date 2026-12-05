@@ -24,7 +24,8 @@ interface Props {
   onPrejmenovatMapu: (m: MapaPrehled) => void;
   onDuplikovatMapu: (m: MapaPrehled) => void;
   onSmazatMapu: (m: MapaPrehled) => void;
-  onNahratZeton: (f: File, k: KategorieZetonu) => void;
+  /** otevře tvůrce žetonu (nahrání fotky z disku nebo galerie) pro vybranou kategorii */
+  onVlastniZeton: (k: KategorieZetonu) => void;
   onZetonOdkaz: (k: KategorieZetonu) => void;
   onZetonKnihovna: () => void;
   onRychlyZeton: () => void;
@@ -54,7 +55,6 @@ const bezDiakritiky = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]
 
 export default function LevyPanel(p: Props) {
   const souborMapy = useRef<HTMLInputElement>(null);
-  const souborZetonu = useRef<HTMLInputElement>(null);
   const [kategorie, setKategorie] = useState<KategorieZetonu>('nepritel');
   const [hledat, setHledat] = useState('');
   const [hledatMapu, setHledatMapu] = useState('');
@@ -177,8 +177,8 @@ export default function LevyPanel(p: Props) {
           <span className="me-pocet">{p.zetony.length}</span>
         </div>
         <div className="me-pridat-radek">
-          <button type="button" className="me-tl male zlate" onClick={() => souborZetonu.current?.click()} title={`Nahrát obrázek žetonu (kategorie: ${NAZVY_KATEGORII_JEDN[kategorie]})`}>
-            <Ikona jmeno="nahrat" velikost={15} /> Nahrát
+          <button type="button" className="me-tl male zlate" onClick={() => p.onVlastniZeton(kategorie)} title={`Nahrát fotku z disku nebo galerie a udělat z ní žeton (kategorie: ${NAZVY_KATEGORII_JEDN[kategorie]})`}>
+            <Ikona jmeno="nahrat" velikost={15} /> Nahrát fotku
           </button>
           <button type="button" className="me-tl male" onClick={() => p.onZetonOdkaz(kategorie)} title="Žeton z odkazu na obrázek" aria-label="Přidat žeton z odkazu">
             <Ikona jmeno="odkaz" velikost={15} />
@@ -189,17 +189,6 @@ export default function LevyPanel(p: Props) {
           <button type="button" className="me-tl male" onClick={p.onRychlyZeton} title="Rychlý žeton bez obrázku (jméno + barva)" aria-label="Vytvořit rychlý žeton">
             <Ikona jmeno="plus" velikost={15} /> Rychlý
           </button>
-          <input
-            ref={souborZetonu}
-            type="file"
-            accept="image/png,image/webp,image/jpeg,image/svg+xml,image/gif"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (f) p.onNahratZeton(f, kategorie);
-            }}
-          />
         </div>
         <small className="me-mini-popisek">Nahrávat jako:</small>
         <div className="me-kategorie-volba" role="group" aria-label="Kategorie pro nově nahrané žetony" title="Kategorie pro nově nahrané žetony">
@@ -387,7 +376,7 @@ export default function LevyPanel(p: Props) {
                       onClick={() => p.onPolozit(z)}
                     >
                       <span className="me-paleta-obr" style={{ borderColor: BARVY_KATEGORII[z.kategorie] }}>
-                        <img src={z.url} alt="" draggable={false} loading="lazy" />
+                        <img src={z.url} alt="" draggable={false} loading="lazy" className={z.url.includes('tvar=puvodni') ? 'tvar-puvodni' : undefined} />
                       </span>
                       <span className="me-paleta-nazev">{z.nazev}</span>
                       <button

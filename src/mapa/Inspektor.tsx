@@ -48,6 +48,8 @@ interface Props extends PropsDoplnku {
   onKalibracePolicek: (v: number) => void;
   /** úprava vybraných žetonů; plynule = psaní/tažení (bez historie, uložení s prodlevou) */
   onUpravit: (fn: (t: Token) => Token, plynule?: boolean) => void;
+  /** otevře tvůrce žetonu: vlastní fotka pro vybrané žetony */
+  onVlastniFotka: () => void;
   onSmazatVybrane: () => void;
   onDuplikovat: () => void;
   onMrizka: (m: Mrizka, plynule?: boolean) => void;
@@ -146,7 +148,7 @@ function PanelZetonu(p: Props) {
         <div className="me-vybrane-ikony">
           {p.vybrane.slice(0, 24).map((t) => (
             <span key={t.id} className="me-mini-zeton" style={{ borderColor: t.barva }} title={t.nazev}>
-              {t.obrazek ? <img src={t.obrazek} alt="" /> : inicialy(t.nazev)}
+              {t.obrazek ? <img src={t.obrazek} alt="" className={t.obrazek.includes('tvar=puvodni') ? 'tvar-puvodni' : undefined} /> : inicialy(t.nazev)}
             </span>
           ))}
         </div>
@@ -159,6 +161,9 @@ function PanelZetonu(p: Props) {
         </h4>
         <CipyStavu tokeny={p.vybrane} onPrepnout={(k, z) => p.onUpravit((t) => prepnoutStav(t, k, z))} />
         <SvetloVolba tokeny={p.vybrane} onUpravit={p.onUpravit} />
+        <button type="button" className="me-tl siroke" onClick={p.onVlastniFotka} title="Nahrát fotku z disku nebo galerie a nastavit ji všem vybraným žetonům">
+          📷 Vlastní fotka pro všechny ({p.vybrane.length})…
+        </button>
         <button type="button" className="me-tl siroke zlate" onClick={p.onDoIniciativy} disabled={p.vybrane.every((t) => p.vIniciative.has(t.id))}>
           <Ikona jmeno="mec" velikost={16} /> Do iniciativy ({p.vybrane.filter((t) => !p.vIniciative.has(t.id)).length})
         </button>
@@ -204,7 +209,7 @@ function PanelZetonu(p: Props) {
     <div className="me-panel">
       <div className="me-zeton-hlava">
         <span className={`me-velky-zeton ${t.mrtvy ? 'mrtvy' : ''}`} style={{ borderColor: t.barva, background: t.obrazek ? '#1d1913' : t.barva }}>
-          {t.obrazek ? <img src={t.obrazek} alt="" /> : <b>{inicialy(t.nazev)}</b>}
+          {t.obrazek ? <img src={t.obrazek} alt="" className={t.obrazek.includes('tvar=puvodni') ? 'tvar-puvodni' : undefined} /> : <b>{inicialy(t.nazev)}</b>}
         </span>
         <input className="me-vstup me-zeton-jmeno" value={t.nazev} onChange={(e) => u({ nazev: e.target.value }, true)} placeholder="Jméno žetonu" aria-label="Jméno žetonu" />
       </div>
@@ -269,6 +274,9 @@ function PanelZetonu(p: Props) {
 
       <div className="me-pole">
         <span>Obrázek</span>
+        <button type="button" className="me-tl siroke zlate" onClick={p.onVlastniFotka} title="Nahrát fotku z disku nebo galerie (na telefonu i z knihovny fotek) a udělat z ní žeton">
+          📷 Vlastní fotka…
+        </button>
         <select className="me-vstup" value={t.obrazek ?? ''} onChange={(e) => u({ obrazek: e.target.value || null })}>
           <option value="">— bez obrázku (iniciály) —</option>
           {t.obrazek && !p.zetony.some((z) => z.url === t.obrazek) && <option value={t.obrazek}>(vlastní obrázek)</option>}

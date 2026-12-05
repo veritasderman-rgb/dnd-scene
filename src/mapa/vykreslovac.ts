@@ -11,7 +11,7 @@ import { MaskaMlhy } from './mlha';
 import { obrazek, priNacteni } from './obrazky';
 import { efektivniStavy } from './stavy';
 import { kreslitSablony, kreslitTrasu } from './kresleniDoplnku';
-import { barvaHp, inicialy } from './tokeny';
+import { barvaHp, inicialy, jeTvarPuvodni } from './tokeny';
 import { PRIBLIZENI_YT } from './videoPozadi';
 import { MaskaVyhledu, jeZetonVidet } from './vyhled';
 import type { Vyhled } from './vyhled';
@@ -432,6 +432,20 @@ export class VykreslovacMapy {
       ctx.fill();
     }
 
+    const puvodni = jeTvarPuvodni(t.obrazek) ? obrazek(t.obrazek) : null;
+    if (puvodni) {
+      // původní tvar (truhla, vůz…): obrázek se jen vejde do políčka, bez kruhu a rámu
+      const m = Math.min((r * 2) / puvodni.w, (r * 2) / puvodni.h);
+      const dw = puvodni.w * m;
+      const dh = puvodni.h * m;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = Math.max(3, r * 0.2) * v.dpr;
+      ctx.shadowOffsetY = Math.max(1, r * 0.05) * v.dpr;
+      if (t.mrtvy) ctx.filter = 'grayscale(1) brightness(0.6)';
+      ctx.drawImage(puvodni.zdroj, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.restore();
+    } else {
     // stín
     ctx.shadowColor = 'rgba(0,0,0,0.65)';
     ctx.shadowBlur = Math.max(3, r * 0.25) * v.dpr;
@@ -483,6 +497,7 @@ export class VykreslovacMapy {
     ctx.lineWidth = okraj;
     ctx.strokeStyle = t.mrtvy ? '#6b6b6b' : t.barva;
     ctx.stroke();
+    }
 
     if (t.mrtvy) {
       const d = r * 0.55;

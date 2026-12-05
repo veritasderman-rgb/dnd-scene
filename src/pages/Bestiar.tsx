@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './mapovy-editor.css';
 import './bestiar.css';
 import { api, ChybaApi, spustitPolling, ulozitPin } from '../api';
-import type { Bestie, BestiePrehled, KategorieZetonu, Nepritel, PolozkaKnihovny, SadaNepratel, Statblok as StatblokTyp, Stul, UpravaNepritele } from '../types';
+import type { Bestie, BestiePrehled, KategorieZetonu, Nepritel, PolozkaKnihovny, SadaNepratel, Statblok as StatblokTyp, Stul, UpravaNepritele, Zeton } from '../types';
 import Statblok from '../bestiar/Statblok';
 import FormularStatbloku from '../bestiar/FormularStatbloku';
 import { CR_ZEBRICEK, crText, normalizovatStatblok, porovnatStatbloky, prazdnyStatblok, vytvoritVariaci } from '../bestiar';
@@ -13,7 +13,8 @@ import Tip from '../spolecne/Tip';
 import { SadaDialog, pocetVSade, popisSady } from '../mapa/Sady';
 import { KnihovnaDialog } from '../mapa/Dialogy';
 import { BARVY_KATEGORII, KATEGORIE, NAZVY_KATEGORII_JEDN, inicialy } from '../mapa/tokeny';
-import { nazevZeSouboru, pripravitObrazekZetonu } from '../mapa/soubory';
+import { nastavitObrazekZetonuNepritele } from '../mapa/zetonyNepratel';
+import { TvurceZetonuOkno, obrazkyZDobrodruzstvi } from '../spolecne/TvurceZetonu';
 
 type Faze = 'nacitani' | 'ok' | 'pin' | 'nenalezeno' | 'chyba';
 
@@ -76,6 +77,9 @@ export default function Bestiar({ id }: { id: string }) {
   const [ukladam, setUkladam] = useState(false);
   const [toast, setToast] = useState<{ text: string; chyba?: boolean } | null>(null);
   const [knihovna, setKnihovna] = useState(false);
+  /** tvůrce žetonu z fotky: pro uložený nepřítel (hned se uloží) nebo pro rozpracovaný koncept */
+  const [fotka, setFotka] = useState<null | { nepritel: Nepritel } | { koncept: true }>(null);
+  const [aktMapy, setAktMapy] = useState(true);
   const [mazani, setMazani] = useState<number | null>(null);
   const [nacitamBestii, setNacitamBestii] = useState(false);
 
@@ -258,6 +262,10 @@ export default function Bestiar({ id }: { id: string }) {
         poznamky: koncept.poznamky,
       });
       hlaska(koncept.id ? `„${nazev}“ uložen` : `„${nazev}“ přidán do dobrodružství`);
+      const puvodniObrazek = koncept.id ? (stul?.nepratele ?? []).find((x) => x.id === koncept.id)?.obrazek ?? null : null;
+      if (koncept.id && aktMapy && koncept.obrazek && koncept.obrazek !== puvodniObrazek && stul) {
+        await aktualizovatMapy(koncept.id, koncept.obrazek, stul.mapy);
+      }
       const s = await api.stul(id).catch(() => null);
       if (s) setStul(s);
       pollRef.current?.obnovit();
@@ -308,16 +316,35 @@ export default function Bestiar({ id }: { id: string }) {
   };
 
   /* ------------------------------------------------------------------ obrázek žetonu */
-  const nahratObrazek = async (f: File) => {
-    if (!koncept) return;
+  /** Žeton z vlastní fotky přibyl do palety. */
+  const zetonDoPalety = (z: Zeton) => setStul((s) => (s && !s.zetony.some((x) => x.id === z.id) ? { ...s, zetony: [...s.zetony, z] } : s));
+
+  /** Změní obrázek žetonů nepřítele na všech mapách dobrodružství. */
+  const aktualizovatMapy = async (nepritelId: number, url: string, mapy: { id: number }[]) => {
     try {
-      const blob = await pripravitObrazekZetonu(f);
-      const z = await api.nahratZeton(id, blob, nazevZeSouboru(f, koncept.nazev || 'Žeton'), koncept.kategorie);
-      setKoncept((k) => (k ? { ...k, obrazek: z.url } : k));
-      setStul((s) => (s ? { ...s, zetony: [...s.zetony, z] } : s));
-      hlaska('Obrázek nahrán a přidán do palety žetonů');
+      const r = await nastavitObrazekZetonuNepritele(mapy, nepritelId, url);
+      if (r.zetony) hlaska(`Žetony na mapách aktualizovány: ${r.zetony} (map: ${r.mapy})`);
     } catch (e) {
-      chyba('Nahrání obrázku selhalo', e);
+      chyba('Žetony na mapách se nepodařilo aktualizovat', e);
+    }
+  };
+
+  /** Nahrání fotky uloženému nepříteli: obrázek se uloží hned. */
+  const fotkaNepritele = async (n: Nepritel, url: string, z: Zeton) => {
+    zetonDoPalety(z);
+    try {
+      await api.ulozitNepritele(id, { ...n, obrazek: url });
+      hlaska(`Fotka nepřítele „${n.nazev}“ uložena`);
+      if (aktMapy && stul) await aktualizovatMapy(n.id, url, stul.mapy);
+      const s = await api.stul(id).catch(() => null);
+      if (s) {
+        setStul(s);
+        const nove = s.nepratele?.find((x) => x.id === n.id);
+        if (nove) ukazatNepritele(nove);
+      }
+      pollRef.current?.obnovit();
+    } catch (e) {
+      chyba('Fotku se nepodařilo uložit nepříteli', e);
     }
   };
 
@@ -684,6 +711,9 @@ export default function Bestiar({ id }: { id: string }) {
                 <button type="button" className="me-tl zlate" onClick={() => upravitNepritele(zdroj.nepritel!)}>
                   <Ikona jmeno="tuzka" velikost={15} /> Upravit
                 </button>
+                <button type="button" className="me-tl" onClick={() => { setAktMapy(true); setFotka({ nepritel: zdroj.nepritel! }); }} title="Nahrát fotku z disku nebo galerie a udělat z ní žeton nepřítele">
+                  📷 Nahrát fotku
+                </button>
                 <button type="button" className="me-tl" onClick={() => void duplikovat(zdroj.nepritel!)}>
                   <Ikona jmeno="kopie" velikost={15} /> Duplikovat
                 </button>
@@ -758,7 +788,9 @@ export default function Bestiar({ id }: { id: string }) {
               if ('nazev' in z) setNazevUpraven(true);
               setKoncept((k) => (k ? { ...k, ...z } : k));
             }}
-            onNahrat={nahratObrazek}
+            onFotka={() => { setAktMapy(true); setFotka({ koncept: true }); }}
+            aktMapy={aktMapy}
+            onAktMapy={setAktMapy}
             onKnihovna={() => setKnihovna(true)}
             onUlozit={() => void ulozit()}
           />
@@ -803,6 +835,36 @@ export default function Bestiar({ id }: { id: string }) {
         )}
       </main>
 
+      {fotka && stul && (
+        <TvurceZetonuOkno
+          id={id}
+          nazev={'nepritel' in fotka ? fotka.nepritel.nazev : koncept?.nazev || 'Nepřítel'}
+          kategorie={'nepritel' in fotka ? fotka.nepritel.kategorie : koncept?.kategorie ?? 'nepritel'}
+          upravitNazev
+          nadpis="Fotka nepřítele"
+          napoveda="Nahraj fotku nebo obrázek nepřítele, posuň ho a přibliž do kruhu. Výchozí je červený prsten; pro velké nestvůry můžeš zvolit i „Čtverec / původní tvar“."
+          dobrodruzstvi={obrazkyZDobrodruzstvi(stul)}
+          potvrdit={'nepritel' in fotka ? 'Uložit fotku nepříteli' : 'Použít jako obrázek'}
+          dodatek={
+            'nepritel' in fotka ? (
+              <label>
+                <input type="checkbox" checked={aktMapy} onChange={(e) => setAktMapy(e.target.checked)} />
+                <span>Aktualizovat žetony tohoto nepřítele na všech mapách dobrodružství</span>
+              </label>
+            ) : undefined
+          }
+          onChyba={chyba}
+          onZavrit={() => setFotka(null)}
+          onHotovo={async (url, _puvodni, z) => {
+            if ('nepritel' in fotka) await fotkaNepritele(fotka.nepritel, url, z);
+            else {
+              zetonDoPalety(z);
+              setKoncept((k) => (k ? { ...k, obrazek: url } : k));
+              hlaska('Fotka nastavena. Uložením nepřítele se projeví v paletě žetonů.');
+            }
+          }}
+        />
+      )}
       {knihovna && <KnihovnaDialog titulek="Žeton z knihovny" druhy={['zeton']} sKategorii onPridat={zKnihovny} onZavrit={() => setKnihovna(false)} />}
       {sadaDialog && <SadaDialog sada={sadaDialog.sada} nepratele={nepratele} onUlozit={ulozitSadu} onZavrit={() => setSadaDialog(null)} />}
       {toast && <div className={`bs-toast ${toast.chyba ? 'chyba' : ''}`}>{toast.text}</div>}
@@ -817,7 +879,9 @@ function PanelUlozeni({
   stul,
   ukladam,
   onZmena,
-  onNahrat,
+  onFotka,
+  aktMapy,
+  onAktMapy,
   onKnihovna,
   onUlozit,
 }: {
@@ -825,11 +889,12 @@ function PanelUlozeni({
   stul: Stul;
   ukladam: boolean;
   onZmena: (z: Partial<Koncept>) => void;
-  onNahrat: (f: File) => void;
+  onFotka: () => void;
+  aktMapy: boolean;
+  onAktMapy: (v: boolean) => void;
   onKnihovna: () => void;
   onUlozit: () => void;
 }) {
-  const soubor = useRef<HTMLInputElement>(null);
   const [paleta, setPaleta] = useState(false);
   return (
     <section className="bs-ulozeni">
@@ -857,8 +922,8 @@ function PanelUlozeni({
         <button type="button" className={`me-tl male ${paleta ? 'aktivni' : ''}`} onClick={() => setPaleta((v) => !v)}>
           <Ikona jmeno="zeton" velikost={14} /> Z palety ({stul.zetony.length})
         </button>
-        <button type="button" className="me-tl male" onClick={() => soubor.current?.click()}>
-          <Ikona jmeno="nahrat" velikost={14} /> Nahrát
+        <button type="button" className="me-tl male zlate" onClick={onFotka} title="Nahrát fotku z disku nebo galerie a udělat z ní žeton">
+          📷 Nahrát fotku
         </button>
         <button type="button" className="me-tl male" onClick={onKnihovna}>
           <Ikona jmeno="kniha" velikost={14} /> Knihovna
@@ -868,17 +933,6 @@ function PanelUlozeni({
             Bez obrázku
           </button>
         )}
-        <input
-          ref={soubor}
-          type="file"
-          accept="image/png,image/webp,image/jpeg,image/svg+xml,image/gif"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            if (f) onNahrat(f);
-          }}
-        />
       </div>
       {paleta && (
         <div className="bs-paleta">
@@ -901,6 +955,11 @@ function PanelUlozeni({
             </button>
           ))}
         </div>
+      )}
+      {koncept.id != null && (
+        <label className="bs-aktmapy">
+          <input type="checkbox" checked={aktMapy} onChange={(e) => onAktMapy(e.target.checked)} /> Po uložení aktualizovat žetony tohoto nepřítele na všech mapách dobrodružství (když se změnil obrázek)
+        </label>
       )}
       <textarea className="bs-vstup" rows={2} value={koncept.poznamky} onChange={(e) => onZmena({ poznamky: e.target.value })} placeholder="Poznámky PJ (taktika, kořist, kde se objeví…)" />
     </section>

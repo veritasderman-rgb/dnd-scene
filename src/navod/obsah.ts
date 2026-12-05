@@ -74,6 +74,7 @@ export const KAPITOLY: Kapitola[] = [
       ] },
       { t: 'h', x: 'Žetony' },
       { t: 'p', x: 'Žetony přetáhneš z palety vlevo na mapu. Nahraj vlastní, vlož z odkazu nebo vezmi z knihovny. Rychlý žeton bez obrázku vznikne ze jména a barvy. Každý žeton má kategorii (hráč, nepřítel, NPC, objekt), velikost, životy a stavy. Žeton hráče můžeš přiřadit konkrétnímu hráči, aby ho mohl na mobilu posouvat.' },
+      { t: 'p', x: 'Z vlastní fotky uděláš žeton tlačítkem **Nahrát fotku** (v paletě) nebo **📷 Vlastní fotka…** v pravém panelu vybraného žetonu (u víc vybraných žetonů ji nastavíš všem najednou). Fotku vybereš z disku, na telefonu nebo iPadu i z knihovny fotek, jde ji také přetáhnout myší nebo vložit z clipboardu (`Ctrl + V`). Posuň ji a přibliž do kruhu a vyber rámeček: **Jednoduchý**, **Zlatý**, **Runový**, **Bez rámečku**, nebo **Čtverec / původní tvar** pro předměty (truhla, vůz), které se neořezávají a zachovají průhlednost. U nepřátel můžeš fotku uložit i do bestiáře (nové žetony ji převezmou) a v bestiáři ji jedním tlačítkem změnit i na žetonech na všech mapách.' },
       { t: 'h', x: 'Nepřátelé, varianty a sady' },
       { t: 'p', x: 'V [bestiáři](/bestiar/{d}) je několik stovek nestvůr z SRD 5.2 česky. Každou přidáš do dobrodružství:' },
       { t: 'ul', x: [

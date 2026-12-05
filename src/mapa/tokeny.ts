@@ -155,3 +155,8 @@ export function barvaHp(pomer: number) {
   if (pomer > 0.25) return '#facc15';
   return '#ef4444';
 }
+
+/** Žeton nahraný v původním tvaru (truhla, vůz…): kreslí se bez kruhu a rámu. Značku přidává server k adrese obrázku. */
+export function jeTvarPuvodni(url: string | null | undefined): boolean {
+  return Boolean(url) && /[?&]tvar=puvodni(?:&|#|$)/.test(url as string);
+}
