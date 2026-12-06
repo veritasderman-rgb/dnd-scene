@@ -556,6 +556,12 @@ export default function Boj({ id }: { id: string }) {
     toast(`${cilB.nazev}: ${v.nazev}${trvani}`);
   };
 
+  const upravitZeton = (b: Bojovnik, zmena: Partial<Token>) => {
+    const m = mapaRef.current;
+    if (!b.t || !m) return;
+    zapsatTokeny(m.tokeny.map((t) => (t.id === b.t!.id ? { ...t, ...zmena } : t)));
+  };
+
   const sundatStav = (b: Bojovnik, klic: string) => {
     const s = ctx.current.stul;
     const m = mapaRef.current;
@@ -760,6 +766,18 @@ export default function Boj({ id }: { id: string }) {
             onHoditNepratelum={hoditNepratelum}
             onPridat={() => setDialog({ typ: 'pridat' })}
             onZachrana={zachrana}
+            onHp={(b, rezim) => setDialog({ typ: 'klavesnice', rezim, cile: [b.p.id] })}
+            onPridatStav={(b) => setDialog({ typ: 'stav', cil: b.p.id })}
+            onOdebratStav={sundatStav}
+            onSvetlo={(b, svetlo) => upravitZeton(b, { svetlo })}
+            onVideni={(b, videniVeTme) => upravitZeton(b, { videniVeTme })}
+            onSkryty={(b) => {
+              if (b.skryty) return odhalitBojovnika(b);
+              upravitZeton(b, { skryty: true });
+              zapsatIniciativu(ini.polozky.map((p) => (p.id === b.p.id ? { ...p, skryta: true } : p)));
+              toast(`${b.nazev} je skrytý před hráči`);
+            }}
+            onMrtvy={(b) => { if (b.t) { upravitZeton(b, { mrtvy: !b.t.mrtvy }); denik(`${b.nazev}: ${b.t.mrtvy ? 'znovu na nohou' : 'padl'}`, 'hp'); } }}
           />
           <main className="bj-stred">{mapaPlatno}{ovladaniMapy}</main>
           {aktivni ? (
