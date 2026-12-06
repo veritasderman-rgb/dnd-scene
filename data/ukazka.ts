@@ -4,7 +4,11 @@ const predloha = {
   "verze": 1,
   "nazev": "Ukázka: Ztracený důl u Mlžného brodu",
   "popis": "Předloha ukázkového dobrodružství. Všechny obrázky, videa a hudba se berou ze sdílené knihovny podle adresy (nic se nenahrává ani nekopíruje). Klíče v poli knihovna se v dalších částech používají jako odkazy; chybí-li položka v knihovně, příslušná část se při vytvoření vynechá.",
-  "hraci": { "zapnuto": true, "pohybZetonu": false, "kostky": true },
+  "hraci": {
+    "zapnuto": true,
+    "pohybZetonu": true,
+    "kostky": true
+  },
   "knihovna": {
     "hospoda": "https://www.youtube.com/watch?v=QOGBiaBLdww",
     "cesta": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/dndavid/painterly-forest-dndavid.webp",
@@ -20,7 +24,11 @@ const predloha = {
     "zetonSkret": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/bandit.svg",
     "zetonOgr": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/giant.svg",
     "zetonHostinsky": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/farmer.svg",
-    "zetonHornice": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/dwarf-face.svg"
+    "zetonHornice": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/dwarf-face.svg",
+    "zetonBojovnik": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/dwarf-face.svg",
+    "zetonKouzelnik": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/woman-elf-face.svg",
+    "zetonTulak": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/rogue.svg",
+    "zetonKnez": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/cowled.svg"
   },
   "sceny": [
     {
@@ -54,10 +62,10 @@ const predloha = {
     "nazev": "Důlní síň s pilíři (bojová mapa)",
     "zdroj": "bojmapa",
     "pohled": {
-      "x": 1450,
-      "y": 200,
-      "sirka": 1867,
-      "vyska": 1050
+      "x": 620,
+      "y": 300,
+      "sirka": 3556,
+      "vyska": 2000
     }
   },
   "nepratele": [
@@ -388,6 +396,52 @@ const predloha = {
         "poznamka": "Konec ukázky: na TV jiskří trezor. Řekni: „V truhle leží tři sta zlatých a pět horníkových krumpáčů zdobených runami.“ Pak si vymysli vlastní pokračování. Ukázku smažeš na úvodní stránce tlačítkem „Smazat ukázku“ a založíš si vlastní dobrodružství."
       }
     ]
-  }
+  },
+  "druzina": [
+    {
+      "jmeno": "Hráč 1",
+      "postava": "Borin, bojovník",
+      "barva": "#d97706",
+      "zeton": "zetonBojovnik",
+      "popis": "Trpasličí bojovník se sekerou. Ukázková postava – jméno hráče i postavy přepiš.",
+      "bunka": [
+        13.5,
+        10.5
+      ]
+    },
+    {
+      "jmeno": "Hráč 2",
+      "postava": "Lyra, elfí kouzelnice",
+      "barva": "#7c3aed",
+      "zeton": "zetonKouzelnik",
+      "popis": "Mladá kouzelnice s knihou kouzel. Ukázková postava.",
+      "bunka": [
+        14.5,
+        10.5
+      ]
+    },
+    {
+      "jmeno": "Hráč 3",
+      "postava": "Kes, tulák",
+      "barva": "#059669",
+      "zeton": "zetonTulak",
+      "popis": "Tichý tulák s dýkami. Ukázková postava.",
+      "bunka": [
+        13.5,
+        11.5
+      ]
+    },
+    {
+      "jmeno": "Hráč 4",
+      "postava": "Sestra Mira, kněžka",
+      "barva": "#2563eb",
+      "zeton": "zetonKnez",
+      "popis": "Kněžka světla s palcátem. Ukázková postava.",
+      "bunka": [
+        14.5,
+        11.5
+      ]
+    }
+  ]
 } as const;
 export default predloha;

@@ -20,6 +20,7 @@ interface Predloha {
   mapa: { k: string; nazev: string; zdroj: string; pohled: { x: number; y: number; sirka: number; vyska: number } };
   nepratele: { k: string; bestie: string; nazev: string; obrazek: string; poznamky: string }[];
   zetonyNaMape: { nepritel: string; bunka: [number, number] }[];
+  druzina?: { jmeno: string; postava: string; barva: string; zeton: string; popis: string; bunka: [number, number] }[];
   sadyNepratel: { nazev: string; polozky: { nepritel: string; pocet: number }[] }[];
   npc: { k: string; jmeno: string; obrazek: string; vztah: string; popis: string; poznamky: string }[];
   zahady: { nazev: string; typ: 'past' | 'hadanka'; zadani: string; napovedy: string[]; reseni: string; poznamky: string }[];
@@ -137,6 +138,30 @@ export async function vytvoritUkazku(ucetId: string): Promise<{ id: string; naze
           nepritelId: nepritelId.get(z.nepritel) ?? null,
           ac: st.ac,
         });
+      }
+      // ukázková družina: hráči s připravenými žetony, viditelní na mapě a přiřazení hráčům
+      for (const h of P.druzina ?? []) {
+        const obr = lib(h.zeton)?.url ?? null;
+        const u = (await db`INSERT INTO ucastnici (stul_id, jmeno, postava, email, klic, barva, portret, zeton, popis)
+          VALUES (${id}, ${h.jmeno}, ${h.postava}, '', ${crypto.randomUUID().replace(/-/g, '')}, ${h.barva}, ${obr}, ${obr}, ${h.popis}) RETURNING id`) as { id: number }[];
+        tokeny.push({
+          id: crypto.randomUUID(),
+          nazev: h.postava.split(',')[0],
+          obrazek: obr,
+          barva: h.barva,
+          kategorie: 'hrac',
+          x: Math.round(h.bunka[0] * grid * 10) / 10,
+          y: Math.round(h.bunka[1] * grid * 10) / 10,
+          velikost: 1,
+          skryty: false,
+          mrtvy: false,
+          hp: 12,
+          hpMax: 12,
+          hpVerejne: true,
+          stavy: [],
+          nepritelId: null,
+          hrac: String(u[0].id),
+        } as Token);
       }
       const mlha = { zapnuta: false, tahy: [] };
       const dynamika: Dynamika = { ...vychoziDynamika };
