@@ -3651,8 +3651,8 @@
  {
   "druh": "zeton",
   "nazev": "Obří pavouk",
-  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/obri-pavouk.webp",
-  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/obri-pavouk.webp",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/obri-pavouk-2.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/obri-pavouk-2.webp",
   "zdroj": "https://elevenlabs.io",
   "autor": "DnD scéna (vygenerováno, ElevenLabs)",
   "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
@@ -3898,8 +3898,8 @@
  {
   "druh": "zeton",
   "nazev": "Minotaur",
-  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/minotaur.webp",
-  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/minotaur.webp",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/minotaur-2.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/minotaur-2.webp",
   "zdroj": "https://elevenlabs.io",
   "autor": "DnD scéna (vygenerováno, ElevenLabs)",
   "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
@@ -3936,8 +3936,8 @@
  {
   "druh": "zeton",
   "nazev": "Mladý rudý drak",
-  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/drak.webp",
-  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/drak.webp",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/drak-2.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/drak-2.webp",
   "zdroj": "https://elevenlabs.io",
   "autor": "DnD scéna (vygenerováno, ElevenLabs)",
   "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
@@ -4082,6 +4082,45 @@
   "mrizka": null,
   "data": {
    "kategorie": "npc",
+   "vygenerovano": true
+  }
+ },
+ {
+  "druh": "zeton",
+  "nazev": "Ork",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/ork.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/ork.webp",
+  "zdroj": "https://elevenlabs.io",
+  "autor": "DnD scéna (vygenerováno, ElevenLabs)",
+  "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
+  "stitky": [
+   "nepřátelé",
+   "portrét",
+   "malovaný",
+   "skřet"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "nepritel",
+   "vygenerovano": true
+  }
+ },
+ {
+  "druh": "zeton",
+  "nazev": "Barbar",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/barbar-2.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/barbar-2.webp",
+  "zdroj": "https://elevenlabs.io",
+  "autor": "DnD scéna (vygenerováno, ElevenLabs)",
+  "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
+  "stitky": [
+   "hrdinové",
+   "portrét",
+   "malovaný"
+  ],
+  "mrizka": null,
+  "data": {
+   "kategorie": "hrac",
    "vygenerovano": true
   }
  }
