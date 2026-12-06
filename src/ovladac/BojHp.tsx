@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
-import { efektivniStavy } from '../mapa/stavy';
+import { efektivniStavy, prepnoutStav } from '../mapa/stavy';
+import { STAVY_ZETONU } from '../types';
+import { SVETLA, indexSvetla } from '../mapa/svetla';
 import type { EfektivniStav } from '../mapa/stavy';
 import { BARVY_KATEGORII, barvaHp } from '../mapa/tokeny';
 import { seraditIniciativu } from '../odpocty';
@@ -197,6 +199,22 @@ export default function BojHp({
       .zmenitMapu(m.id, { tokeny })
       .then(() => cr.current.obnovit())
       .catch((e) => cr.current.chyba('Nepodařilo se uložit životy', e));
+  };
+
+  /* ---------- úpravy postavy (stavy, světlo, skrytí, padl) */
+  const [upravovany, setUpravovany] = useState<string | null>(null);
+  const upravitToken = (b: Bojovnik, fn: (t: Token) => Token) => {
+    const m = cr.current.stul.aktivniMapa;
+    if (!b.token || !m) return;
+    zapsatTokeny(m.tokeny.map((t) => (t.id === b.token!.id ? fn(t) : t)));
+  };
+  const prepnoutSkryti = (b: Bojovnik) => {
+    const skryt = !b.skryty;
+    upravitToken(b, (t) => ({ ...t, skryty: skryt }));
+    if (b.polozka) {
+      const i = cr.current.stav.iniciativa;
+      cr.current.zmenit({ iniciativa: { ...i, polozky: i.polozky.map((p) => (p.id === b.polozka!.id ? { ...p, skryta: skryt } : p)) } });
+    }
   };
 
   const potvrdit = (cile: { b: Bojovnik; polovina: boolean }[], zmena: number, kdo: string | null) => {
@@ -406,6 +424,10 @@ export default function BojHp({
                 onZachrana={prepnoutZachranu}
                 onZacit={zacitZachrany}
                 onNat20={prirozena20}
+                upravy={upravovany === b.klic}
+                onUpravy={() => setUpravovany((u) => (u === b.klic ? null : b.klic))}
+                onToken={(fn) => upravitToken(b, fn)}
+                onSkryti={() => prepnoutSkryti(b)}
               />
             ))}
           </ul>
@@ -459,7 +481,15 @@ function Radek({
   onZachrana,
   onZacit,
   onNat20,
+  upravy,
+  onUpravy,
+  onToken,
+  onSkryti,
 }: {
+  upravy: boolean;
+  onUpravy: () => void;
+  onToken: (fn: (t: Token) => Token) => void;
+  onSkryti: () => void;
   b: Bojovnik;
   naTahu: boolean;
   onOtevrit: () => void;
@@ -513,6 +543,49 @@ function Radek({
           )}
         </span>
       </button>
+
+      {b.token && (
+        <button type="button" className="zr-upravy-tl" onClick={onUpravy} aria-expanded={upravy} aria-label={`Upravit: ${b.nazev}`}>
+          {upravy ? '▴ Zavřít úpravy' : '✎ Stavy, světlo, skrytí'}
+        </button>
+      )}
+      {upravy && b.token && (() => {
+        const t = b.token;
+        const iSv = indexSvetla(t.svetlo);
+        const maji = new Set(b.stavy.map((x) => x.def.klic));
+        return (
+          <div className="zr-upravy">
+            <div className="zr-upravy-stavy">
+              {b.stavy.map((x) => (
+                <button key={x.def.klic} type="button" className="zr-stav" style={{ ['--stav' as string]: x.def.barva }} onClick={() => onToken((z) => prepnoutStav(z, x.def.klic, false))} aria-label={`Odebrat stav ${x.def.nazev}`}>
+                  {x.def.nazev} ✕
+                </button>
+              ))}
+              <select value="" onChange={(e) => e.target.value && onToken((z) => prepnoutStav(z, e.target.value, true))} aria-label="Přidat stav">
+                <option value="">＋ Stav…</option>
+                {STAVY_ZETONU.filter((x) => !maji.has(x.klic)).map((x) => <option key={x.klic} value={x.klic}>{x.nazev}</option>)}
+              </select>
+            </div>
+            <label>
+              <span>💡 Světlo</span>
+              <select value={iSv} onChange={(e) => { const v = SVETLA[Number(e.target.value)]?.svetlo ?? null; onToken((z) => ({ ...z, svetlo: v })); }}>
+                {iSv < 0 && <option value={-1}>Vlastní ({t.svetlo?.jasne}/{t.svetlo?.sere} st.)</option>}
+                {SVETLA.map((x, k) => <option key={x.nazev} value={k}>{x.nazev}{x.svetlo ? ` (${x.svetlo.jasne}+${x.svetlo.sere} st.)` : ''}</option>)}
+              </select>
+            </label>
+            <label>
+              <span>👁 Vidění ve tmě</span>
+              <select value={t.videniVeTme ?? 0} onChange={(e) => { const v = Number(e.target.value) || null; onToken((z) => ({ ...z, videniVeTme: v })); }}>
+                {[0, 30, 60, 90, 120].concat([0, 30, 60, 90, 120].includes(t.videniVeTme ?? 0) ? [] : [t.videniVeTme ?? 0]).map((v) => <option key={v} value={v}>{v ? `${v} stop` : 'Nemá'}</option>)}
+              </select>
+            </label>
+            <div className="zr-upravy-tlacitka">
+              <button type="button" className="ov-tl maly" onClick={onSkryti}>{b.skryty ? '👁 Odhalit' : '🙈 Skrýt'}</button>
+              <button type="button" className="ov-tl maly" onClick={() => onToken((z) => ({ ...z, mrtvy: !z.mrtvy }))}>{t.mrtvy ? '♥ Oživit' : '☠ Padl'}</button>
+            </div>
+          </div>
+        );
+      })()}
 
       {b.hrac && b.polozka && (b.bezvedomi || zemrel) && (
         <div className="zr-smrt">

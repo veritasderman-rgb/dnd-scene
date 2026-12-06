@@ -3,7 +3,8 @@
  * Geometrie je v pixelech podkladu; velikosti šablon ve stopách (přepočet přes mřížku).
  */
 import { vychoziDoplnky } from '../types';
-import type { DoplnkyMapy, EfektNaMape, Mrizka, SablonaDosahu, Token, TrasaMapy, ZonaZvuku } from '../types';
+import type { DoplnkyMapy, EfektNaMape, Mrizka, SablonaDosahu, Stena, Token, TrasaMapy, ZonaZvuku } from '../types';
+import { blokujiciUsecky, type Usecka } from './vyhled';
 import { normalizovatEfekt, normalizovatZonu } from './efekty';
 
 export type TvarSablony = SablonaDosahu['tvar'];
@@ -164,16 +165,36 @@ function obalSablony(s: SablonaDosahu, m: Mrizka) {
 
 const VZORKU = 6;
 
+/** Zdi mapy pro plošná kouzla: kdo má od počátku šablony úplný kryt (zeď, zavřené dveře), zasažen není. */
+export interface PrekazkySablony { steny: Stena[]; sirka: number; vyska: number }
+
+function protina(ax: number, ay: number, bx: number, by: number, u: Usecka): boolean {
+  const d = (bx - ax) * (u.by - u.ay) - (by - ay) * (u.bx - u.ax);
+  if (Math.abs(d) < 1e-9) return false;
+  const t = ((u.ax - ax) * (u.by - u.ay) - (u.ay - ay) * (u.bx - u.ax)) / d;
+  const q = ((u.ax - ax) * (by - ay) - (u.ay - ay) * (bx - ax)) / d;
+  return t > 1e-3 && t < 1 - 1e-3 && q >= 0 && q <= 1;
+}
+
+/** Je žeton od počátku šablony úplně za zdí? (čáry z počátku do středu a 4 rohů žetonu – všechny zablokované) */
+function zaZdi(s: SablonaDosahu, t: Token, m: Mrizka, usecky: Usecka[]): boolean {
+  const pul = (Math.max(1, t.velikost) * Math.max(1, m.velikost)) / 2 - 1;
+  const body: [number, number][] = [[t.x, t.y], [t.x - pul, t.y - pul], [t.x + pul, t.y - pul], [t.x - pul, t.y + pul], [t.x + pul, t.y + pul]];
+  return body.every(([bx, by]) => usecky.some((u) => protina(s.x, s.y, bx, by, u)));
+}
+
 /**
  * Žetony zasažené šablonou. Každý žeton zabírá velikost × velikost políček (Drobný ½ = jedno menší políčko);
  * políčko se počítá, když v oblasti leží jeho střed nebo aspoň 50 % plochy (vzorkováno mřížkou 6 × 6 bodů).
  * Mrtvé žetony se vynechávají.
  */
-export function zasazeneTokeny(s: SablonaDosahu, tokeny: Token[], m: Mrizka): Token[] {
+export function zasazeneTokeny(s: SablonaDosahu, tokeny: Token[], m: Mrizka, prekazky?: PrekazkySablony | null): Token[] {
   const obal = obalSablony(s, m);
+  const usecky = prekazky?.steny.length ? blokujiciUsecky(prekazky.steny, prekazky.sirka, prekazky.vyska).slice(0, -4) : null;
   const out: Token[] = [];
   for (const t of tokeny) {
     if (t.mrtvy) continue;
+    if (usecky && zaZdi(s, t, m, usecky)) continue;
     const vel = t.velikost * m.velikost; // strana obsazeného čtverce v px
     const x0 = t.x - vel / 2;
     const y0 = t.y - vel / 2;

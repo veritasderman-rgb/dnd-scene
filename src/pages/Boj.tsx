@@ -210,9 +210,13 @@ export default function Boj({ id }: { id: string }) {
     setVyber({ tah: klicTahu, cil: nove });
     zapsatTah({ cil: nove ? b.t?.id ?? null : null });
   };
+  /** bojovník s rozbalenou kartou úprav v levém sloupci */
+  const [otevreny, setOtevreny] = useState<string | null>(null);
   const klepnutiNaZeton = (tokenId: string) => {
     const b = bojovnici.find((x) => x.t?.id === tokenId);
-    if (b) vybratCil(b);
+    if (!b) return;
+    vybratCil(b);
+    setOtevreny(b.p.id);
   };
 
   /* ------------------------------------------------------------------ dosah a překryv */
@@ -236,7 +240,12 @@ export default function Boj({ id }: { id: string }) {
     }
     return p;
   }, [mapa, boj, tah, aktivni, dosah, cil, cile, aoe]);
-  const zasazene = useMemo(() => (aoe && mapa ? zasazeneTokeny(aoe, mapa.tokeny, mapa.mrizka) : []), [aoe, mapa]);
+  const zasazene = useMemo(() => (aoe && mapa ? zasazeneTokeny(aoe, mapa.tokeny, mapa.mrizka, { steny: mapa.steny, sirka: mapa.podklad.sirka, vyska: mapa.podklad.vyska }) : []), [aoe, mapa]);
+  const aoeZaZdi = useMemo(() => {
+    if (!aoe || !mapa || !mapa.steny.length) return [];
+    const ids = new Set(zasazene.map((t) => t.id));
+    return zasazeneTokeny(aoe, mapa.tokeny, mapa.mrizka).filter((t) => !ids.has(t.id)).map((t) => t.nazev);
+  }, [aoe, mapa, zasazene]);
   const zasazeneMnozina = useMemo(() => new Set(zasazene.map((t) => t.id)), [zasazene]);
   const barvyHracu = useMemo(() => new Map((stul?.hraci ?? []).map((h) => [String(h.id), h.barva])), [stul?.hraci]);
 
@@ -766,6 +775,8 @@ export default function Boj({ id }: { id: string }) {
             onHoditNepratelum={hoditNepratelum}
             onPridat={() => setDialog({ typ: 'pridat' })}
             onZachrana={zachrana}
+            otevreny={otevreny}
+            onOtevrit={setOtevreny}
             onHp={(b, rezim) => setDialog({ typ: 'klavesnice', rezim, cile: [b.p.id] })}
             onPridatStav={(b) => setDialog({ typ: 'stav', cil: b.p.id })}
             onOdebratStav={sundatStav}
@@ -819,6 +830,7 @@ export default function Boj({ id }: { id: string }) {
                 <PlosneKouzlo
                   sablona={aoe}
                   zasazeni={zasazene.map(bojovnikZetonu)}
+                  zaZdi={aoeZaZdi}
                   polovina={aoePolovina}
                   naTv={aoeNaTv}
                   onSablona={zmenitAoe}

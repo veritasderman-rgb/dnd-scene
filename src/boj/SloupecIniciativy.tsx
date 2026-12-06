@@ -2,7 +2,7 @@ import { HINT_SKRYTI } from './odhaleni';
 import { useRef, useState } from 'react';
 import { barvaHp, inicialy } from '../mapa/tokeny';
 import type { Bojovnik } from './model';
-import { SVETLA } from '../mapa/Inspektor';
+import { SVETLA, indexSvetla } from '../mapa/svetla';
 
 export type UpravaHp = 'zasah' | 'leceni' | 'nastavit';
 
@@ -21,6 +21,8 @@ interface Props {
   onPridat: () => void;
   onZachrana: (b: Bojovnik, druh: 'uspechy' | 'neuspechy') => void;
   /** úpravy postavy z rozbalené karty pod řádkem */
+  otevreny: string | null;
+  onOtevrit: (id: string | null) => void;
   onHp: (b: Bojovnik, rezim: UpravaHp) => void;
   onPridatStav: (b: Bojovnik) => void;
   onOdebratStav: (b: Bojovnik, klic: string) => void;
@@ -33,7 +35,7 @@ interface Props {
 /** Levý sloupec: pořadí iniciativy s portréty, HP lištou a stavy; v úpravách přetažení, hodnoty a odebrání. */
 export default function SloupecIniciativy(pr: Props) {
   const [uprava, setUprava] = useState(false);
-  const [otevreny, setOtevreny] = useState<string | null>(null);
+  const otevreny = pr.otevreny;
   const [tah, setTah] = useState<{ id: string; nad: number; y0: number; dy: number } | null>(null);
   const seznamRef = useRef<HTMLOListElement>(null);
 
@@ -92,7 +94,7 @@ export default function SloupecIniciativy(pr: Props) {
                   ⋮⋮
                 </span>
               )}
-              <button type="button" className="bj-radek-tl" onClick={() => { if (uprava) return; pr.onVybrat(b); setOtevreny((o) => (o === b.p.id ? null : b.p.id)); }} aria-expanded={otevreny === b.p.id} aria-current={na ? 'true' : undefined} aria-label={`${b.nazev}${na ? ', na tahu' : ''}${cil ? ', vybraný cíl' : ''}`} disabled={uprava}>
+              <button type="button" className="bj-radek-tl" onClick={() => { if (uprava) return; pr.onVybrat(b); pr.onOtevrit(otevreny === b.p.id ? null : b.p.id); }} aria-expanded={otevreny === b.p.id} aria-current={na ? 'true' : undefined} aria-label={`${b.nazev}${na ? ', na tahu' : ''}${cil ? ', vybraný cíl' : ''}`} disabled={uprava}>
                 <span className="bj-portret" aria-hidden>
                   {b.obrazek ? <img src={b.obrazek} alt="" /> : <span>{inicialy(b.nazev)}</span>}
                   {b.mrtvy && <em>☠</em>}
@@ -142,8 +144,7 @@ export default function SloupecIniciativy(pr: Props) {
                 <span className="bj-init" title="Iniciativa">{b.p.hodnota}</span>
               )}
               {!uprava && otevreny === b.p.id && (() => {
-                const sv = JSON.stringify(b.t?.svetlo ?? null);
-                const iSv = SVETLA.findIndex((x) => JSON.stringify(x.svetlo) === sv);
+                const iSv = indexSvetla(b.t?.svetlo);
                 return (
                   <div className="bj-karta" ref={(el) => { if (el && el.dataset.videt !== '1') { el.dataset.videt = '1'; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }} aria-label={`Úpravy: ${b.nazev}`}>
                     <div className="bj-karta-hp">
@@ -153,8 +154,8 @@ export default function SloupecIniciativy(pr: Props) {
                     </div>
                     <div className="bj-karta-stavy">
                       {b.stavy.map((s) => (
-                        <button key={s.def.klic} type="button" className={`bj-stav ${s.auto ? 'auto' : ''}`} style={{ ['--stav' as string]: s.def.barva }} onClick={() => pr.onOdebratStav(b, s.def.klic)} title="Ťukni pro odebrání" disabled={s.auto}>
-                          {s.def.nazev}{!s.auto && ' ✕'}
+                        <button key={s.def.klic} type="button" className={`bj-stav ${s.auto ? 'auto' : ''}`} style={{ ['--stav' as string]: s.def.barva }} onClick={() => pr.onOdebratStav(b, s.def.klic)} title="Ťukni pro odebrání">
+                          {s.def.nazev} ✕
                         </button>
                       ))}
                       <button type="button" className="bj-stav pridat" onClick={() => pr.onPridatStav(b)}>＋ Stav</button>

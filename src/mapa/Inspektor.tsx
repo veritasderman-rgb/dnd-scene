@@ -18,13 +18,8 @@ import { akceKHodu, crText, textModifikatoru } from '../bestiar';
 
 export type Zalozka = 'zeton' | 'mrizka' | 'mlha' | 'vyhled' | 'dosah' | 'svet' | 'efekty';
 
-export const SVETLA: { nazev: string; svetlo: { jasne: number; sere: number } | null }[] = [
-  { nazev: 'Žádné', svetlo: null },
-  { nazev: 'Svíčka', svetlo: { jasne: 5, sere: 5 } },
-  { nazev: 'Pochodeň', svetlo: { jasne: 20, sere: 20 } },
-  { nazev: 'Lucerna', svetlo: { jasne: 30, sere: 30 } },
-  { nazev: 'Kouzlo Světlo', svetlo: { jasne: 20, sere: 20 } },
-];
+export { SVETLA } from './svetla';
+import { SVETLA } from './svetla';
 const cz = (v: number) => v.toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
 export const MAX_TAHU = 600;
 

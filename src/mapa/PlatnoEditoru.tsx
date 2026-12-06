@@ -425,7 +425,7 @@ export default function PlatnoEditoru(props: Props) {
     const efekty = st.nahledEfektu ?? mapa.doplnky.efekty ?? [];
     const vybranaSablona = propsRef.current.vybranaSablona ?? null;
     const sablonaObj = vybranaSablona ? sablony.find((x) => x.id === vybranaSablona) ?? null : null;
-    const zasazene = sablonaObj && !nahledHracu ? new Set(zasazeneTokeny(sablonaObj, st.nahled ?? mapa.tokeny, mapa.mrizka).map((t) => t.id)) : undefined;
+    const zasazene = sablonaObj && !nahledHracu ? new Set(zasazeneTokeny(sablonaObj, st.nahled ?? mapa.tokeny, mapa.mrizka, { steny: mapa.steny, sirka: mapa.podklad.sirka, vyska: mapa.podklad.vyska }).map((t) => t.id)) : undefined;
     const animaceMapy = v.kreslit(ctx, {
       sirka: st.w,
       vyska: st.h,

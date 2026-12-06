@@ -16,6 +16,8 @@ const NAZVY_TVARU: Record<SablonaDosahu['tvar'], string> = { kruh: 'Koule', kuze
 interface Props {
   sablona: SablonaDosahu;
   zasazeni: Bojovnik[];
+  /** jména těch, kdo jsou v oblasti, ale od počátku kouzla úplně za zdí */
+  zaZdi?: string[];
   polovina: ReadonlySet<string>;
   naTv: boolean;
   onSablona: (s: SablonaDosahu) => void;
@@ -27,7 +29,7 @@ interface Props {
 }
 
 /** Plošné kouzlo: šablona na mapě (tažením po mapě ji posuneš nebo natočíš), kdo je zasažen, ½ za záchranu, hromadné zranění. */
-export default function PlosneKouzlo({ sablona: s, zasazeni, polovina, naTv, onSablona, onPolovina, onVsichniPolovina, onNaTv, onZranit, onZavrit }: Props) {
+export default function PlosneKouzlo({ sablona: s, zasazeni, zaZdi, polovina, naTv, onSablona, onPolovina, onVsichniPolovina, onNaTv, onZranit, onZavrit }: Props) {
   const nastav = (z: Partial<SablonaDosahu>) => onSablona({ ...s, ...z });
   return (
     <section className="bjp-sekce bja">
@@ -66,6 +68,7 @@ export default function PlosneKouzlo({ sablona: s, zasazeni, polovina, naTv, onS
       </div>
       <ul className="bja-seznam">
         {zasazeni.length === 0 && <li className="bj-prazdno">V šabloně nikdo není.</li>}
+        {zaZdi && zaZdi.length > 0 && <li className="bj-prazdno">🧱 Za zdí (nezasaženi): {zaZdi.join(', ')}</li>}
         {zasazeni.map((b) => {
           const klic = b.t?.id ?? b.p.id;
           const pul = polovina.has(klic);

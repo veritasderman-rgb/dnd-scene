@@ -1891,7 +1891,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
   );
   const vybranaStenaObj = mapa && vybranaStena ? mapa.steny.find((x) => x.id === vybranaStena) ?? null : null;
   const vybranaSablonaObj = mapa && vybranaSablona ? mapa.doplnky.sablony.find((x) => x.id === vybranaSablona) ?? null : null;
-  const zasazene = useMemo(() => (mapa && vybranaSablonaObj ? zasazeneTokeny(vybranaSablonaObj, mapa.tokeny, mapa.mrizka) : []), [mapa, vybranaSablonaObj]);
+  const zasazene = useMemo(() => (mapa && vybranaSablonaObj ? zasazeneTokeny(vybranaSablonaObj, mapa.tokeny, mapa.mrizka, { steny: mapa.steny, sirka: mapa.podklad.sirka, vyska: mapa.podklad.vyska }) : []), [mapa, vybranaSablonaObj]);
   const vybranyEfektObj = mapa && vybranyEfekt ? (mapa.doplnky.efekty ?? []).find((x) => x.id === vybranyEfekt) ?? null : null;
   const vybranaZonaObj = mapa && vybranaZona ? (mapa.doplnky.zony ?? []).find((x) => x.id === vybranaZona) ?? null : null;
   const hodina = stul ? sloucitStav(stul.stav).cas.hodina : null;
