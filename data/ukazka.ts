@@ -20,15 +20,15 @@ const predloha = {
     "hudbaBoj": "https://www.youtube.com/watch?v=t3B802PIuB0",
     "ambienceJeskyne": "https://www.youtube.com/watch?v=3radp0y5FFs",
     "klipJeskyne": "https://www.youtube.com/watch?v=mrmnOXCmIkA",
-    "zetonKobold": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/lizardman.svg",
-    "zetonSkret": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/bandit.svg",
-    "zetonOgr": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/giant.svg",
-    "zetonHostinsky": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/farmer.svg",
-    "zetonHornice": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/dwarf-face.svg",
-    "zetonBojovnik": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/dwarf-face.svg",
-    "zetonKouzelnik": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/woman-elf-face.svg",
-    "zetonTulak": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/rogue.svg",
-    "zetonKnez": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/cowled.svg"
+    "zetonKobold": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/kobold.webp",
+    "zetonSkret": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/goblin.webp",
+    "zetonOgr": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/ogr.webp",
+    "zetonHostinsky": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/hostinsky.webp",
+    "zetonHornice": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/trpaslici-knezka.webp",
+    "zetonBojovnik": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/borin.webp",
+    "zetonKouzelnik": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/lyra.webp",
+    "zetonTulak": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/tulak.webp",
+    "zetonKnez": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/zetony-el/knezka.webp"
   },
   "sceny": [
     {
