@@ -6,6 +6,7 @@ import type { Ctx } from './Komponenty';
 import { KOSTKY, nacistKdo, pridatHod, spocitat, ulozitKdo, useHistorieHodu, vycistitHistorii } from './kostky';
 import type { Vyhoda } from './kostky';
 import { TajnyHodPanel } from './TajnyHod';
+import Ikona from '../spolecne/Ikona';
 
 export function KostkyPanel({ c }: { c: Ctx }) {
   const [strany, setStrany] = useState<number>(20);
@@ -142,7 +143,7 @@ export function KostkyPlovouci({ c }: { c: Ctx }) {
   return (
     <>
       <button type="button" className="kb-plovouci" aria-label="Kostky" onClick={() => setOtevreno(true)}>
-        🎲
+        <Ikona nazev="kostka" velikost={28} />
       </button>
       {otevreno && (
         <Sheet nadpis="Kostky" siroky onZavrit={() => setOtevreno(false)}>

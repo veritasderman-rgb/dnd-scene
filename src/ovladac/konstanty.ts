@@ -16,12 +16,12 @@ export const SYNTH_ZVUKY: { klic: SynthZvuk; popisek: string }[] = [
 export type TypEfektu = NonNullable<Reakce['efekt']>;
 
 export const EFEKTY_SEZNAM: { typ: TypEfektu; popisek: string; ikona: string }[] = [
-  { typ: 'blesk', popisek: 'Blesk', ikona: '⚡' },
-  { typ: 'otres', popisek: 'Otřes', ikona: '🌋' },
-  { typ: 'zasah', popisek: 'Zásah', ikona: '🩸' },
-  { typ: 'vybuch', popisek: 'Výbuch', ikona: '💥' },
-  { typ: 'kouzlo', popisek: 'Kouzlo', ikona: '✨' },
-  { typ: 'leceni', popisek: 'Léčení', ikona: '💚' },
+  { typ: 'blesk', popisek: 'Blesk', ikona: 'blesk' },
+  { typ: 'otres', popisek: 'Otřes', ikona: 'otres' },
+  { typ: 'zasah', popisek: 'Zásah', ikona: 'zasah' },
+  { typ: 'vybuch', popisek: 'Výbuch', ikona: 'vybuch' },
+  { typ: 'kouzlo', popisek: 'Kouzlo', ikona: 'kouzlo' },
+  { typ: 'leceni', popisek: 'Léčení', ikona: 'leceni' },
 ];
 
 export function youtubeIdZTextu(t: string): string {

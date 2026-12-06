@@ -31,14 +31,4 @@
 .hdmi-tl:hover { border-color: var(--zlato); }
 .hdmi-tl.zlate { background: linear-gradient(180deg, #e0b35a, #b88a31); border-color: #e8c06a; color: #17130f; }
 
-/* položka v horní liště (vypadá jako odkaz) */
-.hl-menu .hl-hdmi {
-  flex-shrink: 0; padding: 7px 11px; border-radius: 9px; color: var(--text-tlumeny); background: none;
-  font: 500 13.5px/1 var(--font-ui); border: 1px solid transparent; white-space: nowrap; cursor: pointer;
-}
-.hl-menu .hl-hdmi:hover { color: var(--text); background: var(--panel-2); }
-@media (max-width: 1700px) { .hl-menu .hl-hdmi { padding: 7px 8px; } }
-@media (max-width: 1500px) { .hl-menu .hl-hdmi { padding: 7px 7px; font-size: 13px; } }
-@media (max-width: 640px) {
-  .hl-menu .hl-hdmi { padding: 7px 9px; font-size: 13px; }
-}
+/* položka „TV na kabelu“ v horní liště se stylem řídí spolecne.css (.hl-menu .hl-hdmi) */

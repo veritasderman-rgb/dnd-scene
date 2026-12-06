@@ -3,18 +3,19 @@ import { useEffect, useRef, useState } from 'react';
 import { useTvHdmi } from '../hdmi/HdmiDialog';
 import { UcetCip, useJa } from './Prihlaseni';
 import { ZpetnaVazbaTlacitko } from './ZpetnaVazba';
+import Ikona, { type NazevIkony } from './Ikona';
 
 export type Sekce = 'ovladac' | 'boj' | 'mapy' | 'knihovna' | 'bestiar' | 'generator' | 'nastenka' | 'tv' | 'navod';
 
-const POLOZKY: { sekce: Sekce; nazev: string; ikona: string; cesta: (id: string) => string; popis: string; noveOkno?: boolean }[] = [
-  { sekce: 'ovladac', nazev: 'Ovladač', ikona: '🎛', cesta: (id) => `/ovladac/${id}`, popis: 'Řízení hry: scény, hudba, efekty, boj' },
-  { sekce: 'boj', nazev: 'Boj', ikona: '⚔', cesta: (id) => `/boj/${id}`, popis: 'Velká mapa boje – pro notebook a iPad: iniciativa, pohyb, cíle, zásahy a kouzla na jedné obrazovce' },
-  { sekce: 'mapy', nazev: 'Mapy', ikona: '🗺', cesta: (id) => `/mapa/${id}`, popis: 'Mapový editor: mřížka, žetony, mlha války' },
-  { sekce: 'knihovna', nazev: 'Knihovna', ikona: '📚', cesta: (id) => `/knihovna/${id}`, popis: 'Mapy, žetony, hudba a zvuky zdarma' },
-  { sekce: 'bestiar', nazev: 'Bestiář', ikona: '🐉', cesta: (id) => `/bestiar/${id}`, popis: 'Nepřátelé podle pravidel a jejich varianty' },
-  { sekce: 'generator', nazev: 'Generátor', ikona: '🏰', cesta: (id) => `/generator/${id}`, popis: 'Náhodný dungeon jedním kliknutím' },
-  { sekce: 'nastenka', nazev: 'Nástěnka', ikona: '📌', cesta: (id) => `/nastenka/${id}`, popis: 'Nástěnka stop: stopy, NPC a nitě' },
-  { sekce: 'tv', nazev: 'TV', ikona: '📺', cesta: (id) => `/tv/${id}`, popis: 'Otevře obraz pro televizi v nové záložce (pro Chromecast)', noveOkno: true },
+const POLOZKY: { sekce: Sekce; nazev: string; ikona: NazevIkony; cesta: (id: string) => string; popis: string; noveOkno?: boolean }[] = [
+  { sekce: 'ovladac', nazev: 'Ovladač', ikona: 'ovladac', cesta: (id) => `/ovladac/${id}`, popis: 'Řízení hry: scény, hudba, efekty, boj' },
+  { sekce: 'boj', nazev: 'Boj', ikona: 'boj', cesta: (id) => `/boj/${id}`, popis: 'Velká mapa boje – pro notebook a iPad: iniciativa, pohyb, cíle, zásahy a kouzla na jedné obrazovce' },
+  { sekce: 'mapy', nazev: 'Mapy', ikona: 'mapy', cesta: (id) => `/mapa/${id}`, popis: 'Mapový editor: mřížka, žetony, mlha války' },
+  { sekce: 'knihovna', nazev: 'Knihovna', ikona: 'knihovna', cesta: (id) => `/knihovna/${id}`, popis: 'Mapy, žetony, hudba a zvuky zdarma' },
+  { sekce: 'bestiar', nazev: 'Bestiář', ikona: 'bestiar', cesta: (id) => `/bestiar/${id}`, popis: 'Nepřátelé podle pravidel a jejich varianty' },
+  { sekce: 'generator', nazev: 'Generátor', ikona: 'generator', cesta: (id) => `/generator/${id}`, popis: 'Náhodný dungeon jedním kliknutím' },
+  { sekce: 'nastenka', nazev: 'Nástěnka', ikona: 'nastenka', cesta: (id) => `/nastenka/${id}`, popis: 'Nástěnka stop: stopy, NPC a nitě' },
+  { sekce: 'tv', nazev: 'TV', ikona: 'tv', cesta: (id) => `/tv/${id}`, popis: 'Otevře obraz pro televizi v nové záložce (pro Chromecast)', noveOkno: true },
 ];
 
 /**
@@ -36,18 +37,21 @@ export default function HorniLista({ id, nazev, aktivni, vpravo }: { id: string;
             href={p.cesta(id)}
             className={p.sekce === aktivni ? 'aktivni' : ''}
             aria-current={p.sekce === aktivni ? 'page' : undefined}
-            title={p.popis}
+            title={`${p.nazev} – ${p.popis}`}
             target={p.noveOkno ? '_blank' : undefined}
             rel={p.noveOkno ? 'noopener' : undefined}
           >
-            <span aria-hidden>{p.ikona}</span> {p.nazev}
+            <Ikona nazev={p.ikona} />
+            <span className="hl-text">{p.nazev}</span>
           </a>
         ))}
-        <button type="button" className="hl-hdmi" onClick={hdmi.otevrit} title="TV na kabelu (druhý monitor): otevře obraz pro hráče v samostatném okně na televizi připojené kabelem HDMI">
-          <span aria-hidden>🖥</span> TV na kabelu
+        <button type="button" className="hl-hdmi" onClick={hdmi.otevrit} title="TV na kabelu – druhý monitor: otevře obraz pro hráče v samostatném okně na televizi připojené kabelem HDMI">
+          <Ikona nazev="kabel" />
+          <span className="hl-text">TV na kabelu</span>
         </button>
-        <a href={`/navod?d=${id}`} className={aktivni === 'navod' ? 'aktivni' : ''} title="Návod: příprava, hraní a ovládání">
-          <span aria-hidden>❓</span> Návod
+        <a href={`/navod?d=${id}`} className={aktivni === 'navod' ? 'aktivni' : ''} title="Návod – příprava, hraní a ovládání">
+          <Ikona nazev="navod" />
+          <span className="hl-text">Návod</span>
         </a>
       </nav>
       {vpravo && <div className="hl-vpravo">{vpravo}</div>}

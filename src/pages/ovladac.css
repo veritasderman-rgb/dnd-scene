@@ -293,7 +293,12 @@
   display: flex; align-items: center; justify-content: center; transition: transform .08s;
 }
 .kb-plovouci:active { transform: scale(.92); }
-@media (min-width: 900px) { .kb-plovouci { bottom: 20px; right: 24px; } }
+@media (max-width: 899px) {
+  .kb-plovouci { width: 48px; height: 48px; bottom: calc(env(safe-area-inset-bottom) + 72px); right: calc(env(safe-area-inset-right) + 12px); }
+  /* poslední položky se musí dát vyjet nad plovoucí tlačítko kostek */
+  .ov-obsah { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 900px) { .kb-plovouci { bottom: 20px; right: 24px; } .ov-sloupec { padding-bottom: 80px; } }
 .kb-kostky { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px; }
 .kb-kostky .ov-tl { min-width: 0; padding: 0; font-size: 15px; font-weight: 600; }
 .kb-steppery { display: grid; gap: 8px; margin-bottom: 10px; }
@@ -1074,8 +1079,9 @@ img.hr-zeton-obr { background: transparent; border-radius: 0; box-shadow: none; 
 .ov-nav.jednoduchy { grid-template-columns: repeat(6, 1fr); }
 @media (min-width: 900px) { .ov-nav.jednoduchy { display: grid; } }
 .ov-obsah.jednoduchy > * { max-width: 760px; margin-left: auto; margin-right: auto; }
-.ov-rezim-napoveda { padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--zlato); border-radius: var(--radius); background: rgba(212,165,74,.1); }
-.ov-rezim-napoveda p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.ov-rezim-napoveda { padding: 8px 10px 10px; margin-bottom: 10px; border: 1px solid var(--zlato); border-radius: var(--radius); background: rgba(212,165,74,.1); }
+.ov-rezim-napoveda p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.35; }
+.ov-rezim-napoveda .ov-tl { min-height: 40px; font-size: 14px; padding: 0 10px; }
 .ov-zpet-jednoduchy { margin-bottom: 12px; }
 .ov-dalsi { margin: 4px 0 16px; }
 
@@ -1116,6 +1122,16 @@ img.hr-zeton-obr { background: transparent; border-radius: 0; box-shadow: none; 
 .zc-chip:active { background: #2c2319; }
 .ob-hlava-akce { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 .ob-sekce .ov-sekce-hlava { flex-wrap: wrap; gap: 8px; }
+.ob-vyber-ikona { display: inline-flex; vertical-align: middle; }
+.ob-hlava-akce .ov-tl.maly { min-height: 44px; }
+/* telefon: nadpis + Upravit v prvním řádku, pilulka „kde hraje zvuk“ přes celou šířku pod nimi */
+@media (max-width: 599px) {
+  .ob-sekce .ov-sekce-hlava { flex-wrap: wrap; row-gap: 8px; }
+  .ob-sekce .ob-hlava-akce { display: contents; }
+  .ob-sekce .ov-sekce-hlava > h2 { order: 1; flex: 1 1 auto; min-width: 0; }
+  .ob-sekce .ob-hlava-akce > .ov-tl { order: 2; flex: none; }
+  .ob-sekce .ob-hlava-akce > .zc-chip { order: 3; flex: 1 0 100%; max-width: 100%; justify-content: flex-start; }
+}
 .zc-volby { display: grid; gap: 8px; }
 .zc-volba { flex-direction: column; align-items: flex-start; padding: 10px 14px; gap: 2px; text-align: left; }
 .zc-volba small { color: var(--text-tlumeny); font-weight: 400; font-size: 13px; }
@@ -1152,3 +1168,8 @@ img.hr-zeton-obr { background: transparent; border-radius: 0; box-shadow: none; 
 .zr-upravy label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--text-tlumeny); }
 .zr-upravy-tlacitka { display: flex; gap: 8px; }
 .zr-upravy-tlacitka .ov-tl { flex: 1; }
+
+/* vektorové ikony v ovladači */
+.ov-nav-ikona, .ef-ikona, .ob-ikona { display: inline-flex; align-items: center; justify-content: center; }
+.ob-mini-tl > span:first-child { display: inline-flex; }
+.ov-tl .ikv, .zc-chip .ikv { vertical-align: middle; }

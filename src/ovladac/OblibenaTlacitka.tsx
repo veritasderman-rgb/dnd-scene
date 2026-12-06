@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import type { SynthZvuk } from '../types';
 import Tip from '../spolecne/Tip';
+import Ikona, { Znak } from '../spolecne/Ikona';
 import { haptika, Sheet } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import { posliUdalost, ZvukCilChip } from './ZvukCil';
@@ -40,9 +41,9 @@ const UDALOST = 'dnd-scene-oblibena-zmena';
 const klicUlozeni = (id: string) => `dnd-scene-oblibena:${id}`;
 
 const AKCE_INFO: Record<AkceOb, { ikona: string; nazev: string }> = {
-  tma: { ikona: '🌑', nazev: 'Tma' },
-  skryt: { ikona: '⬛', nazev: 'Skrýt vše z TV' },
-  pauza: { ikona: '⏸', nazev: 'Pauza hudby' },
+  tma: { ikona: 'tma', nazev: 'Tma' },
+  skryt: { ikona: 'skryt', nazev: 'Skrýt vše z TV' },
+  pauza: { ikona: 'pauza', nazev: 'Pauza hudby' },
 };
 
 export const klicPolozky = (p: PolozkaOb) => `${p.t}:${'k' in p ? p.k : p.id}`;
@@ -122,21 +123,21 @@ function popis(p: PolozkaOb, c: Ctx): Popis | null {
     }
     case 'synth': {
       const z = SYNTH_ZVUKY.find((x) => x.klic === p.k);
-      return z ? { ikona: '🔔', nazev: z.popisek } : null;
+      return z ? { ikona: 'zvonek', nazev: z.popisek } : null;
     }
     case 'zvuk': {
       const z = stul.zvuky.find((x) => x.id === p.id);
-      return z ? { ikona: '🔊', nazev: z.nazev } : null;
+      return z ? { ikona: 'zvuk', nazev: z.nazev } : null;
     }
     case 'preset': {
       const pr = stul.presety.find((x) => x.id === p.id);
-      return pr ? { ikona: pr.ikona || '🎬', nazev: pr.nazev } : null;
+      return pr ? { ikona: pr.ikona || 'sceny', nazev: pr.nazev } : null;
     }
     case 'akce':
       if (p.k === 'tma') return { ...AKCE_INFO.tma, aktivni: stav.tma > 0.05 };
       if (p.k === 'skryt') return { ...AKCE_INFO.skryt, aktivni: stav.scena === null && stav.rezim === 'scena' };
-      if (!stav.hudba.zdroj.trim()) return { ikona: '🎼', nazev: 'Vybrat hudbu' };
-      return stav.hudba.prehravat ? { ikona: '⏸', nazev: 'Pauza hudby' } : { ikona: '▶', nazev: 'Pustit hudbu', aktivni: true };
+      if (!stav.hudba.zdroj.trim()) return { ikona: 'hudba', nazev: 'Vybrat hudbu' };
+      return stav.hudba.prehravat ? { ikona: 'pauza', nazev: 'Pauza hudby' } : { ikona: 'prehrat', nazev: 'Pustit hudbu', aktivni: true };
   }
 }
 
@@ -206,7 +207,7 @@ export function OblibenaLista({ c }: { c: Ctx }) {
         <span className="ob-hlava-akce">
           <ZvukCilChip c={c} />
         <button type="button" className={`ov-tl maly ${uprava ? 'zlate' : ''}`} onClick={() => setUprava(!uprava)} aria-pressed={uprava}>
-          {uprava ? 'Hotovo' : '✎ Upravit'}
+          {uprava ? 'Hotovo' : (<><Ikona nazev="upravit" velikost={16} /> Upravit</>)}
         </button>
         </span>
       </div>
@@ -222,7 +223,7 @@ export function OblibenaLista({ c }: { c: Ctx }) {
                 <div className="ob-tl ob-chybi">Smazáno</div>
                 <div className="ob-upravy">
                   <button type="button" className="ov-tl maly nebezpecne" aria-label="Odebrat nedostupné tlačítko" onClick={() => ob.nastavitPolozky(ob.polozky.filter((_, x) => x !== i))}>
-                    ✕
+                    <Ikona nazev="zavrit" velikost={18} />
                   </button>
                 </div>
               </div>
@@ -240,7 +241,7 @@ export function OblibenaLista({ c }: { c: Ctx }) {
                   void spustit(p, c);
                 }}
               >
-                <span className="ob-ikona" aria-hidden="true">{d.ikona}</span>
+                <span className="ob-ikona" aria-hidden="true"><Znak z={d.ikona} velikost={26} /></span>
                 <span className="ob-nazev">{d.nazev}</span>
               </button>
               {uprava && (
@@ -249,7 +250,7 @@ export function OblibenaLista({ c }: { c: Ctx }) {
                     ◀
                   </button>
                   <button type="button" className="ov-tl maly nebezpecne" aria-label={`Odebrat: ${d.nazev}`} onClick={() => ob.nastavitPolozky(ob.polozky.filter((_, x) => x !== i))}>
-                    ✕
+                    <Ikona nazev="zavrit" velikost={18} />
                   </button>
                   <button type="button" className="ov-tl maly" aria-label={`Posunout doprava: ${d.nazev}`} disabled={i === ob.polozky.length - 1} onClick={() => posun(i, 1)}>
                     ▶
@@ -261,7 +262,7 @@ export function OblibenaLista({ c }: { c: Ctx }) {
         })}
         {uprava && ob.polozky.length < MAX_OBLIBENYCH && (
           <button type="button" className="ob-tl ob-pridat" onClick={() => setPridat(true)}>
-            <span className="ob-ikona" aria-hidden="true">＋</span>
+            <span className="ob-ikona" aria-hidden="true"><Ikona nazev="pridat" velikost={26} /></span>
             <span className="ob-nazev">Přidat</span>
           </button>
         )}
@@ -284,7 +285,7 @@ function VyberTlacitka({ c, polozky, onPridat, onZavrit }: { c: Ctx; polozky: Po
     const uz = mam.has(klicPolozky(p));
     return (
       <button key={klicPolozky(p)} type="button" className={`ov-tl ob-vyber ${uz ? 'aktivni' : ''}`} disabled={uz || plno} onClick={() => onPridat(p)}>
-        <span aria-hidden="true">{ikona}</span> {nazev}
+        <span className="ob-vyber-ikona" aria-hidden="true"><Znak z={ikona} velikost={18} /></span> {nazev}
         {uz && ' ✓'}
       </button>
     );
@@ -299,18 +300,18 @@ function VyberTlacitka({ c, polozky, onPridat, onZavrit }: { c: Ctx; polozky: Po
       <div className="ov-podnadpis">Efekty</div>
       <div className="ob-vyber-mrizka">{EFEKTY_SEZNAM.map((e) => nabidka({ t: 'efekt', k: e.typ }, e.ikona, e.popisek))}</div>
       <div className="ov-podnadpis">Zvuky</div>
-      <div className="ob-vyber-mrizka">{SYNTH_ZVUKY.map((z) => nabidka({ t: 'synth', k: z.klic }, '🔔', z.popisek))}</div>
+      <div className="ob-vyber-mrizka">{SYNTH_ZVUKY.map((z) => nabidka({ t: 'synth', k: z.klic }, 'zvonek', z.popisek))}</div>
       {c.stul.zvuky.length > 0 && (
         <>
           <div className="ov-podnadpis">Zvuky dobrodružství a z knihovny</div>
-          <div className="ob-vyber-mrizka">{c.stul.zvuky.map((z) => nabidka({ t: 'zvuk', id: z.id }, '🔊', z.nazev))}</div>
+          <div className="ob-vyber-mrizka">{c.stul.zvuky.map((z) => nabidka({ t: 'zvuk', id: z.id }, 'zvuk', z.nazev))}</div>
         </>
       )}
       {c.stul.presety.length > 0 && (
         <>
           <div className="ov-podnadpis">Připravené scény</div>
           <div className="ob-vyber-mrizka">
-            {[...c.stul.presety].sort((a, b) => a.poradi - b.poradi).map((p) => nabidka({ t: 'preset', id: p.id }, p.ikona || '🎬', p.nazev))}
+            {[...c.stul.presety].sort((a, b) => a.poradi - b.poradi).map((p) => nabidka({ t: 'preset', id: p.id }, p.ikona || 'sceny', p.nazev))}
           </div>
         </>
       )}
@@ -329,7 +330,7 @@ export function OblibenaMini({ c, rezimJednoduchy }: { c: Ctx; rezimJednoduchy: 
     <div className="ob-mini" role="toolbar" aria-label="Oblíbená tlačítka">
       {videt.map(({ p, d }) => (
         <button key={klicPolozky(p)} type="button" className={`ob-mini-tl ${d.aktivni ? 'aktivni' : ''}`} aria-label={d.nazev} onClick={() => void spustit(p, c)}>
-          <span aria-hidden="true">{d.ikona}</span>
+          <span aria-hidden="true"><Znak z={d.ikona} velikost={20} /></span>
           <span className="ob-mini-nazev">{d.nazev}</span>
         </button>
       ))}

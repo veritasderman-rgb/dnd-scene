@@ -4,6 +4,7 @@ import type { Udalost } from '../types';
 import { Sheet } from './Komponenty';
 import type { Ctx } from './Komponenty';
 import Tip from '../spolecne/Tip';
+import Ikona from '../spolecne/Ikona';
 import { Zvuky } from '../tv/zvuky';
 import { tvPripojena, useTvPripojena } from './useTvPripojena';
 
@@ -148,7 +149,7 @@ export function ZvukCilChip({ c }: { c: Ctx }) {
   return (
     <>
       <button type="button" className="zc-chip" onClick={() => setOtevreno(true)} aria-label={`Kde hraje zvuk: ${text}`}>
-        <span aria-hidden="true">🔊</span> {text}
+        <Ikona nazev="zvuk" velikost={16} /> {text}
       </button>
       {otevreno && (
         <Sheet nadpis="Kde hraje zvuk" onZavrit={() => setOtevreno(false)} siroky>

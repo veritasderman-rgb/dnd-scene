@@ -8,12 +8,13 @@ import { nacistOblibenePlaylisty } from './TabHudba';
 import { hudbaBezTv } from './ZvukCil';
 import { HudbaHlavniTlacitko, HudbaStavBlok, otevritVyberHudby, zapamatovatNazevHudby } from './hudbaStav';
 import PohledTv from './PohledTv';
+import Ikona from '../spolecne/Ikona';
 
 /** Tlačítko na konci jednoduché záložky: otevře plné menu (a hledání) se vším ostatním. */
 function Dalsi({ onDalsi, text }: { onDalsi: () => void; text: string }) {
   return (
     <button type="button" className="ov-tl siroke ov-dalsi" onClick={onDalsi}>
-      ⋯ {text}
+      <Ikona nazev="dalsi" velikost={18} /> {text}
     </button>
   );
 }

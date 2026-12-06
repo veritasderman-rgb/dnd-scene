@@ -24,35 +24,38 @@
   background: linear-gradient(#17130f, #120f0c); border-bottom: 1px solid var(--linka);
   position: sticky; top: 0; z-index: 50;
 }
-.hl-domu { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; flex-shrink: 0; max-width: 34vw; }
-.hl-logo { color: var(--zlato); font-size: 18px; }
-.hl-nazev { font: 600 15px/1.2 var(--font-nadpis); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hl-menu { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+.hl-domu { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; flex: 0 20 240px; min-width: 56px; max-width: 240px; }
+.hl-logo { color: var(--zlato); font-size: 18px; flex: none; }
+.hl-nazev { min-width: 0; font: 600 15px/1.2 var(--font-nadpis); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hl-menu { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; min-width: 0; margin-right: auto; }
 .hl-menu::-webkit-scrollbar { display: none; }
-.hl-menu a {
-  flex-shrink: 0; padding: 7px 11px; border-radius: 9px; color: var(--text-tlumeny);
-  text-decoration: none; font: 500 13.5px/1 var(--font-ui); border: 1px solid transparent; white-space: nowrap;
+.hl-menu a, .hl-menu .hl-hdmi {
+  position: relative; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-width: 40px; min-height: 40px; box-sizing: border-box; padding: 0 10px; border-radius: 9px; color: var(--text-tlumeny); background: none;
+  text-decoration: none; font: 500 13.5px/1 var(--font-ui); border: 1px solid transparent; white-space: nowrap; cursor: pointer;
 }
-.hl-menu a:hover { color: var(--text); background: var(--panel-2); }
+.hl-menu a:hover, .hl-menu .hl-hdmi:hover { color: var(--text); background: var(--panel-2); }
+.hl-menu a:focus-visible, .hl-menu .hl-hdmi:focus-visible { outline-offset: -2px; }
 .hl-menu a.aktivni { color: var(--zlato-svetle); border-color: var(--zlato); background: rgba(212,165,74,.08); }
-.hl-vpravo { display: flex; gap: 8px; flex-shrink: 0; }
+.hl-menu .ikv { flex: none; }
+/* užší displej: ikona s malým popiskem pod ní (na dotykovém displeji není tooltip) */
+.hl-menu a, .hl-menu .hl-hdmi { flex-direction: column; justify-content: center; gap: 2px; padding: 3px 7px; min-width: 52px; }
+.hl-menu .hl-text { font-size: 10px; line-height: 1.1; letter-spacing: .01em; white-space: nowrap; }
+.hl-vpravo { display: flex; gap: 8px; flex-shrink: 0; align-items: center; }
 .hl-ucet { display: flex; flex-shrink: 0; align-items: center; }
 .hl-ucet .uc-cip { min-height: 34px; }
-/* střední šířky (notebooky): kratší název a užší odkazy, aby se položky navigace neřezaly */
-@media (max-width: 1700px) {
-  .hl-domu { max-width: 22vw; }
-  .horni-lista { gap: 10px; }
-  .hl-menu { gap: 2px; }
-  .hl-menu a, .hl-menu .hl-hdmi { padding: 7px 8px; }
+@media (min-width: 1500px) {
+  .hl-menu .hl-text { font-size: inherit; line-height: inherit; }
+  .hl-menu a, .hl-menu .hl-hdmi { flex-direction: row; gap: 7px; padding: 0 11px; min-width: 0; }
 }
-@media (max-width: 1500px) {
-  .hl-domu { max-width: 17vw; }
-  .hl-menu a, .hl-menu .hl-hdmi { padding: 7px 7px; font-size: 13px; }
+@media (max-width: 1100px) {
+  .hl-domu { flex-basis: 170px; }
+  .horni-lista { gap: 10px; }
 }
 @media (max-width: 640px) {
   .horni-lista { gap: 8px; padding: 6px 8px; }
   .hl-nazev { display: none; }
-  .hl-menu a { padding: 7px 9px; font-size: 13px; }
+  .hl-domu { flex: none; min-width: 0; }
 }
 
 /* ---------- zpětná vazba / nahlášení chyby ---------- */

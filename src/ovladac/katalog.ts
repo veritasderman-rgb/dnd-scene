@@ -25,13 +25,13 @@ export interface Polozka {
 }
 
 export const TABY: { klic: Tab; popisek: string; ikona: string }[] = [
-  { klic: 'sceny', popisek: 'Scény', ikona: '🖼' },
-  { klic: 'mapy', popisek: 'Mapy', ikona: '🗺' },
-  { klic: 'boj', popisek: 'Boj', ikona: '⚔' },
-  { klic: 'efekty', popisek: 'Efekty', ikona: '⚡' },
-  { klic: 'hudba', popisek: 'Hudba', ikona: '♪' },
-  { klic: 'text', popisek: 'Text', ikona: '✎' },
-  { klic: 'scenar', popisek: 'Scénář', ikona: '📜' },
+  { klic: 'sceny', popisek: 'Scény', ikona: 'sceny' },
+  { klic: 'mapy', popisek: 'Mapy', ikona: 'mapy' },
+  { klic: 'boj', popisek: 'Boj', ikona: 'boj' },
+  { klic: 'efekty', popisek: 'Efekty', ikona: 'blesk' },
+  { klic: 'hudba', popisek: 'Hudba', ikona: 'hudba' },
+  { klic: 'text', popisek: 'Text', ikona: 'upravit' },
+  { klic: 'scenar', popisek: 'Scénář', ikona: 'scenar' },
 ];
 
 export const SKUPINY_MENU: SkupinaMenu[] = ['Příprava', 'Během hry', 'Hráči', 'Záznamy', 'Nastavení', 'Další stránky'];

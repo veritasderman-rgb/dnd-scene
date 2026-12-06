@@ -3,6 +3,7 @@ import { api, apiZalohy, ChybaApi, odkazTv } from '../api';
 import { ZpetnaVazbaTlacitko } from '../spolecne/ZpetnaVazba';
 import { ZalohyDobrodruzstvi } from '../sprava/Zalohy';
 import HorniLista from '../spolecne/HorniLista';
+import Ikona, { Znak } from '../spolecne/Ikona';
 import Hledani from '../ovladac/Hledani';
 import { Listek, PinVyzva, Sheet } from '../ovladac/Komponenty';
 import { HASHE, POLOZKY, SKUPINY_MENU, TABY } from '../ovladac/katalog';
@@ -52,11 +53,11 @@ function jeTextovePole(el: EventTarget | null) {
 
 /** Záložky jednoduchého ovladače (zbytek je přes tlačítko Další). */
 const JEDNODUCHE_TABY: { klic: Tab; popisek: string; ikona: string }[] = [
-  { klic: 'sceny', popisek: 'Scény', ikona: '🖼' },
-  { klic: 'hudba', popisek: 'Hudba', ikona: '♪' },
-  { klic: 'mapy', popisek: 'Mapa', ikona: '🗺' },
-  { klic: 'boj', popisek: 'Boj', ikona: '⚔' },
-  { klic: 'scenar', popisek: 'Scénář', ikona: '📜' },
+  { klic: 'sceny', popisek: 'Scény', ikona: 'sceny' },
+  { klic: 'hudba', popisek: 'Hudba', ikona: 'hudba' },
+  { klic: 'mapy', popisek: 'Mapa', ikona: 'mapy' },
+  { klic: 'boj', popisek: 'Boj', ikona: 'boj' },
+  { klic: 'scenar', popisek: 'Scénář', ikona: 'scenar' },
 ];
 /** Záložky, které mají v jednoduchém režimu odlehčenou podobu (Boj a Scénář jsou stejné jako v plném). */
 const ZJEDNODUSENE: Tab[] = ['sceny', 'hudba', 'mapy'];
@@ -410,7 +411,7 @@ export default function Ovladac({ id }: { id: string }) {
           aktivni="ovladac"
           vpravo={
             <button type="button" className="ov-tl maly ov-hledat" onClick={() => setHledani(true)} title="Hledat sekci nebo akci (klávesa /)">
-              <span aria-hidden="true">🔍</span> Hledat…
+              <Ikona nazev="hledat" velikost={16} /> Hledat…
               <kbd>/</kbd>
             </button>
           }
@@ -452,12 +453,12 @@ export default function Ovladac({ id }: { id: string }) {
         )}
         {!velke && (
           <button type="button" className="ov-tl maly ov-hledat" aria-label="Hledat sekci nebo akci" title="Hledat sekci nebo akci" onClick={() => setHledani(true)}>
-            <span aria-hidden="true">🔍</span>
+            <Ikona nazev="hledat" velikost={18} />
             <span className="ov-hledat-text"> Hledat…</span>
           </button>
         )}
         <button type="button" className="ov-tl maly" aria-label="Menu: příprava, hráči, záznamy a další stránky" onClick={() => setMenu(true)}>
-          ⋯
+          <Ikona nazev="dalsi" velikost={20} />
         </button>
       </header>
 
@@ -499,7 +500,7 @@ export default function Ovladac({ id }: { id: string }) {
             {jednoduchy && napoveda && (
               <div className="ov-rezim-napoveda" role="note">
                 <p>
-                  <b>Jednoduchý ovladač.</b> Vidíš jen to nejdůležitější. Všechno ostatní najdeš pod tlačítkem <b>Další</b>, nebo přepni nahoře na <b>Vše</b>.
+                  <b>Jednoduchý ovladač:</b> jen to nejdůležitější. Zbytek najdeš pod tlačítkem <b>Další</b>, nebo přepni na <b>Vše</b>.
                 </p>
                 <div className="ov-dva">
                   <button type="button" className="ov-tl zlate" onClick={zavritNapovedu}>
@@ -548,13 +549,13 @@ export default function Ovladac({ id }: { id: string }) {
                   if (t.klic !== 'text') setPredvolba(null);
                 }}
               >
-                <span className="ov-nav-ikona">{t.ikona}</span>
+                <span className="ov-nav-ikona"><Znak z={t.ikona} velikost={22} /></span>
                 {t.popisek}
               </button>
             ))}
             {jednoduchy && (
               <button type="button" className={naVicNaviguji ? 'aktivni' : ''} onClick={otevritMenu} aria-label="Další: celé menu a hledání">
-                <span className="ov-nav-ikona">⋯</span>
+                <span className="ov-nav-ikona"><Ikona nazev="dalsi" velikost={22} /></span>
                 Další
               </button>
             )}
@@ -573,7 +574,7 @@ export default function Ovladac({ id }: { id: string }) {
             <small>{jednoduchy ? 'Jednoduchý: 5 záložek a jen to podstatné.' : 'Vše: všechny záložky a nastavení.'}</small>
           </div>
           <button type="button" className="ov-tl siroke ov-menu-hledat" style={{ marginTop: 0 }} onClick={() => { setMenu(false); setHledani(true); }}>
-            🔍 Hledat sekci nebo akci…
+            <Ikona nazev="hledat" velikost={18} /> Hledat sekci nebo akci…
           </button>
           {SKUPINY_MENU.map((sk) => {
             const pol = POLOZKY.filter((p) => p.menu === sk);

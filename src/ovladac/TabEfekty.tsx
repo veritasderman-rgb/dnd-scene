@@ -3,6 +3,7 @@ import { api } from '../api';
 import type { Atmosfera, Nadech, Udalost } from '../types';
 import { haptika, Posuvnik, Sekce, Segment } from './Komponenty';
 import Tip from '../spolecne/Tip';
+import Ikona, { type NazevIkony } from '../spolecne/Ikona';
 import type { Ctx } from './Komponenty';
 import CasPocasi from './CasPocasi';
 import KnihovnaVyber, { usePrehravac, ZVUKY_RYCHLE } from './KnihovnaVyber';
@@ -10,13 +11,13 @@ import { SYNTH_ZVUKY as SYNTH } from './konstanty';
 import Reakce from './Reakce';
 import { posliUdalost, ZvukCilChip } from './ZvukCil';
 
-const EFEKTY: { typ: 'blesk' | 'otres' | 'zasah' | 'vybuch' | 'kouzlo' | 'leceni'; popisek: string; ikona: string; barva: string }[] = [
-  { typ: 'blesk', popisek: 'Blesk', ikona: '⚡', barva: '#f0e08a' },
-  { typ: 'otres', popisek: 'Otřes', ikona: '🌋', barva: '#c28a4a' },
-  { typ: 'zasah', popisek: 'Zásah', ikona: '🩸', barva: '#d8453b' },
-  { typ: 'vybuch', popisek: 'Výbuch', ikona: '💥', barva: '#f08a2e' },
-  { typ: 'kouzlo', popisek: 'Kouzlo', ikona: '✨', barva: '#a982f5' },
-  { typ: 'leceni', popisek: 'Léčení', ikona: '💚', barva: '#6fcf6a' },
+const EFEKTY: { typ: 'blesk' | 'otres' | 'zasah' | 'vybuch' | 'kouzlo' | 'leceni'; popisek: string; ikona: NazevIkony; barva: string }[] = [
+  { typ: 'blesk', popisek: 'Blesk', ikona: 'blesk', barva: '#f0e08a' },
+  { typ: 'otres', popisek: 'Otřes', ikona: 'otres', barva: '#c28a4a' },
+  { typ: 'zasah', popisek: 'Zásah', ikona: 'zasah', barva: '#d8453b' },
+  { typ: 'vybuch', popisek: 'Výbuch', ikona: 'vybuch', barva: '#f08a2e' },
+  { typ: 'kouzlo', popisek: 'Kouzlo', ikona: 'kouzlo', barva: '#a982f5' },
+  { typ: 'leceni', popisek: 'Léčení', ikona: 'leceni', barva: '#6fcf6a' },
 ];
 
 const ATMOSFERY: { klic: Atmosfera; popisek: string }[] = [
@@ -116,7 +117,7 @@ export default function TabEfekty({ c }: { c: Ctx }) {
               style={{ ['--akcent' as string]: e.barva }}
               onClick={() => poslat({ typ: e.typ }, e.typ)}
             >
-              <span className="ef-ikona">{e.ikona}</span>
+              <span className="ef-ikona"><Ikona nazev={e.ikona} velikost={30} tah={1.6} /></span>
               <span>{e.popisek}</span>
             </button>
           ))}
