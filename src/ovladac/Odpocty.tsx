@@ -28,7 +28,7 @@ export default function Odpocty({ c }: { c: Ctx }) {
     if (!n) return;
     const o = novyOdpocet(n, kola, { tokenId: tokenId || null, stav: tokenId && klicStavu ? klicStavu : null, verejny });
     c.zmenit({ odpocty: [...odpocty, o] });
-    c.denik(`Odpočet: ${o.nazev} (${kolaText(o.zbyva)})`, 'kolo');
+    c.denik(`Odpočet kol: ${o.nazev} (${kolaText(o.zbyva)})`, 'kolo');
     if (o.tokenId && o.stav && mapa) {
       const novy = pridatStavNaZeton(tokeny, o.tokenId, o.stav);
       if (novy) {
@@ -62,9 +62,9 @@ export default function Odpocty({ c }: { c: Ctx }) {
   const prepnoutVerejny = (o: Odpocet) => c.zmenit({ odpocty: odpocty.map((x) => (x.id === o.id ? { ...x, verejny: !x.verejny } : x)) });
 
   return (
-    <Sekce klic="odpocty" tip="Odpočet se zkracuje o 1 s každým novým kolem boje. Hodí se pro trvání kouzel, jedů a dalších efektů. Když vyprší, může z žetonu sám zmizet přiřazený stav." nadpis="Odpočty" extra={<span className="tx-stav">{odpocty.length ? `Aktivní: ${odpocty.length}` : 'Žádné'}</span>}>
+    <Sekce klic="odpocty" tip="Odpočet se zkracuje o 1 s každým novým kolem boje. Hodí se pro trvání kouzel, jedů a dalších efektů. Když vyprší, může z žetonu sám zmizet přiřazený stav." nadpis="Odpočet kol" extra={<span className="tx-stav">{odpocty.length ? `Aktivní: ${odpocty.length}` : 'Žádné'}</span>}>
       {odpocty.length === 0 ? (
-        <p className="ov-prazdno">Žádné odpočty. Přidej třeba kouzlo na 10 kol nebo jed na 3 kola.</p>
+        <p className="ov-prazdno">Žádný odpočet kol. Přidej třeba kouzlo na 10 kol nebo jed na 3 kola.</p>
       ) : (
         <ul className="od-seznam">
           {odpocty.map((o) => {

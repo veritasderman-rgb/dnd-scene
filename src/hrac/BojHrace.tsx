@@ -138,7 +138,7 @@ export default function BojHrace({ ini, odpocty, tokeny, ja, mojeIds, naTahuJa, 
 
       {verejne.length > 0 && (
         <section className="hr-karta hr-odpocty">
-          <h3>Odpočty</h3>
+          <h3>Odpočet kol</h3>
           <ul>
             {verejne.map((o) => (
               <li key={o.id} className={o.zbyva <= 1 ? 'posledni' : ''}>

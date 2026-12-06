@@ -240,7 +240,7 @@ export default function TabBoj({ c }: { c: Ctx }) {
       <LosovaniKarta c={c} />
 
       <Sekce klic="hraci-boj" nadpis="Hráči">
-        <p className="ov-napoveda">Osobní odkazy hráčů, pozvánky e-mailem a nastavení pohledu hráčů na telefonu.</p>
+        <p className="ov-napoveda">Osobní odkazy hráčů, pozvánky e-mailem a zapnutí hráčských telefonů.</p>
         <button type="button" className="ov-tl siroke" style={{ marginTop: 0 }} onClick={c.otevritHrace}>
           👥 Správa hráčů a odkazů
         </button>
@@ -269,11 +269,16 @@ export default function TabBoj({ c }: { c: Ctx }) {
           />
         )}
 
-      <a className="ov-tl siroke" href={`/boj/${c.id}`} style={{ marginBottom: 10, textAlign: 'center', textDecoration: 'none' }} title="Bojová obrazovka pro iPad na šířku nebo počítač">⚔ Bojový režim (obrazovka)</a>
       {ini.zapnuta ? (
         <>
+          <section className="bt-start bezi" aria-label="Stav boje">
+            <h2>⚔ Boj běží – kolo {ini.kolo}</h2>
+            <a className="bt-velka-mapa" href={`/boj/${c.id}`} title="Velká mapa boje – pro notebook a iPad">
+            Otevřít Velkou mapu boje (notebook / iPad)
+        </a>
+          </section>
           <BojTah c={c} onTah={posunout} onUkoncit={() => setUkoncovani(true)} />
-          <Zbalitelna klic="sprava-iniciativy" nadpis="Správa iniciativy" napoveda="Pořadí, přidávání bojovníků, sady nepřátel, odpočty, hráči a kostky">
+          <Zbalitelna klic="sprava-iniciativy" nadpis="Správa iniciativy" napoveda="Pořadí, přidávání bojovníků, sady nepřátel, odpočet kol, hráči a kostky">
             {sprava}
           </Zbalitelna>
         </>

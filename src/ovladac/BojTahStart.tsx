@@ -100,8 +100,8 @@ export default function BojTahStart({ c }: { c: Ctx }) {
   };
 
   return (
-    <section className="bt-start" aria-label="Zahájit boj">
-      <h2>⚔ Zahájit boj</h2>
+    <section className="bt-start" aria-label="Boj na telefonu">
+      <h2>⚔ Boj na telefonu</h2>
       {!mapa ? (
         <p>TV teď neukazuje mapu. Spusť mapu se žetony v záložce Mapy, nebo přidej bojovníky ručně ve Správě iniciativy níže.</p>
       ) : kandidati.length === 0 ? (
@@ -185,6 +185,9 @@ export default function BojTahStart({ c }: { c: Ctx }) {
           ▶ Pokračovat v rozehraném boji ({ini.polozky.length})
         </button>
       )}
+      <a className="bt-velka-mapa" href={`/boj/${c.id}`} title="Velká mapa boje – pro notebook a iPad">
+        Otevřít Velkou mapu boje (notebook / iPad)
+      </a>
     </section>
   );
 }

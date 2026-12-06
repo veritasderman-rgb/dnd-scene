@@ -115,7 +115,7 @@ export default function UkoncitBoj({
           <Volba k="ponechatHrace" nadpis="Ponechat hráče v seznamu" popis="Pro další boj zůstanou jen hráči (s nulovou hodnotou)." vypnuto={!v.vymazatIniciativu} />
           <Volba k="mrtveZMapy" nadpis="Odstranit poražené nepřátele z mapy" popis={mapa ? (mapa.mrtvi.length ? mapa.mrtvi.join(', ') : 'Na mapě nikdo poražený není.') : mapaId ? 'Načítám mapu…' : 'Boj neprobíhá na mapě.'} vypnuto={!mapaId || v.vsechnyNeprateleZMapy} />
           <Volba k="vsechnyNeprateleZMapy" nadpis="Odstranit z mapy všechny nepřátele" popis="I živé – utekli, vzdali se, boj skončil jinak." vypnuto={!mapaId} />
-          <Volba k="smazatOdpocty" nadpis="Smazat odpočty v kolech" popis={odpocty.length ? `Aktivní odpočty: ${odpocty.length}` : 'Žádné odpočty neběží.'} />
+          <Volba k="smazatOdpocty" nadpis="Smazat odpočet kol" popis={odpocty.length ? `Běžící odpočty kol: ${odpocty.length}` : 'Žádný odpočet kol neběží.'} />
           <Volba k="sundatBojoveStavy" nadpis="Sundat bojové stavy ze žetonů" popis="Omráčení, koncentrace, ležící, uchopený… Zranění, bezvědomí, otrava a vyčerpání zůstanou." vypnuto={!mapaId} />
         </div>
         <p className="ub-pozn">Do deníku se zapíše souhrn: kolik kol boj trval a kdo padl.</p>

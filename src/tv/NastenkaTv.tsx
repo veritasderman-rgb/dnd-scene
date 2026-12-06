@@ -4,7 +4,7 @@ import { api } from '../api';
 import type { Nastenka } from '../types';
 import NastenkaZobrazeni from '../nastenka/NastenkaZobrazeni';
 
-/** Nástěnka zjištění přes celou obrazovku (jen veřejné karty). Data se obnoví při změně verze dobrodružství. */
+/** Nástěnka stop přes celou obrazovku (jen veřejné karty). Data se obnoví při změně verze dobrodružství. */
 export default function NastenkaTv({ stulId, verze, viditelna }: { stulId: string; verze: number | undefined; viditelna: boolean }) {
   const [data, setData] = useState<Nastenka | null>(null);
   const [pripojena, setPripojena] = useState(false);
@@ -37,7 +37,7 @@ export default function NastenkaTv({ stulId, verze, viditelna }: { stulId: strin
     <div className={`tv-nastenka ${ukaz ? 'zobrazen' : ''}`} aria-hidden>
       <div className="tv-nastenka-plocha">{data && <NastenkaZobrazeni karty={data.karty} nite={data.nite} />}</div>
       <div className="tv-nastenka-vinjeta" />
-      <div className="tv-nastenka-titul">Nástěnka zjištění</div>
+      <div className="tv-nastenka-titul">Nástěnka stop</div>
     </div>
   );
 }

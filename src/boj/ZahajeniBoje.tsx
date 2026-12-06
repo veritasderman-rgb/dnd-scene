@@ -180,7 +180,8 @@ export default function ZahajeniBoje({ stul, mapa, ini, onIniciativa, onTokeny, 
   return (
     <div className="bjz">
       <header className="bjz-hlava">
-        <h1>Zahájit boj</h1>
+        <h1>Velká mapa boje</h1>
+        <p className="bjz-hint">Ovládat můžeš i z telefonu – záložka Boj.</p>
         <p>Hráči házejí fyzicky a hodnotu napíšou do telefonu, nebo ji zadáš ty. Nepřátelům hodí iniciativu aplikace (d20 + bonus ze statbloku).</p>
       </header>
 

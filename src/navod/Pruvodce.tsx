@@ -171,7 +171,7 @@ export default function Pruvodce({ id, onZpet, onPrejmenovano }: { id: string; o
     { klic: 'handouty', nazev: 'Handouty', n: stul.handouty.length, kde: 'Ovladač → Handouty', href: `/ovladac/${id}#handouty` },
     { klic: 'zahady', nazev: 'Pasti a hádanky', n: stul.zahady.length, kde: 'Ovladač → Text → Pasti a hádanky', href: `/ovladac/${id}#zahady` },
     { klic: 'cutsceny', nazev: 'Cut-scény', n: stul.cutsceny.length, kde: 'Ovladač → Cut-scény', href: `/ovladac/${id}#cutsceny` },
-    ...(data.nastenka != null ? [{ klic: 'nastenka', nazev: 'Nástěnka zjištění', n: data.nastenka, kde: 'Nástěnka', href: `/nastenka/${id}` }] : []),
+    ...(data.nastenka != null ? [{ klic: 'nastenka', nazev: 'Nástěnka stop', n: data.nastenka, kde: 'Nástěnka', href: `/nastenka/${id}` }] : []),
   ];
   const nepovinneHotovo = nepovinneDrobnosti.some((x) => x.n > 0) || preskocit;
   const tvBezi = stul.stav.info.tvAktivni ? Date.now() - new Date(stul.stav.info.tvAktivni).getTime() < 3 * 60 * 1000 : false;
@@ -317,7 +317,7 @@ export default function Pruvodce({ id, onZpet, onPrejmenovano }: { id: string; o
           }
         >
           {!stul.stav.hraci.zapnuto && hraci && hraci.length > 0 && (
-            <p className="pr-poznamka">Pohled hráčů je zatím vypnutý. Zapneš ho v ovladači v části Hráči, jinak uvidí hráči jen prázdnou stránku.</p>
+            <p className="pr-poznamka">Hráčské telefony jsou zatím vypnuté. Zapneš je v ovladači v části Hráči (přepínač Hráčské telefony), jinak uvidí hráči jen prázdnou stránku. Samy se zapnou při přidání prvního hráče.</p>
           )}
         </Krok>
 

@@ -403,7 +403,7 @@ function OdpoctyZetonu({ t, odpocty, onPridat, onSmazat }: { t: Token; odpocty: 
   };
   return (
     <div className="me-odpocty">
-      <h4 className="me-podnadpis">Odpočty</h4>
+      <h4 className="me-podnadpis">Odpočet kol</h4>
       {moje.length === 0 && !otevrene && <p className="me-odpocty-prazdne">Žádný odpočet u tohoto žetonu.</p>}
       {moje.map((o) => (
         <div key={o.id} className="me-odpocet">

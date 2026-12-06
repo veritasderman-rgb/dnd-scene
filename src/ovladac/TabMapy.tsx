@@ -184,7 +184,7 @@ export default function TabMapy({ c }: { c: Ctx }) {
         <Prepinac zapnuto={stav.nastenka.viditelna} onZmena={(v) => c.zmenit({ nastenka: { viditelna: v } })} popisek="Nástěnka na TV" tip="Ukáže na TV nástěnku zjištění: stopy, postavy a nitě mezi nimi." />
         <div className="ov-dva" style={{ marginTop: 12 }}>
           <a className="ov-tl" href={`/nastenka/${id}`}>
-            🧵 Nástěnka zjištění
+            🧵 Nástěnka stop
           </a>
           <a className="ov-tl" href={`/generator/${id}`}>
             🎲 Generátor dungeonu

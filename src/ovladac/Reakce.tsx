@@ -155,7 +155,7 @@ export default function Reakce({ c }: { c: Ctx }) {
   };
 
   return (
-    <Sekce klic="reakce" tip="TV sama přehraje efekt, zvuk nebo text, když nastane vybraná událost: přirozená 20 nebo 1, smrt, nové kolo nebo začátek boje." nadpis="Automatické reakce">
+    <Sekce klic="reakce" tip="TV sama přehraje efekt, zvuk nebo text, když nastane vybraná událost: přirozená 20 nebo 1, smrt, nové kolo nebo začátek boje." nadpis="Efekty na TV při 20, smrti a novém kole">
       <p className="ov-prazdno rk-napoveda">TV na tyto události zareaguje sama.</p>
       {reakce.length === 0 ? (
         <p className="ov-prazdno">Žádné reakce. Přidej první.</p>

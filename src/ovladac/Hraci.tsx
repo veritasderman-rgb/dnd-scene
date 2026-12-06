@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import type { Mapa, Token, Ucastnik } from '../types';
 import { sloucitStav } from '../types';
 import Tip from '../spolecne/Tip';
 import { Prepinac, Sheet } from './Komponenty';
-import HraciPridani, { BARVY_HRACU, JE_EMAIL } from './HraciPridani';
+import HraciPridani, { BARVY_HRACU, JE_EMAIL, zapnoutTelefonyPoPrvnimHraci } from './HraciPridani';
 import { PozvankySheet, QrSheet } from './HraciPozvanky';
 export { BARVY_HRACU };
 import type { Ctx } from './Komponenty';
@@ -112,7 +112,10 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
       const zaklad = { jmeno: forma.jmeno.trim(), postava: forma.postava.trim(), email: forma.email.trim(), barva: forma.barva };
       const puvodni = forma.id != null ? (hraci ?? []).find((x) => x.id === forma.id) : undefined;
       if (forma.id != null) await api.upravitHrace(c.id, forma.id, { ...zaklad, ...forma.profil, zeton: forma.zeton });
-      else await api.ulozitHrace(c.id, { ...zaklad, zeton: forma.zeton, portret: forma.profil.portret });
+      else {
+        await api.ulozitHrace(c.id, { ...zaklad, zeton: forma.zeton, portret: forma.profil.portret });
+        zapnoutTelefonyPoPrvnimHraci(c, hraci?.length ?? 0);
+      }
       setForma(null);
       c.obnovit();
       await nacist();
@@ -198,14 +201,14 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
   };
 
   const novyOdkaz = async (h: Ucastnik) => {
-    if (!window.confirm(`Vytvořit hráči ${h.jmeno} nový odkaz? Starý odkaz přestane fungovat a pozvánka se bude muset poslat znovu.`)) return;
+    if (!window.confirm(`Vyměnit odkaz hráče ${h.jmeno}? Starý odkaz přestane fungovat (kdo ho má, neuvidí nic) a pozvánku s novým odkazem budeš muset poslat znovu.`)) return;
     setPracuje(`klic${h.id}`);
     try {
       await api.novyOdkazHrace(c.id, h.id);
-      c.info(`Nový odkaz vytvořen: ${h.jmeno}`);
+      c.info(`Odkaz vyměněn: ${h.jmeno}`);
       await nacist();
     } catch (e) {
-      c.chyba('Nepodařilo se vytvořit nový odkaz', e);
+      c.chyba('Nepodařilo se vyměnit odkaz', e);
     }
     setPracuje(null);
   };
@@ -262,7 +265,7 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
     setPracuje(null);
   };
 
-  const nastavit = (zmena: Partial<typeof nastaveni>) => c.zmenit({ hraci: { ...nastaveni, ...zmena } });
+  const nastavit = (zmena: Partial<typeof nastaveni>) => c.zmenit({ hraci: { ...nastaveni, ...zmena, ...('zapnuto' in zmena ? { nastavenoRucne: true } : {}) } });
 
   const umiSdilet = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   const seznam = hraci ?? [];
@@ -275,15 +278,31 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
     <Sheet nadpis="Hráči" onZavrit={onZavrit} plny siroky>
       <p className="hr-napoveda">Každý hráč dostane vlastní odkaz. V telefonu uvidí mapu, handouty a iniciativu, hází kostkou a hýbe jen svou postavou.</p>
 
+      {!nastaveni.zapnuto && seznam.length > 0 && (
+        <div className="hr-varovani" role="alert">
+          <span>
+            <b>Hráčské telefony jsou vypnuté.</b> Osobní odkazy hráčů zatím nic neukazují.
+          </span>
+          <button type="button" className="ov-tl zlate" style={{ marginTop: 0 }} onClick={() => nastavit({ zapnuto: true })}>
+            Zapnout
+          </button>
+        </div>
+      )}
+
       <div className={`hr-pohled ${nastaveni.zapnuto ? 'zap' : ''}`}>
-        <Prepinac
-          zapnuto={nastaveni.zapnuto}
-          onZmena={(v) => nastavit({ zapnuto: v })}
-          popisek="Pohled hráčů zapnutý"
-          tip="Když je zapnutý, osobní odkazy hráčů ukazují mapu, handouty, iniciativu a jejich postavu. Když je vypnutý, odkazy fungují, ale nic neukážou. Hodí se vypnout mezi sezeními."
-        />
+        <div className="hr-pohled-radek">
+          <Prepinac
+            zapnuto={nastaveni.zapnuto}
+            onZmena={(v) => nastavit({ zapnuto: v })}
+            popisek="Hráčské telefony"
+            tip="Když jsou zapnuté, osobní odkazy hráčů ukazují mapu, handouty, iniciativu a jejich postavu. Když jsou vypnuté, odkazy fungují, ale nic neukážou. Hodí se vypnout mezi sezeními."
+          />
+          <span className={`hr-pohled-badge ${nastaveni.zapnuto ? 'zap' : ''}`} aria-hidden="true">
+            {nastaveni.zapnuto ? 'zapnuto' : 'vypnuto'}
+          </span>
+        </div>
         <p className="hr-pohled-stav" aria-live="polite">
-          {nastaveni.zapnuto ? 'Hráči teď na telefonech vidí svůj pohled.' : 'Vypnuto: osobní odkazy zatím nic neukazují. Zapni před začátkem hry.'}
+          {nastaveni.zapnuto ? 'Hráči teď na telefonech vidí mapu a svou postavu.' : 'Vypnuto: osobní odkazy zatím nic neukazují. Zapni před začátkem hry.'}
         </p>
       </div>
 
@@ -380,7 +399,6 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
           const moje = zetonyHrace(tokeny, h.id);
           const volne = tokeny.filter((t) => String(t.hrac ?? '') !== String(h.id));
           const hracske = volne.filter((t) => t.kategorie === 'hrac');
-          const ostatni = volne.filter((t) => t.kategorie !== 'hrac');
           const popisZetonu = (t: Token) => {
             const maJineho = t.hrac != null && String(t.hrac) !== '';
             const jiny = maJineho ? seznam.find((x) => String(x.id) === String(t.hrac)) : null;
@@ -396,12 +414,6 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
                   <span>{h.postava || 'bez postavy'}</span>
                   {h.email && <small>{h.email}</small>}
                 </div>
-                <button type="button" className="ov-tl maly" onClick={() => upravit(h)} aria-label={`Upravit hráče ${h.jmeno}`}>
-                  ✎
-                </button>
-                <button type="button" className="ov-tl maly nebezpecne" disabled={pracuje === `smaz${h.id}`} onClick={() => smazat(h)} aria-label={`Smazat hráče ${h.jmeno}`}>
-                  🗑
-                </button>
               </div>
               <div className="hr-stavy" aria-label={`Stav hráče ${h.jmeno}`}>
                 {!h.email ? (
@@ -411,46 +423,67 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
                 ) : (
                   <span className="hr-stitek">pozvánka neodeslána</span>
                 )}
-                <span className={`hr-stitek ${nastaveni.zapnuto ? 'ok' : 'varovani'}`}>{nastaveni.zapnuto ? 'pohled zapnutý' : 'pohled vypnutý'}</span>
+                <span className={`hr-stitek ${nastaveni.zapnuto ? 'ok' : 'varovani'}`}>{nastaveni.zapnuto ? 'telefony zapnuty' : 'telefony vypnuty'}</span>
                 {mapaId != null && (
                   <span className={`hr-stitek ${moje.length ? 'ok' : ''}`}>{moje.length ? `žeton: ${moje.map((t) => t.nazev || 'Žeton').join(', ')}` : 'není na mapě'}</span>
                 )}
               </div>
 
+              <div className="hr-akce">
+                <button
+                  type="button"
+                  className="ov-tl hr-na-mapu"
+                  disabled={mapaId == null || pracuje === `mapa${h.id}`}
+                  onClick={() => void naMapu([h])}
+                  title={mapaId == null ? 'Dobrodružství nemá žádnou mapu' : moje.length ? 'Obnoví obrázek a jméno žetonu na vybrané mapě' : 'Položí žeton hráče na vybranou mapu'}
+                >
+                  {pracuje === `mapa${h.id}` ? 'Pokládám…' : moje.length ? '🗺 Žeton (obnovit)' : '🗺 Na mapu'}
+                </button>
+                <button type="button" className="ov-tl" onClick={() => kopirovat(h)} title="Zkopíruje osobní odkaz hráče">
+                  🔗 Odkaz
+                </button>
+                <button type="button" className="ov-tl" onClick={() => upravit(h)} aria-label={`Upravit hráče ${h.jmeno}`}>
+                  ✎ Upravit
+                </button>
+                <ViceMenu
+                  nadpis={h.jmeno}
+                  polozky={[
+                    { klic: 'qr', popisek: 'QR kód', onClick: () => setQr(h) },
+                    ...(umiSdilet ? [{ klic: 'sdilet', popisek: 'Sdílet odkaz', onClick: () => void sdilet(h) }] : []),
+                    {
+                      klic: 'pozvat',
+                      popisek: h.pozvano ? 'Poslat pozvánku znovu' : 'Poslat pozvánku',
+                      onClick: () => void pozvat(h),
+                      disabled: !h.email || pracuje === `poz${h.id}`,
+                      title: h.email ? undefined : 'Hráč nemá vyplněný e-mail',
+                    },
+                    { klic: 'odkaz', popisek: 'Vyměnit odkaz', onClick: () => void novyOdkaz(h), disabled: pracuje === `klic${h.id}`, title: 'Starý odkaz přestane fungovat' },
+                    { klic: 'zprava', popisek: '✉ Napsat soukromě', onClick: () => setZprava(h) },
+                    { klic: 'vizitka', popisek: '🪪 Vizitka na TV', onClick: () => vizitka(h) },
+                    { klic: 'smazat', popisek: '🗑 Smazat hráče…', onClick: () => void smazat(h), disabled: pracuje === `smaz${h.id}`, nebezpecne: true },
+                  ]}
+                />
+              </div>
+
               {mapaId != null && (
                 <div className="hr-zeton">
-                  <button type="button" className="ov-tl hr-na-mapu" disabled={pracuje === `mapa${h.id}`} onClick={() => void naMapu([h])} title={moje.length ? 'Obnoví obrázek a jméno žetonu na vybrané mapě' : 'Položí žeton hráče na vybranou mapu'}>
-                    {pracuje === `mapa${h.id}` ? 'Pokládám…' : moje.length ? '🗺 Na mapu (obnovit)' : '🗺 Na mapu'}
-                  </button>
                   <label className="ov-pole-radek">
                     <span>Žeton na mapě{mapaNazev ? ` (${mapaNazev})` : ''}</span>
                     <select
                       value=""
-                      disabled={pracuje === `zet${h.id}` || volne.length === 0}
+                      disabled={pracuje === `zet${h.id}` || hracske.length === 0}
                       onChange={(e) => e.target.value && prirazeni(h, e.target.value, true)}
                       aria-label={`Přiřadit žeton hráči ${h.jmeno}`}
                     >
-                      <option value="">{volne.length === 0 ? (tokeny.length ? 'všechny žetony už má' : 'mapa nemá žetony') : '＋ přiřadit žeton…'}</option>
-                      {hracske.length > 0 && (
-                        <optgroup label="Žetony hráčů">
-                          {hracske.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {popisZetonu(t)}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      {ostatni.length > 0 && (
-                        <optgroup label="Ostatní žetony">
-                          {ostatni.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {popisZetonu(t)}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
+                      <option value="">{hracske.length === 0 ? (moje.length ? 'žádný další žeton hráče' : 'není co přiřadit') : '＋ přiřadit žeton…'}</option>
+                      {hracske.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {popisZetonu(t)}
+                        </option>
+                      ))}
                     </select>
                   </label>
+                  {hracske.length === 0 && moje.length === 0 && <small className="hr-bez-zetonu">Na této mapě není žádný žeton hráče – polož ho tlačítkem Na mapu</small>}
                   {moje.length > 0 && (
                     <div className="hr-zetony-chips">
                       {moje.map((t) => (
@@ -462,38 +495,6 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
                   )}
                 </div>
               )}
-
-              <div className="hr-akce">
-                <button type="button" className="ov-tl" onClick={() => kopirovat(h)}>
-                  Kopírovat odkaz
-                </button>
-                {umiSdilet && (
-                  <button type="button" className="ov-tl" onClick={() => sdilet(h)}>
-                    Sdílet
-                  </button>
-                )}
-                <button type="button" className="ov-tl" onClick={() => setQr(h)}>
-                  QR kód
-                </button>
-                <button
-                  type="button"
-                  className="ov-tl"
-                  disabled={!h.email || pracuje === `poz${h.id}`}
-                  onClick={() => pozvat(h)}
-                  title={h.email ? (h.pozvano ? 'Poslat pozvánku znovu' : 'Poslat pozvánku e-mailem') : 'Hráč nemá vyplněný e-mail'}
-                >
-                  {pracuje === `poz${h.id}` ? 'Odesílám…' : h.pozvano ? 'Poslat znovu' : 'Poslat pozvánku'}
-                </button>
-                <button type="button" className="ov-tl" disabled={pracuje === `klic${h.id}`} onClick={() => novyOdkaz(h)} title="Starý odkaz přestane fungovat">
-                  Nový odkaz
-                </button>
-                <button type="button" className="ov-tl" onClick={() => setZprava(h)}>
-                  ✉ Napsat soukromě
-                </button>
-                <button type="button" className="ov-tl" onClick={() => vizitka(h)}>
-                  🪪 Vizitka na TV
-                </button>
-              </div>
             </li>
           );
         })}
@@ -508,6 +509,65 @@ export default function Hraci({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
       {qr && <QrSheet hrac={qr} onZavrit={() => setQr(null)} />}
       {pozvanky && <PozvankySheet c={c} hraci={seznam} onZavrit={() => setPozvanky(false)} onHotovo={nacist} />}
     </Sheet>
+  );
+}
+
+interface PolozkaVice {
+  klic: string;
+  popisek: string;
+  onClick: () => void;
+  disabled?: boolean;
+  title?: string;
+  nebezpecne?: boolean;
+}
+
+/** Menu „Více“ u hráče: na telefonu spodní list, na počítači rozbalovací nabídka. Nic z akcí se neodebírá, jen schovává. */
+function ViceMenu({ nadpis, polozky }: { nadpis: string; polozky: PolozkaVice[] }) {
+  const [otevreno, setOtevreno] = useState(false);
+  const koren = useRef<HTMLDivElement>(null);
+  const siroke = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 900px)').matches;
+  useEffect(() => {
+    if (!otevreno || !siroke) return;
+    const mimo = (e: MouseEvent) => {
+      if (koren.current && !koren.current.contains(e.target as Node)) setOtevreno(false);
+    };
+    const klavesa = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOtevreno(false);
+    };
+    document.addEventListener('mousedown', mimo);
+    document.addEventListener('keydown', klavesa);
+    return () => {
+      document.removeEventListener('mousedown', mimo);
+      document.removeEventListener('keydown', klavesa);
+    };
+  }, [otevreno, siroke]);
+  const volba = (p: PolozkaVice) => {
+    setOtevreno(false);
+    p.onClick();
+  };
+  const tlacitka = polozky.map((p) => (
+    <button key={p.klic} type="button" role="menuitem" className={`ov-tl hr-vice-polozka ${p.nebezpecne ? 'nebezpecne' : ''}`} disabled={p.disabled} title={p.title} onClick={() => volba(p)}>
+      {p.popisek}
+    </button>
+  ));
+  return (
+    <div className="hr-vice" ref={koren}>
+      <button type="button" className="ov-tl" aria-haspopup="menu" aria-expanded={otevreno} onClick={() => setOtevreno((v) => !v)} aria-label={`Více akcí pro hráče ${nadpis}`}>
+        Více ▾
+      </button>
+      {otevreno && siroke && (
+        <div className="hr-vice-menu" role="menu">
+          {tlacitka}
+        </div>
+      )}
+      {otevreno && !siroke && (
+        <Sheet nadpis={`Více: ${nadpis}`} onZavrit={() => setOtevreno(false)}>
+          <div className="hr-vice-sheet" role="menu">
+            {tlacitka}
+          </div>
+        </Sheet>
+      )}
+    </div>
   );
 }
 

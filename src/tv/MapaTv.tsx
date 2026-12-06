@@ -246,7 +246,7 @@ export default function MapaTv({ mapa: surova, iniciativa, cas, kameraSleduje, o
     return pohybViditelny(s.mapa, t, [...d.trasa, [d.x, d.y]], vykreslovacRef.current?.posledniVyhled ?? null);
   };
 
-  // tažení z editoru / bojové obrazovky v jiném okně téhož prohlížeče (TV přes HDMI)
+  // tažení z editoru / bojové obrazovky v jiném okně téhož prohlížeče (TV na kabelu)
   useEffect(() => {
     const stul = stulZAdresy();
     if (!stul) return;

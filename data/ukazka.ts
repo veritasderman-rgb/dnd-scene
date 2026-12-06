@@ -4,6 +4,7 @@ const predloha = {
   "verze": 1,
   "nazev": "Ukázka: Ztracený důl u Mlžného brodu",
   "popis": "Předloha ukázkového dobrodružství. Všechny obrázky, videa a hudba se berou ze sdílené knihovny podle adresy (nic se nenahrává ani nekopíruje). Klíče v poli knihovna se v dalších částech používají jako odkazy; chybí-li položka v knihovně, příslušná část se při vytvoření vynechá.",
+  "hraci": { "zapnuto": true, "pohybZetonu": false, "kostky": true },
   "knihovna": {
     "hospoda": "https://www.youtube.com/watch?v=QOGBiaBLdww",
     "cesta": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/dndavid/painterly-forest-dndavid.webp",

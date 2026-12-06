@@ -1124,3 +1124,21 @@ img.hr-zeton-obr { background: transparent; border-radius: 0; box-shadow: none; 
 .hu-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hu-radek { color: var(--text-tlumeny); font-size: 12.5px; }
 .hu-varovani { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--zlato); background: rgba(212,165,74,.08); color: var(--zlato-svetle); font-size: 13.5px; }
+
+/* ===== hráčské telefony: varování, stav, menu „Více“, žeton bez nabídky ===== */
+.hr-varovani { display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap; padding: 12px; margin-bottom: 10px; border: 2px solid #8a6a22; border-radius: 14px; background: rgba(240,195,106,.12); color: #f6d99a; font-size: 15px; }
+.hr-varovani .ov-tl { min-height: 48px; padding: 0 22px; }
+.hr-pohled-radek { display: flex; align-items: center; gap: 10px; }
+.hr-pohled-radek > .ov-prep-wrap, .hr-pohled-radek > .ov-prepinac { flex: 1 1 auto; min-width: 0; }
+.hr-pohled-badge { flex: none; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid #5a4720; color: #f0c36a; background: var(--pozadi); text-transform: uppercase; letter-spacing: .04em; }
+.hr-pohled-badge.zap { border-color: #2f5a2c; color: #8ee08a; }
+.hr-akce { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 700px) { .hr-akce { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.hr-akce .hr-na-mapu { width: auto; margin-bottom: 0; }
+.hr-vice { position: relative; }
+.hr-vice > .ov-tl { width: 100%; min-height: 44px; font-size: 14px; padding: 0 8px; }
+.hr-vice-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 230px; display: grid; gap: 4px; padding: 6px; border: 1px solid var(--zlato); border-radius: 12px; background: var(--panel); box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.hr-vice-menu .hr-vice-polozka { justify-content: flex-start; text-align: left; min-height: 40px; }
+.hr-vice-sheet { display: grid; gap: 8px; }
+.hr-vice-sheet .hr-vice-polozka { min-height: 52px; font-size: 16px; justify-content: flex-start; text-align: left; padding: 0 14px; }
+.hr-bez-zetonu { color: var(--text-tlumeny); font-size: 13px; padding: 0 4px; }

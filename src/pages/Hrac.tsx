@@ -31,7 +31,7 @@ function opravitAdresu(stulId: string) {
 }
 
 /**
- * Pohled hráče na mobilu: /hrac/:id?k=KLIC
+ * Hráčský telefon (osobní odkaz hráče): /hrac/:id?k=KLIC
  * Hráče určuje jen klíč `k` – id z adresy je jen nápověda. Všechno (polling, mapa, kostky) jede přes `stulId`, který vrátí server;
  * když se družina kampaně přesune do jiného dobrodružství, starý odkaz dál funguje a adresa se tiše opraví.
  */
@@ -399,7 +399,7 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
             ✦
           </div>
           <h1>{stul.nazev}</h1>
-          <p>Pán jeskyně zatím pohled hráčů nezapnul.</p>
+          <p>Pán jeskyně zatím nezapnul hráčské telefony.</p>
           <p className="hr-drobne">Nech stránku otevřenou – jakmile ho zapne, objeví se tu mapa, kostky a tvoje postava.</p>
         </div>
         {!spojeno && <div className="hr-pruh-spojeni">Spojení ztraceno, zkouším znovu…</div>}

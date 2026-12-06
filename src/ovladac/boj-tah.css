@@ -126,3 +126,8 @@
 .bt { padding-bottom: 24px; }
 /* tlačítka se při zaměření (ťuknutí, Tab) odroluje nad přilepenou lištu „Další tah“ a spodní navigaci */
 .bt button, .bt input { scroll-margin-bottom: 190px; }
+
+/* odkaz na Velkou mapu boje (sekundární) a karta „Boj běží“ */
+.bt-velka-mapa { display: block; text-align: center; padding: 10px 8px; border-radius: 10px; border: 1px solid var(--linka); color: var(--zlato-svetle); text-decoration: none; font-size: 14px; min-height: 44px; line-height: 24px; background: transparent; }
+.bt-velka-mapa:hover { border-color: var(--zlato); }
+.bt-start.bezi { margin-top: 0; }

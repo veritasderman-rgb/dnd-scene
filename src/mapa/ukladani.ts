@@ -7,7 +7,7 @@ export type ZmenaMapy = Partial<Pick<Mapa, KlicMapy>>;
 /** Jak rychle se změna pošle: hned, nejvýš jednou za ms (throttle), nebo až po klidu ms (debounce). */
 export type Planovani = { jak: 'hned' } | { jak: 'throttle'; ms: number } | { jak: 'debounce'; ms: number };
 
-/** Jak často se rozpracovaná změna (tažení žetonu, kreslení mlhy) posílá ostatním záložkám (TV přes HDMI). */
+/** Jak často se rozpracovaná změna (tažení žetonu, kreslení mlhy) posílá ostatním záložkám (TV na kabelu). */
 const KANAL_MS = 33;
 
 /** Doba po lokální změně, kdy se data ze serveru pro daný klíč ignorují (ať nepřeskočí zpět). */

@@ -44,7 +44,7 @@ export const POLOZKY: Polozka[] = [
   /* ------------------------------------------------------------ záložky */
   { id: 'tab-sceny', nazev: 'Scény', popis: 'Obrázky na TV, prezentace, handouty, cut-scény', ikona: '🖼', klice: 'obrazek obrazky scena sceny galerie pozadi fotka obraz tv', cil: t('sceny') },
   { id: 'tab-mapy', nazev: 'Mapy', popis: 'Pustit mapu na TV, patra, mapový editor', ikona: '🗺', klice: 'mapa mapy mlha valky mlhu zetony zeton mrizka patro patra editor dungeon', cil: t('mapy') },
-  { id: 'tab-boj', nazev: 'Boj', popis: 'Životy, iniciativa, tahy a kola', ikona: '⚔', klice: 'boj souboj hp zivoty zraneni leceni iniciativa tah kolo bojovnici nepratele', cil: t('boj') },
+  { id: 'tab-boj', nazev: 'Boj', popis: 'Boj na telefonu: životy, iniciativa, tahy a kola', ikona: '⚔', klice: 'boj bojovy rezim souboj hp zivoty zraneni leceni iniciativa tah kolo bojovnici nepratele', cil: t('boj') },
   { id: 'tab-efekty', nazev: 'Efekty', popis: 'Blesk, atmosféra, tma, zvuky, čas a počasí', ikona: '⚡', klice: 'efekt efekty blesk otres vybuch atmosfera pocasi dest snih tma noc zvuk', cil: t('efekty') },
   { id: 'tab-hudba', nazev: 'Hudba', popis: 'YouTube playlisty, ambience, hlasitost', ikona: '♪', klice: 'hudba pisnicka playlist youtube skladba music zvuk hlasitost prehravac', cil: t('hudba') },
   { id: 'tab-text', nazev: 'Text', popis: 'Titulky, řeč postav, NPC, pasti a hádanky', ikona: '✎', klice: 'text titulek podtitulek rec dialog replika napis', cil: t('text') },
@@ -61,12 +61,12 @@ export const POLOZKY: Polozka[] = [
 
   /* ------------------------------------------------------------ Mapy */
   { id: 'mapy-seznam', nazev: 'Seznam map', popis: 'Pustit mapu na TV, upravit ji nebo smazat', ikona: '🗺', klice: 'mapa mapy seznam patro dungeon pustit', cil: t('mapy', 'mapy-seznam') },
-  { id: 'mapy-tv', nazev: 'Kamera a nástěnka na TV', popis: 'Kamera sleduje tah, nástěnka zjištění na TV', ikona: '🎥', klice: 'kamera sleduje tah nastenka tv zjisteni', cil: t('mapy', 'mapy-seznam') },
+  { id: 'mapy-tv', nazev: 'Kamera a nástěnka na TV', popis: 'Kamera sleduje tah, nástěnka stop na TV', ikona: '🎥', klice: 'kamera sleduje tah nastenka stop tv zjisteni', cil: t('mapy', 'mapy-seznam') },
 
   /* ------------------------------------------------------------ Boj */
   { id: 'hp', nazev: 'Životy, zásahy a léčení', popis: 'Zásah nebo léčení bojovníků, záchrany proti smrti', ikona: '❤', klice: 'hp zivoty zraneni zasah leceni lecit smrt zachrana bojovnici zetony', cil: t('boj', 'hp') },
   { id: 'iniciativa', nazev: 'Iniciativa', popis: 'Pořadí tahů, kola, zapnout nebo ukončit boj', ikona: '🛡', klice: 'iniciativa poradi kolo tah boj zapnout novy boj seradit', cil: t('boj', 'iniciativa') },
-  { id: 'odpocty', nazev: 'Odpočty', popis: 'Trvání kouzel, jedů a efektů v kolech', ikona: '⏳', klice: 'odpocet odpocty kola kouzlo jed trvani koncentrace stav casovac', cil: t('boj', 'odpocty'), menu: 'Během hry' },
+  { id: 'odpocty', nazev: 'Odpočet kol', popis: 'Trvání kouzel, jedů a efektů v kolech', ikona: '⏳', klice: 'odpocet odpocty odpocet kol kola kouzlo jed trvani koncentrace stav casovac', cil: t('boj', 'odpocty'), menu: 'Během hry' },
   { id: 'pridat-boj', nazev: 'Přidat do boje', popis: 'Hráče ručně, nepřátele z dobrodružství', ikona: '＋', klice: 'pridat nepratele nepritel monstra hrac iniciativa bestiar', cil: t('boj', 'pridat') },
   { id: 'sady', nazev: 'Sady nepřátel', popis: 'Celá skupina nepřátel do boje jedním ťuknutím', ikona: '👹', klice: 'sada sady skupina nepratele horda', cil: t('boj', 'sady'), menu: 'Příprava' },
   { id: 'losovani', nazev: 'Losování', popis: 'Kolo štěstí na TV: koho si drak vyhlédne?', ikona: '🎰', klice: 'los losovani kolo stesti nahodny vyber drak vylosovat', cil: t('boj', 'losovani'), menu: 'Během hry' },
@@ -77,7 +77,7 @@ export const POLOZKY: Polozka[] = [
   { id: 'atmosfera', nazev: 'Atmosféra', popis: 'Sníh, déšť, bouřka, mlha, jiskry a intenzita', ikona: '🌧', klice: 'atmosfera snih dest bourka mlha jiskry popel vanice magie pocasi intenzita', cil: t('efekty', 'atmosfera') },
   { id: 'tma', nazev: 'Tma a nádech', popis: 'Ztmavení obrazu a barevný filtr přes TV', ikona: '🌑', klice: 'tma tmavo noc nadech filtr barva krev mraz jed zlato svetlo ztmavit', cil: t('efekty', 'tma') },
   { id: 'zvuky', nazev: 'Zvuky', popis: 'Zvukové efekty, nahrání vlastních, hlasitost efektů', ikona: '🔔', klice: 'zvuk zvuky gong sfx nahrat hlasitost efektu knihovna', cil: t('efekty', 'zvuky') },
-  { id: 'reakce', nazev: 'Automatické reakce', popis: 'TV sama zareaguje na přirozenou 20, smrt, nové kolo', ikona: '🤖', klice: 'reakce automaticke nat20 nat1 smrt kolo zacatek boje automat', cil: t('efekty', 'reakce'), menu: 'Během hry' },
+  { id: 'reakce', nazev: 'Efekty na TV při 20, smrti a novém kole', popis: 'TV sama zareaguje na přirozenou 20, smrt, nové kolo (automatické efekty na TV)', ikona: '🤖', klice: 'reakce automaticke automaticke reakce efekty nat20 nat1 smrt kolo zacatek boje automat', cil: t('efekty', 'reakce'), menu: 'Během hry' },
   { id: 'cas', nazev: 'Čas a počasí', popis: 'Herní datum, hodina, počasí, automatické světlo', ikona: '🌤', klice: 'cas hodina datum den pocasi harptos svetlo svit odpocinek kalendar rok mesic', cil: t('efekty', 'cas'), menu: 'Během hry' },
 
   /* ------------------------------------------------------------ Hudba */
@@ -91,12 +91,12 @@ export const POLOZKY: Polozka[] = [
   { id: 'zahady', nazev: 'Pasti a hádanky', popis: 'Svitek na TV s postupně odhalovanými nápovědami', ikona: '🧩', klice: 'past pasti hadanka hadanky zahada napoveda svitek reseni', cil: l('zahady'), menu: 'Příprava' },
 
   /* ------------------------------------------------------------ Hráči */
-  { id: 'hraci', nazev: 'Hráči a osobní odkazy', popis: 'Přidat hráče, odkazy, pohled hráčů na telefonu', ikona: '👥', klice: 'hrac hraci druzina pozvanka odkaz zeton postava pohled telefon pridat email', cil: l('hraci'), menu: 'Hráči' },
+  { id: 'hraci', nazev: 'Hráči a osobní odkazy', popis: 'Přidat hráče, odkazy, hráčské telefony', ikona: '👥', klice: 'hrac hraci druzina pozvanka odkaz zeton postava pohled hracu telefon telefony hracske pridat predem email vymenit novy odkaz', cil: l('hraci'), menu: 'Hráči' },
   { id: 'pozvanky', nazev: 'Rozeslat pozvánky', popis: 'E-mailem pošle každému hráči jeho osobní odkaz', ikona: '✉', klice: 'pozvanka pozvanky email e-mail mail rozeslat odeslat poslat odkaz hraci', cil: l('hraci'), menu: 'Hráči' },
-  { id: 'hraci-qr', nazev: 'QR kód nebo sdílení odkazu hráče', popis: 'Odkaz hráče naskenuješ, zkopíruješ nebo sdílíš', ikona: '▦', klice: 'qr kod sdilet sdileni kopirovat odkaz novy odkaz hrac', cil: l('hraci') },
+  { id: 'hraci-qr', nazev: 'QR kód nebo sdílení odkazu hráče', popis: 'Odkaz hráče naskenuješ, zkopíruješ, sdílíš nebo vyměníš', ikona: '▦', klice: 'qr kod sdilet sdileni kopirovat odkaz vymenit novy odkaz hrac', cil: l('hraci') },
   { id: 'vizitky', nazev: 'Vizitky postav', popis: 'Vizitka hráčské postavy nebo celé družiny na TV', ikona: '🪪', klice: 'vizitka vizitky predstavit druzinu portret citat', cil: l('hraci'), menu: 'Hráči' },
   { id: 'zpravy', nazev: 'Soukromá zpráva hráči', popis: 'Napíšeš jednomu hráči zprávu jen do jeho telefonu', ikona: '💬', klice: 'zprava zpravy soukroma napsat hrac poznamka secret', cil: l('hraci') },
-  { id: 'vlastni-hp', nazev: 'Pohled hráčů a jejich práva', popis: 'Zapnout pohled hráčů, pohyb žetonů, hody, vlastní HP', ikona: '📱', klice: 'pohled hracu zapnout vlastni hp pohyb zetonu kostky prava hraci telefon', cil: l('hraci') },
+  { id: 'vlastni-hp', nazev: 'Hráčské telefony a jejich práva', popis: 'Zapnout hráčské telefony, pohyb žetonů, hody, vlastní HP', ikona: '📱', klice: 'pohled hracu hracske telefony zapnout vlastni hp pohyb zetonu kostky prava hraci telefon', cil: l('hraci') },
 
   /* ------------------------------------------------------------ Záznamy */
   { id: 'denik', nazev: 'Deník sezení', popis: 'Co se ve hře stalo a kdy', ikona: '📖', klice: 'denik zapis historie log sezeni udalosti', cil: l('denik'), menu: 'Záznamy' },
@@ -114,10 +114,11 @@ export const POLOZKY: Polozka[] = [
   { id: 'str-knihovna', nazev: 'Knihovna', popis: 'Mapy, žetony, hudba a zvuky zdarma', ikona: '📚', klice: 'knihovna mapy zetony hudba zvuky zdarma stahnout', cil: o((id) => `/knihovna/${id}`), menu: 'Další stránky' },
   { id: 'str-bestiar', nazev: 'Bestiář', popis: 'Nepřátelé podle pravidel a jejich varianty', ikona: '🐉', klice: 'bestiar nepratele monstra stat blok pravidla', cil: o((id) => `/bestiar/${id}`), menu: 'Další stránky' },
   { id: 'str-generator', nazev: 'Generátor dungeonu', popis: 'Náhodný dungeon jedním kliknutím', ikona: '🏰', klice: 'generator dungeon nahodny jeskyne mapa vygenerovat', cil: o((id) => `/generator/${id}`), menu: 'Další stránky' },
-  { id: 'str-nastenka', nazev: 'Nástěnka zjištění', popis: 'Stopy, postavy a nitě mezi nimi', ikona: '📌', klice: 'nastenka zjisteni stopy nite vysetrovani', cil: o((id) => `/nastenka/${id}`), menu: 'Další stránky' },
+  { id: 'str-nastenka', nazev: 'Nástěnka stop', popis: 'Stopy, postavy a nitě mezi nimi', ikona: '📌', klice: 'nastenka zjisteni nastenka zjisteni stopy nite vysetrovani', cil: o((id) => `/nastenka/${id}`), menu: 'Další stránky' },
+  { id: 'str-boj', nazev: 'Velká mapa boje', popis: 'Pro notebook a iPad: iniciativa, pohyb, cíle a zásahy na jedné obrazovce', ikona: '⚔', klice: 'bojovy rezim obrazovka velka mapa boje notebook ipad boj souboj iniciativa', cil: o((id) => `/boj/${id}`), menu: 'Další stránky' },
   { id: 'str-navod', nazev: 'Návod', popis: 'Příprava, hraní a ovládání krok za krokem', ikona: '❓', klice: 'navod napoveda pomoc jak postup prirucka', cil: o((id) => `/navod?d=${id}`), menu: 'Další stránky' },
   { id: 'str-tv', nazev: 'Televize (nové okno)', popis: 'Otevře obraz pro televizi v nové záložce (pro Chromecast)', ikona: '📺', klice: 'tv televize obraz okno nahled chromecast', cil: o((id) => `/tv/${id}`, true), menu: 'Další stránky' },
-  { id: 'tv-hdmi', nazev: 'TV přes HDMI', popis: 'Televize na kabelu jako druhá obrazovka: obraz v samostatném okně, bez zpoždění', ikona: '🖥', klice: 'hdmi kabel druha obrazovka monitor televize tv okno projektor rozsirit', cil: { druh: 'akce', akce: 'tvHdmi' }, menu: 'Další stránky' },
+  { id: 'tv-hdmi', nazev: 'TV na kabelu (druhý monitor)', popis: 'Televize na kabelu HDMI jako druhá obrazovka: obraz v samostatném okně, bez zpoždění', ikona: '🖥', klice: 'tv pres hdmi hdmi kabel druha obrazovka monitor televize tv okno projektor rozsirit', cil: { druh: 'akce', akce: 'tvHdmi' }, menu: 'Další stránky' },
 ];
 
 /** Co otevřít podle #hashe v adrese. */

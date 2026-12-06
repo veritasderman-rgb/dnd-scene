@@ -6,7 +6,7 @@ interface Props {
   id: string;
   nazev: string;
   pripravuji: boolean;
-  /** TV přes HDMI: kliknutí kamkoli zapne celou obrazovku i zvuk, místo návodu na Chromecast pokyny pro kabel */
+  /** TV na kabelu (HDMI): kliknutí kamkoli zapne celou obrazovku i zvuk, místo návodu na Chromecast pokyny pro kabel */
   hdmi?: boolean;
   /** vlastník je host: telefon se k ovladači bez účtu nepřihlásí, QR proto nenabízíme */
   host?: boolean;
@@ -78,7 +78,7 @@ export default function Start({ id, nazev, pripravuji, hdmi = false, host = fals
               <p className="tv-start-napoveda">
                 V Chromu na počítači: <b>⋮ → Odeslat…</b> → vyber Chromecast → <b>Zdroje: Odeslat kartu.</b>
               </p>
-              <p className="tv-start-napoveda slabe">Po spuštění stiskni F pro celou obrazovku. S kabelem HDMI použij v ovladači „TV přes HDMI“.</p>
+              <p className="tv-start-napoveda slabe">Po spuštění stiskni F pro celou obrazovku. S kabelem HDMI použij v ovladači „TV na kabelu (druhý monitor)“.</p>
             </>
           )}
         </div>

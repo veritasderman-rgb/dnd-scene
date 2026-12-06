@@ -27,21 +27,21 @@ export interface Stav {
   cas: HerniCas;
   /** Odpočty v kolech (Omráčený na 1 kolo, koncentrace 10 kol, strop se zřítí za 3 kola…). Snižují se s každým novým kolem iniciativy. */
   odpocty: Odpocet[];
-  /** Pohled hráčů na mobilech (/hrac/:id). */
+  /** Hráčské telefony: osobní odkazy hráčů (/hrac/:id) ukazují mapu a postavu. */
   hraci: NastaveniHracu;
-  /** Automatické reakce TV na události (přirozená 20, přirozená 1, smrt nepřítele, nové kolo…). */
+  /** Automatické efekty TV na události (přirozená 20, přirozená 1, smrt nepřítele, nové kolo…). */
   reakce: Reakce[];
   /** NPC ukázané na TV jako „kdo mluví“ (id z Stul.npc). */
   npc: { id: number | null; viditelny: boolean };
   /** Past / hádanka ukázaná na TV jako svitek s odhalenými nápovědami (id z Stul.zahady). */
   zahada: { id: number | null; viditelna: boolean };
-  /** Nástěnka zjištění na TV. */
+  /** Nástěnka stop na TV. */
   nastenka: { viditelna: boolean };
   /** Scénář sezení: který scénář je otevřený a na kterém kroku (index) se hra nachází – synchronizuje se mezi zařízeními PJ. */
   scenar: { id: number | null; krok: number };
   /** TV kamera na mapě plynule sleduje žeton, který je na tahu. */
   kameraSleduje: boolean;
-  /** Bojový režim: pravidla a stav aktuálního tahu (pohyb, akce, cíl). */
+  /** Velká mapa boje a boj na telefonu: pravidla a stav aktuálního tahu (pohyb, akce, cíl). */
   boj: StavBoje;
   /** Přechod mezi scénami (a mezi scénou a mapou) na TV. */
   prechod: Prechod;
@@ -83,8 +83,10 @@ export interface Odpocet {
 }
 
 export interface NastaveniHracu {
-  /** pohled hráčů je povolený */
+  /** hráčské telefony jsou zapnuté */
   zapnuto: boolean;
+  /** PJ přepínač někdy přepnul sám; pak ho přidání prvního hráče samo nezapne */
+  nastavenoRucne?: boolean;
   /** hráči smí posouvat svůj žeton (Token.hrac = jméno hráče) */
   pohybZetonu: boolean;
   /** hráči smí házet kostkou veřejně (TV ukáže animaci) */

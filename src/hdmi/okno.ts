@@ -1,5 +1,5 @@
 /**
- * „TV přes HDMI“: otevře obraz pro televizi v samostatném okně Chromu na druhé obrazovce
+ * „TV na kabelu“: otevře obraz pro televizi v samostatném okně Chromu na druhé obrazovce
  * (televize připojená kabelem jako rozšířená plocha). Používá Window Management API, když je k dispozici;
  * jinak okno jen otevře a PJ ho přetáhne na televizi sám.
  */

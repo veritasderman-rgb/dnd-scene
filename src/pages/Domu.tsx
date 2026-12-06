@@ -97,7 +97,7 @@ function Uvod() {
             <span className="dm-cislo" aria-hidden>✦</span>
             <div>
               <b>Scény, mapy a hudba na televizi</b>
-              <span>Promítáš přes Chromecast nebo HDMI, mlha války a efekty jedním klepnutím.</span>
+              <span>Promítáš přes Chromecast nebo kabel HDMI, mlha války a efekty jedním klepnutím.</span>
             </div>
           </li>
           <li>
@@ -872,8 +872,8 @@ function UkazkaKroky({ id }: { id: string }) {
       <li>
         <span className="dm-cislo">1</span>
         <div>
-          <b>Otevři TV (Chromecast nebo HDMI)</b>
-          <span>Na počítači u televize otevři obrazovku TV a pošli ji na Chromecast nebo kabelem HDMI. Zatím ukazuje hospodu.</span>
+          <b>Otevři TV (Chromecast nebo kabel HDMI)</b>
+          <span>Na počítači u televize otevři obrazovku TV a pošli ji na Chromecast nebo kabelem HDMI (v ovladači „TV na kabelu“). Zatím ukazuje hospodu.</span>
           <a className="dm-tl maly zlate" href={`/tv/${e}`} target="_blank" rel="noreferrer">Otevřít TV</a>
         </div>
       </li>
@@ -888,9 +888,9 @@ function UkazkaKroky({ id }: { id: string }) {
       <li>
         <span className="dm-cislo">3</span>
         <div>
-          <b>Zkus bojový režim na mapě</b>
-          <span>Čtvrtý krok přepne televizi na bojovou mapu s koboldy, skřety a ogrem. V bojovém režimu spusť iniciativu a zkus tahy a zásahy.</span>
-          <a className="dm-tl maly zlate" href={`/boj/${e}`}>Otevřít bojový režim</a>
+          <b>Zkus Velkou mapu boje</b>
+          <span>Čtvrtý krok přepne televizi na bojovou mapu s koboldy, skřety a ogrem. Na Velké mapě boje spusť iniciativu a zkus tahy a zásahy.</span>
+          <a className="dm-tl maly zlate" href={`/boj/${e}`}>Otevřít Velkou mapu boje</a>
         </div>
       </li>
     </ol>

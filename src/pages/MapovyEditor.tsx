@@ -485,7 +485,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         return;
       }
       const pred = new Map((mapaRef.current?.tokeny ?? []).map((t) => [t.id, t]));
-      // bojový režim: přesun žetonu na tahu se započítá do pohybu tahu (stejně jako na bojové obrazovce)
+      // bojový režim: přesun žetonu na tahu se započítá do pohybu tahu (stejně jako na Velké mapě boje)
       const sb = stulRef.current;
       const stb = sb ? sloucitStav(sb.stav) : null;
       const m0 = mapaRef.current;
@@ -1979,8 +1979,8 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
             <button type="button" className="me-tl male zlate" onClick={() => posunoutTah(1)} title="Další tah (])" aria-label="Další tah (])">
               <span className="me-tl-text">Další tah</span> <Ikona jmeno="dalsi" velikost={14} />
             </button>
-            <a className="me-tl male zlate" href={`/boj/${id}`} title="Otevřít bojovou obrazovku: pohyb, cíle, zásahy a kouzla na jednom místě">⚔ <span className="me-tl-text">Bojový režim</span></a>
-            <button type="button" className="me-tl male me-ukoncit-boj" onClick={() => setUkoncovaniBoje(true)} title="Ukončit souboj: vymazat iniciativu, odklidit poražené, odpočty a bojové stavy" aria-label="Ukončit souboj">
+            <a className="me-tl male zlate" href={`/boj/${id}`} title="Velká mapa boje – pro notebook a iPad: pohyb, cíle, zásahy a kouzla na jednom místě">⚔ <span className="me-tl-text">Velká mapa boje</span></a>
+            <button type="button" className="me-tl male me-ukoncit-boj" onClick={() => setUkoncovaniBoje(true)} title="Ukončit souboj: vymazat iniciativu, odklidit poražené, odpočet kol a bojové stavy" aria-label="Ukončit souboj">
               ⚑ <span className="me-tl-text">Ukončit</span>
             </button>
           </div>

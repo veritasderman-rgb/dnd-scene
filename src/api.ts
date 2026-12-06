@@ -70,7 +70,7 @@ async function volat<T>(cesta: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(cesta, { ...init, headers, cache: 'no-store', credentials: 'same-origin' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw chybaZOdpovedi(data, res.status);
-  // ostatní záložky (TV přes HDMI) se po změně na serveru hned zeptají, nečekají na další kolo pollingu
+  // ostatní záložky (TV na kabelu) se po změně na serveru hned zeptají, nečekají na další kolo pollingu
   const metoda = (init.method || 'GET').toUpperCase();
   if (metoda !== 'GET' && !BEZ_NAPOVEDY.test(cesta) && !(metoda === 'PATCH' && /^\/api\/(stul|mapa)\?id=[^&]+$/.test(cesta))) naznacitZmenu(cesta);
   return data as T;
@@ -133,7 +133,7 @@ export const api = {
   stul: (id: string) => volat<Stul>(`/api/stul?id=${id}&pj`),
   /** Pošli celé klíče nejvyšší úrovně, např. { text: {...celý objekt...} } nebo { tma: 0.5 }. */
   zmenitStav: (id: string, zmena: Partial<Stav>) => zmenitStavSKanalem(id, zmena),
-  /** Jednorázová událost; okamžitě ji dostanou i ostatní záložky (TV přes HDMI). */
+  /** Jednorázová událost; okamžitě ji dostanou i ostatní záložky (TV na kabelu). */
   udalost: (id: string, u: Udalost) => udalostSKanalem(id, u),
   prejmenovatStul: (id: string, nazev: string) =>
     volat<{ ok: true }>(`/api/stul?id=${id}&akce=prejmenovat`, { method: 'POST', body: JSON.stringify({ nazev }) }),

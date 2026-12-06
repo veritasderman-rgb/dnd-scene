@@ -4,7 +4,7 @@ import { odkazTvHdmi, otevritTvHdmi } from './okno';
 import type { VysledekHdmi } from './okno';
 
 /**
- * Tlačítko „TV přes HDMI“: otevře televizi v samostatném okně na druhé obrazovce a ukáže, co dál.
+ * Tlačítko „TV na kabelu (druhý monitor)“: otevře televizi v samostatném okně na druhé obrazovce a ukáže, co dál.
  * Vrací funkci pro otevření a dialog s pokyny (vlož ho kamkoli do stránky).
  */
 export function useTvHdmi(id: string) {

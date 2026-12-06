@@ -123,7 +123,7 @@ export async function POST(req: Request) {
   const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const db = sql();
 
-  /** Hod hráče z mobilu (bez PINu, s klíčem z osobního odkazu; jen když PJ povolil kostky v pohledu hráčů). Tělo jako událost 'hod' + k. */
+  /** Hod hráče z mobilu (bez PINu, s klíčem z osobního odkazu; jen když PJ povolil kostky u hráčských telefonů). Tělo jako událost 'hod' + k. */
   if (akce === 'hodHrace') {
     const st = (await db`SELECT stav->'hraci' AS hraci FROM stoly WHERE id = ${id}`) as { hraci: { zapnuto?: boolean; kostky?: boolean } | null }[];
     if (!st.length) return chyba('Dobrodružství neexistuje', 404);
@@ -286,7 +286,7 @@ export async function POST(req: Request) {
     return json({ id: Number(rows[0]?.id) });
   }
 
-  /* ---------- nástěnka zjištění: { karty, nite } (celá) */
+  /* ---------- nástěnka stop: { karty, nite } (celá) */
   if (akce === 'nastenka') {
     const data = JSON.stringify({ karty: Array.isArray(telo.karty) ? (telo.karty as unknown[]).slice(0, 300) : [], nite: Array.isArray(telo.nite) ? (telo.nite as unknown[]).slice(0, 600) : [] });
     const rows = (await db`

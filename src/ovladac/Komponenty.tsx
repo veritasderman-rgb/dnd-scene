@@ -14,7 +14,7 @@ export interface Ctx {
   obnovit: () => void;
   /** Zobrazí toast "Nepodařilo se …". */
   chyba: (text: string, e?: unknown) => void;
-  info: (text: string) => void;
+  info: (text: string, trvaniMs?: number) => void;
   /** Zapíše záznam do deníku sezení (chyby se ignorují). */
   denik: (text: string, typ?: string) => void;
   /** Otevře panel „Hráči“ (osobní odkazy, pozvánky, nastavení pohledu hráčů). */

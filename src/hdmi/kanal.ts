@@ -1,7 +1,7 @@
 /**
  * Okamžitá synchronizace mezi záložkami / okny téhož prohlížeče (BroadcastChannel).
  *
- * Režim „TV přes HDMI“: ovladač i televize běží v jednom Chromu na jednom počítači, takže změny
+ * Režim „TV na kabelu“: ovladač i televize běží v jednom Chromu na jednom počítači, takže změny
  * nemusí čekat na server – ovladač je pošle kanálem hned a televize je ukáže za pár milisekund.
  * Server (polling) zůstává zdrojem pravdy: kanál jen zkracuje čekání. Kde BroadcastChannel není,
  * nic se nemění (vše jde jako dřív přes polling).

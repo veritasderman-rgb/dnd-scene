@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { api } from '../api';
 import type { Ucastnik } from '../types';
+import { sloucitStav } from '../types';
 import Tip from '../spolecne/Tip';
 import type { Ctx } from './Komponenty';
 import { PoleZetonu } from './ZetonPostavy';
@@ -10,6 +11,21 @@ export const JE_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function dalsiBarva(hraci: { barva: string }[]) {
   return BARVY_HRACU.find((b) => !hraci.some((h) => h.barva.toLowerCase() === b)) ?? BARVY_HRACU[hraci.length % BARVY_HRACU.length];
+}
+
+export const HLASKA_TELEFONY_ZAPNUTY = 'Hráčské telefony jsou zapnuté – hráči po otevření svého odkazu uvidí mapu a svou postavu. Vypneš to přepínačem nahoře.';
+
+/**
+ * Po přidání PRVNÍHO hráče do dobrodružství zapne hráčské telefony, pokud je PJ nikdy sám nepřepnul (`nastavenoRucne`).
+ * Jednorázově ukáže hlášku. Kdo je ručně vypnul, tomu je přidání dalšího hráče nezapne.
+ */
+export function zapnoutTelefonyPoPrvnimHraci(c: Ctx, hracuPredPridanim: number): boolean {
+  if (hracuPredPridanim > 0) return false;
+  const n = sloucitStav(c.stav).hraci;
+  if (n.nastavenoRucne || n.zapnuto) return false;
+  c.zmenit({ hraci: { ...n, zapnuto: true } });
+  c.info(HLASKA_TELEFONY_ZAPNUTY, 8000);
+  return true;
 }
 
 export interface RadekHrace {
@@ -75,6 +91,7 @@ export default function HraciPridani({ c, hraci, onPridano }: { c: Ctx; hraci: U
     try {
       await api.ulozitHrace(c.id, { jmeno: jmeno.trim(), postava: postava.trim(), email: email.trim(), barva: barvaVychozi, zeton, portret });
       c.info(`Přidán hráč: ${jmeno.trim()}`);
+      zapnoutTelefonyPoPrvnimHraci(c, hraci.length);
       setJmeno('');
       setPostava('');
       setEmail('');
@@ -106,6 +123,7 @@ export default function HraciPridani({ c, hraci, onPridano }: { c: Ctx; hraci: U
         await api.ulozitHrace(c.id, { jmeno: r.jmeno, postava: r.postava, email: r.email, barva: b });
         pouzite.push({ barva: b } as Ucastnik);
         ok++;
+        if (ok === 1) zapnoutTelefonyPoPrvnimHraci(c, hraci.length);
       } catch (e) {
         c.chyba(`Nepodařilo se přidat hráče ${r.jmeno}`, e);
         break;
@@ -127,8 +145,8 @@ export default function HraciPridani({ c, hraci, onPridano }: { c: Ctx; hraci: U
   return (
     <section className="hr-pridani" aria-label="Přidat hráče">
       <div className="ov-podnadpis ov-tipbox">
-        Přidat hráče předem
-        <Tip nadpis="Přidání hráčů předem">
+        Přidat hráče
+        <Tip nadpis="Přidání hráčů">
           Zadej jméno hráče, jeho postavu a případně e-mail. Každý hráč dostane vlastní osobní odkaz, přes který na telefonu hýbe jen svou postavou. E-mail je nepovinný (bez něj jen nepošleš pozvánku, odkaz můžeš předat jinak). Žeton postavy si vytvoříš z obrázku tady, nebo později u hráče.
         </Tip>
       </div>

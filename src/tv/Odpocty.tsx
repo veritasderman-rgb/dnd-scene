@@ -73,7 +73,7 @@ export default function OdpoctyTv({ odpocty, umisteni }: { odpocty: Odpocet[]; u
         <svg viewBox="0 0 24 24" aria-hidden>
           <path d="M7 2h10M7 22h10M8 2c0 5 8 6 8 10s-8 5-8 10M16 2c0 5-8 6-8 10s8 5 8 10" />
         </svg>
-        Odpočty
+        Odpočet kol
       </div>
       <ul>
         {seznam.map(({ o, odchazi }) => (

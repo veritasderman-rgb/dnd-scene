@@ -185,10 +185,10 @@ export default function Ovladac({ id }: { id: string }) {
     [zapsatHash],
   );
 
-  const pridat = useCallback((text: string, druh: 'chyba' | 'info') => {
+  const pridat = useCallback((text: string, druh: 'chyba' | 'info', trvaniMs?: number) => {
     const tid = ++cislo.current;
     setToasty((t) => [...t.filter((x) => x.text !== text), { id: tid, text, druh }].slice(-3));
-    setTimeout(() => setToasty((t) => t.filter((x) => x.id !== tid)), druh === 'chyba' ? 5000 : 2500);
+    setTimeout(() => setToasty((t) => t.filter((x) => x.id !== tid)), trvaniMs ?? (druh === 'chyba' ? 5000 : 2500));
   }, []);
 
   const chyba = useCallback(
@@ -325,7 +325,7 @@ export default function Ovladac({ id }: { id: string }) {
     upravit,
     obnovit,
     chyba,
-    info: (t) => pridat(t, 'info'),
+    info: (t, ms) => pridat(t, 'info', ms),
     denik: (text, typ = 'poznamka') => {
       api.zapsatDenik(id, text, typ).catch(() => undefined);
     },
@@ -446,8 +446,8 @@ export default function Ovladac({ id }: { id: string }) {
           Odkaz na TV
         </button>
         {!velke && (
-          <button type="button" className="ov-tl maly ov-jen-siroke" onClick={hdmi.otevrit} title="TV na druhé obrazovce: otevře obraz pro hráče v samostatném okně na televizi připojené kabelem HDMI">
-            🖥 TV přes HDMI
+          <button type="button" className="ov-tl maly ov-jen-siroke" onClick={hdmi.otevrit} title="TV na kabelu (druhý monitor): otevře obraz pro hráče v samostatném okně na televizi připojené kabelem HDMI">
+            🖥 TV na kabelu (druhý monitor)
           </button>
         )}
         {!velke && (

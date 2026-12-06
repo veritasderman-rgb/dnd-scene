@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   /**
    * POST /api/mapa?id=MAPA&akce=pohybHrace  { tokenId, x, y, k, trasa? } — hráč z mobilu posouvá SVŮJ žeton (bez PINu).
-   * k = tajný klíč z osobního odkazu hráče. Povoleno jen když PJ zapnul pohled hráčů s pohybem žetonů a token.hrac === id hráče.
+   * k = tajný klíč z osobního odkazu hráče. Povoleno jen když PJ zapnul hráčské telefony s pohybem žetonů a token.hrac === id hráče.
    * trasa (nepovinná) = body cesty [[x, y], …] (nejvýš 40, poslední = x, y; první smí být start): pohyb se pak počítá
    * po úsecích (cesta kolem zdí jako na telefonu), jinak vzdušnou čarou od posledního bodu tahu.
    */
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
       trasa[trasa.length - 1] = [nx, ny];
     }
 
-    // bojový režim: kdo je na tahu a kolik smí ještě ujít
+    // Velká mapa boje: kdo je na tahu a kolik smí ještě ujít
     const stavBoje = sloucitStav({ boj: st[0].boj, iniciativa: st[0].iniciativa } as never);
     const ini = stavBoje.iniciativa;
     const pravidla = stavBoje.boj.pravidla;
@@ -111,7 +111,7 @@ export async function POST(req: Request) {
 
   /**
    * POST /api/mapa?id=MAPA&akce=hpHrace  { tokenId, zmena, k } — hráč si upraví HP SVÉ postavy (zásah −, léčení +), bez PINu.
-   * Povoleno jen když PJ zapnul pohled hráčů a hraci.vlastniHp.
+   * Povoleno jen když PJ zapnul hráčské telefony a hraci.vlastniHp.
    */
   if (akce === 'hpHrace') {
     const id = Number(parametr(req, 'id'));

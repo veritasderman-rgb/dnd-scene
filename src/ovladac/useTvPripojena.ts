@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Jediný zdroj pravdy o tom, zda je otevřená TV stránka (nebo okno „TV (HDMI)“).
+ * Jediný zdroj pravdy o tom, zda je otevřená TV stránka (nebo okno „TV na kabelu“).
  * TV posílá tep `stav.info.tvAktivni` každých 8 s; připojená = tep se změnil (nebo je čerstvý) v posledních ~12 s.
  */
 const VYPRSENI_MS = 12000;

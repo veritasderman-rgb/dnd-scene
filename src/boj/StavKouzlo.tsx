@@ -104,7 +104,7 @@ export default function StavKouzlo({ cil, sesilajici, maZeton, onPotvrdit, onZav
             </label>
             <label className="bjs-check">
               <input type="checkbox" checked={verejny} onChange={(e) => setVerejny(e.target.checked)} />
-              <span>Odpočet vidí hráči</span>
+              <span>Odpočet kol vidí hráči</span>
             </label>
           </div>
         </div>

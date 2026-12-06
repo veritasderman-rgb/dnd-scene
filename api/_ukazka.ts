@@ -13,6 +13,8 @@ import { vychoziDoplnky, vychoziDynamika, vychoziMrizka, vychoziStav } from '../
 
 interface Predloha {
   nazev: string;
+  /** hráčské telefony v ukázce rovnou zapnuté (stav.hraci) */
+  hraci?: { zapnuto: boolean; pohybZetonu: boolean; kostky: boolean };
   knihovna: Record<string, string>;
   sceny: { k: string; nazev: string; zdroj: string }[];
   mapa: { k: string; nazev: string; zdroj: string; pohled: { x: number; y: number; sirka: number; vyska: number } };
@@ -232,7 +234,7 @@ export async function vytvoritUkazku(ucetId: string): Promise<{ id: string; naze
 
     /* ---------- výchozí stav: první scéna na TV; scénář se spouští ručně (tlačítko Spustit) */
     const prvni = [...scenaId.values()][0] ?? null;
-    const stav: Stav = { ...vychoziStav, scena: prvni };
+    const stav: Stav = { ...vychoziStav, scena: prvni, hraci: { ...vychoziStav.hraci, ...(P.hraci ?? { zapnuto: true }) } };
     await db`UPDATE stoly SET stav = ${JSON.stringify(stav)}::jsonb WHERE id = ${id}`;
     return { id, nazev: P.nazev };
   } catch (e) {

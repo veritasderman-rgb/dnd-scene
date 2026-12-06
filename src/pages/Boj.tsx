@@ -665,9 +665,9 @@ export default function Boj({ id }: { id: string }) {
   if (uzky) {
     return (
       <div className="bj-uzky">
-        <h1>⚔ Bojový režim</h1>
-        <p>Bojová obrazovka potřebuje širší displej – iPad na šířku nebo počítač.</p>
-        <p>Na telefonu použij záložku <b>Boj</b> v ovladači.</p>
+        <h1>⚔ Velká mapa boje</h1>
+        <p>Velká mapa boje potřebuje širší displej – iPad na šířku nebo notebook.</p>
+        <p>Na telefonu použij záložku <b>Boj</b> v ovladači (Boj na telefonu).</p>
         <a className="bj-tl hlavni velke" href={`/ovladac/${id}#boj`}>Otevřít Boj v ovladači</a>
       </div>
     );
@@ -818,7 +818,7 @@ export default function Boj({ id }: { id: string }) {
           <footer className="bj-spodek">
             <button type="button" className="bj-tl velke" onClick={() => posunout(-1)} aria-label="Předchozí tah ([)">◀ Předchozí</button>
             <div className="bj-spodek-info" aria-live="polite">
-              <span>Kolo <b>{ini.kolo}</b></span>
+              <span>Boj běží – kolo <b>{ini.kolo}</b></span>
               <span className="bj-spodek-tah">Na tahu: <b>{aktivni?.nazev ?? '—'}</b></span>
               {(stav.odpocty ?? []).length > 0 && (
                 <span className="bj-spodek-odpocty" title={(stav.odpocty ?? []).map((o) => `${o.nazev}: ${o.zbyva}`).join('\n')}>⏳ {(stav.odpocty ?? []).length}</span>
