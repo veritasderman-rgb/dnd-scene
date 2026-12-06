@@ -10,11 +10,11 @@ const predloha = {
     "kostky": true
   },
   "knihovna": {
-    "hospoda": "https://www.youtube.com/watch?v=QOGBiaBLdww",
-    "cesta": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/dndavid/painterly-forest-dndavid.webp",
-    "vchod": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/dndavid/entrance-to-the-dwarven-mines-dndavid.webp",
-    "sin": "https://www.youtube.com/watch?v=6Ab8TMVo9rY",
-    "poklad": "https://www.youtube.com/watch?v=zohmukG97U8",
+    "hospoda": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/hospoda.webp",
+    "cesta": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/stezka.webp",
+    "vchod": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/most.webp",
+    "sin": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/sin.webp",
+    "poklad": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/trezor.webp",
     "bojmapa": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/mapy/index-card-dungeon-ii-map-14-cave-of-the-candleman.webp",
     "hudbaHospoda": "https://www.youtube.com/watch?v=orgikrTCKTc",
     "hudbaBoj": "https://www.youtube.com/watch?v=t3B802PIuB0",

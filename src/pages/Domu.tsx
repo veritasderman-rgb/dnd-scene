@@ -87,7 +87,8 @@ function Uvod() {
           <a href="/ucet" className="dm-navod">Přihlásit se</a>
         </span>
       </nav>
-      <header className="dm-hlava dm-uvod-hlava">
+      <header className="dm-hlava dm-uvod-hlava dm-uvod-hero">
+        <img src="/uvod.webp" alt="Herní stůl s kostkami a svíčkami, na televizi v pozadí bojová mapa se žetony" width={1600} height={900} />
         <h1>DnD scéna</h1>
         <p>Obrazy, hudba a efekty na televizi pro tvou herní družinu. Ty vypravuješ z telefonu, hráči sledují TV a mají vlastní odkazy v mobilu.</p>
       </header>

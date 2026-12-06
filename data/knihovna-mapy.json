@@ -738,5 +738,105 @@
    "vyska": 2000,
    "puvodniUrl": "https://opengameart.org/sites/default/files/cavern.png"
   }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Hospoda u brodu (ilustrace)",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/hospoda.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/hospoda.webp",
+  "zdroj": "https://elevenlabs.io",
+  "autor": "DnD scéna (vygenerováno, ElevenLabs)",
+  "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
+  "stitky": [
+   "ilustrace",
+   "scéna",
+   "bez mřížky"
+  ],
+  "mrizka": null,
+  "data": {
+   "sirka": 1920,
+   "vyska": 1080,
+   "vygenerovano": true
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Lesní stezka v mlze (ilustrace)",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/stezka.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/stezka.webp",
+  "zdroj": "https://elevenlabs.io",
+  "autor": "DnD scéna (vygenerováno, ElevenLabs)",
+  "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
+  "stitky": [
+   "ilustrace",
+   "scéna",
+   "bez mřížky"
+  ],
+  "mrizka": null,
+  "data": {
+   "sirka": 1920,
+   "vyska": 1080,
+   "vygenerovano": true
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Kamenný most k dolu (ilustrace)",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/most.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/most.webp",
+  "zdroj": "https://elevenlabs.io",
+  "autor": "DnD scéna (vygenerováno, ElevenLabs)",
+  "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
+  "stitky": [
+   "ilustrace",
+   "scéna",
+   "bez mřížky"
+  ],
+  "mrizka": null,
+  "data": {
+   "sirka": 1920,
+   "vyska": 1080,
+   "vygenerovano": true
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Důlní síň s pilíři (ilustrace)",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/sin.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/sin.webp",
+  "zdroj": "https://elevenlabs.io",
+  "autor": "DnD scéna (vygenerováno, ElevenLabs)",
+  "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
+  "stitky": [
+   "ilustrace",
+   "scéna",
+   "bez mřížky"
+  ],
+  "mrizka": null,
+  "data": {
+   "sirka": 1920,
+   "vyska": 1080,
+   "vygenerovano": true
+  }
+ },
+ {
+  "druh": "mapa",
+  "nazev": "Trpasličí trezor (ilustrace)",
+  "url": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/trezor.webp",
+  "nahled": "https://br-withered-art-bg8s6jvz.storage.c-9.eu-central-1.aws.neon.tech/media/knihovna/sceny-el/trezor.webp",
+  "zdroj": "https://elevenlabs.io",
+  "autor": "DnD scéna (vygenerováno, ElevenLabs)",
+  "licence": "Vygenerováno pro DnD scénu – volně k použití ve hře",
+  "stitky": [
+   "ilustrace",
+   "scéna",
+   "bez mřížky"
+  ],
+  "mrizka": null,
+  "data": {
+   "sirka": 1920,
+   "vyska": 1080,
+   "vygenerovano": true
+  }
  }
 ]
