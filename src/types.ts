@@ -297,7 +297,13 @@ export interface Mrizka {
   sila: number;
   /** kolik stop má jedno políčko (pro měření) */
   stopy: number;
+  /** jak velké se kreslí žetony vůči svému políčku (0,3–1); jen vzhled, pravidla dál počítají s celým políčkem */
+  zetony?: number;
 }
+
+/** Výchozí měřítko kreslení žetonů (polovina políčka). */
+export const VYCHOZI_MERITKO_ZETONU = 0.5;
+export const meritkoZetonu = (m: { zetony?: number } | null | undefined) => (typeof m?.zetony === 'number' && m.zetony >= 0.3 && m.zetony <= 1 ? m.zetony : VYCHOZI_MERITKO_ZETONU);
 
 export const vychoziMrizka: Mrizka = { zapnuta: true, velikost: 70, posunX: 0, posunY: 0, barva: '#000000', sila: 0.35, stopy: 5 };
 

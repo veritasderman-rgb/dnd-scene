@@ -3,6 +3,7 @@
  * Pořadí: podklad → mřížka → (PJ: mlha → žetony) / (TV: žetony → mlha).
  */
 import type { DoplnkyMapy, Dynamika, EfektNaMape, Mlha, Mrizka, Podklad, Stena, Token } from '../types';
+import { meritkoZetonu } from '../types';
 import { tmaPodleHodiny } from '../harptos';
 import { VrstvaTmy, efektAnimuje, kreslitEfekty, kreslitZony, zdrojeSvetla } from './efekty';
 import type { Kamera } from './kamera';
@@ -411,7 +412,7 @@ export class VykreslovacMapy {
     const { kamera: k } = v;
     const cx = t.x * k.zoom + k.x;
     const cy = t.y * k.zoom + k.y;
-    const r = (t.velikost * v.mrizka.velikost * k.zoom) / 2;
+    const r = ((t.velikost * v.mrizka.velikost * k.zoom) / 2) * meritkoZetonu(v.mrizka);
     if (cx + r < -60 || cy + r < -60 || cx - r > v.sirka + 60 || cy - r > v.vyska + 60) return;
     const pj = this.rezim === 'pj';
     const vybrany = pj && v.vybrane?.has(t.id);

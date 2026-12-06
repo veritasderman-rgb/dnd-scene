@@ -90,6 +90,7 @@ export function normalizovatMrizku(m: Partial<Mrizka> | null | undefined): Mrizk
     barva: typeof z.barva === 'string' ? z.barva : vychoziMrizka.barva,
     sila: Math.max(0, Math.min(1, cislo(z.sila, vychoziMrizka.sila))),
     stopy: cislo(z.stopy, 5),
+    ...(typeof z.zetony === 'number' && z.zetony >= 0.3 && z.zetony <= 1 ? { zetony: z.zetony } : {}),
   };
 }
 

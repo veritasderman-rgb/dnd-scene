@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Tip from '../spolecne/Tip';
 import { CisloVstup, Posuvnik, Prepinac } from './Ovladani';
-import { STAVY_ZETONU } from '../types';
+import { STAVY_ZETONU, meritkoZetonu } from '../types';
 import type { Dynamika, KategorieZetonu, Mapa, Mrizka, Nepritel, Odpocet, PolozkaStatbloku, Stena, Token, Ucastnik, Zeton } from '../types';
 import { Ikona } from './Ikony';
 import type { Nastroj } from './PlatnoEditoru';
@@ -609,6 +609,18 @@ function PanelMrizky(p: Props) {
           <span>Políček v rámečku</span>
           <CisloVstup hodnota={p.kalibracePolicek} min={1} max={50} sirka={60} onZmena={(v) => v && p.onKalibracePolicek(Math.round(v))} />
         </label>
+      </div>
+
+      <div className="me-pole">
+        <span className="me-pole-hlava">
+          Velikost žetonů
+          <Tip nadpis="Velikost žetonů">Jak velké se žetony kreslí vůči svému políčku. Mění jen vzhled na mapě a na TV – pohyb, dosah i plošná kouzla dál počítají s celým políčkem.</Tip>
+        </span>
+        <div className="me-segment male">
+          {[[0.5, '½'], [0.65, '⅔'], [0.8, '¾'], [1, 'celé']].map(([h, t]) => (
+            <button key={t} type="button" className={Math.abs(meritkoZetonu(m) - (h as number)) < 0.01 ? 'aktivni' : ''} onClick={() => z({ zetony: h as number }, false)}>{t}</button>
+          ))}
+        </div>
       </div>
 
       <div className="me-pole">
