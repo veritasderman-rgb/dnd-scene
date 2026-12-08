@@ -524,6 +524,16 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
           {host ? 'Smazat vše navždy' : 'Smazat účet navždy'}
         </button>
       </form>
+      <p className="uc-podtitul">
+        <button
+          type="button"
+          className="odkaz"
+          style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--zlato-svetle)', font: 'inherit' }}
+          onClick={() => (window as unknown as { openCookieSettings?: () => void }).openCookieSettings?.()}
+        >
+          Nastavení cookies (měření návštěvnosti)
+        </button>
+      </p>
     </>
   );
 }
