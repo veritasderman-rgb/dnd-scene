@@ -58,7 +58,12 @@
     gtag('config', GA_ID);
   }
 
+  // Bez souhlasu je měření pro toto ID vypnuté úplně (ga-disable), takže ani po odvolání
+  // souhlasu na otevřené stránce neodcházejí do Googlu žádné pingy bez cookies.
+  window['ga-disable-' + GA_ID] = true;
+
   function apply(choice) {
+    window['ga-disable-' + GA_ID] = choice !== 'granted';
     gtag('consent', 'update', { analytics_storage: choice });
     if (choice === 'granted') loadGa();
   }
