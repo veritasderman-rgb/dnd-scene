@@ -23,7 +23,10 @@ const POLOZKY: { sekce: Sekce; nazev: string; ikona: NazevIkony; cesta: (id: str
  * Jednotná horní navigace pro stránky PJ (ne pro TV a hráče).
  * `vpravo` = vlastní tlačítka stránky (např. uložit). Na úzkém displeji se navigace posouvá vodorovně.
  */
-export default function HorniLista({ id, nazev, aktivni, vpravo }: { id: string; nazev?: string; aktivni: Sekce; vpravo?: React.ReactNode }) {
+export default function HorniLista({ id, nazev, aktivni, vpravo, mapa }: { id: string; nazev?: string; aktivni: Sekce; vpravo?: React.ReactNode; mapa?: number | null }) {
+  // Boj a Mapy si předávají právě otevřenou mapu, aby se při přepínání neztratila
+  const cesta = (p: (typeof POLOZKY)[number]) =>
+    mapa != null && p.sekce === 'mapy' ? `/mapa/${id}/${mapa}` : mapa != null && p.sekce === 'boj' ? `/boj/${id}?mapa=${mapa}` : p.cesta(id);
   const hdmi = useTvHdmi(id);
   return (
     <header className="horni-lista">
@@ -35,7 +38,7 @@ export default function HorniLista({ id, nazev, aktivni, vpravo }: { id: string;
         {POLOZKY.map((p) => (
           <a
             key={p.sekce}
-            href={p.cesta(id)}
+            href={cesta(p)}
             className={p.sekce === aktivni ? 'aktivni' : ''}
             aria-current={p.sekce === aktivni ? 'page' : undefined}
             title={`${p.nazev} – ${p.popis}`}

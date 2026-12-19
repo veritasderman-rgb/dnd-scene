@@ -330,12 +330,13 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
     [],
   );
 
-  // vybraná mapa musí existovat; jinak vezmi první
+  // vybraná mapa musí existovat; jinak vezmi tu, která je na TV, a teprve pak první
   useEffect(() => {
     if (!stul) return;
     if (novaMapa.current != null && stul.mapy.some((m) => m.id === novaMapa.current)) novaMapa.current = null;
     if (mapaId != null && (stul.mapy.some((m) => m.id === mapaId) || novaMapa.current === mapaId)) return;
-    const prvni = stul.mapy[0]?.id ?? null;
+    const naTv = stul.stav.mapa != null && stul.mapy.some((m) => m.id === stul.stav.mapa) ? stul.stav.mapa : null;
+    const prvni = naTv ?? stul.mapy[0]?.id ?? null;
     if (prvni !== mapaId) vybratMapu(prvni);
   }, [stul, mapaId, vybratMapu]);
 
@@ -1915,6 +1916,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         id={id}
         nazev={stul.nazev}
         aktivni="mapy"
+        mapa={mapaId}
         vpravo={
           <>
             {!online && <span className="me-offline" title="Spojení se serverem se ztratilo">offline</span>}
