@@ -344,3 +344,24 @@
 .bj-tv-sleduje { min-height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--linka); font-size: 13px; }
 .bj-tv-sleduje input { width: 17px; height: 17px; }
 .bj-lista-pozn { min-height: 34px; display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 9px; border: 1px solid var(--linka); font-size: 12.5px; color: var(--text-tlumeny); }
+
+/* ---------- přidat z bestiáře */
+.bjk.bjb { width: min(720px, 100%); overflow: hidden; }
+.bjb-hledat { min-height: 44px; border-radius: 10px; border: 1px solid var(--linka); background: #0f0c09; color: var(--text); padding: 0 12px; font-size: 15px; }
+.bjb-hledat:focus { outline: none; border-color: var(--zlato); }
+.bjb-seznamy { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+.bjb-seznam { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.bjb-radek { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 5px 10px; border-radius: 11px; border: 1px solid var(--linka); background: #15110d; color: var(--text); text-align: left; }
+.bjb-radek:hover { border-color: var(--zlato); }
+.bjb-radek.vybrany { border-color: var(--zlato); background: rgba(212,165,74,.16); }
+.bjb-zeton { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #1d1913; border: 1px solid var(--linka); font: 700 13px var(--font-ui); color: var(--text-tlumeny); }
+.bjb-zeton img { width: 100%; height: 100%; object-fit: cover; }
+.bjb-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bjb-text b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bjb-text small { color: var(--text-tlumeny); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bjb-cisla { display: flex; gap: 10px; flex-shrink: 0; font: 600 13px var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bjb-cisla small { font-weight: 400; color: var(--text-tlumeny); }
+.bjb-pata { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--linka); }
+.bjb-vyber { flex: 1; min-width: 150px; display: flex; flex-direction: column; }
+.bjb-vyber small { color: var(--text-tlumeny); font-size: 12.5px; }
+.bjb-pozn { margin: 0; color: var(--text-tlumeny); font-size: 12px; line-height: 1.4; }

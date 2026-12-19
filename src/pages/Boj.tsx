@@ -11,7 +11,7 @@ import { polozkaNaTahu, serazenaIniciativa } from '../mapa/stavy';
 import { zasazeneTokeny } from '../mapa/doplnky';
 import { Ukladac, type KlicMapy, type Planovani } from '../mapa/ukladani';
 import { novyOdpocet, posunoutTah } from '../odpocty';
-import type { Iniciativa, Mapa, Odpocet, PolozkaIniciativy, PolozkaStatbloku, PravidlaBoje, SablonaDosahu, StavBoje, Stav, TahBoje, Token, Udalost } from '../types';
+import type { Iniciativa, Mapa, Nepritel, Odpocet, PolozkaIniciativy, PolozkaStatbloku, PravidlaBoje, SablonaDosahu, StavBoje, Stav, TahBoje, Token, Udalost } from '../types';
 import UkoncitBoj from '../boj/UkoncitBoj';
 import PlatnoBoje, { type ApiPlatnaBoje } from '../boj/PlatnoBoje';
 import SloupecIniciativy from '../boj/SloupecIniciativy';
@@ -33,6 +33,8 @@ import type { PresunZetonu } from '../mapa/PlatnoEditoru';
 import '../boj/boj.css';
 import { chcePrihlaseni } from '../api';
 import { obrazekProTv } from '../bestiar/ilustrace';
+import { nepritelZBestie } from '../bestiar/zBestie';
+import PridatZBestiare, { type ZdrojBestiare } from '../boj/PridatZBestiare';
 import { PrihlaseniVyzva } from '../spolecne/Prihlaseni';
 
 const KLICE_MAPY: KlicMapy[] = ['nazev', 'mrizka', 'mlha', 'tokeny', 'pohled', 'steny', 'dynamika', 'doplnky'];
@@ -74,12 +76,13 @@ type Dialog =
   | { typ: 'klavesnice'; rezim: RezimKlavesnice; cile: string[]; aoe?: boolean }
   | { typ: 'stav'; cil: string }
   | { typ: 'pridat' }
+  | { typ: 'bestiar' }
   | { typ: 'ukoncit' }
   | null;
 
 /** Bojový režim pro PJ (iPad na šířku / počítač): iniciativa, mapa s pohybem a dosahem, panel tahu a vyhodnocení. */
 export default function Boj({ id }: { id: string }) {
-  const { stul, faze, online, zmenitStav, obnovit, opakovat, nastavitChybu } = useStul(id);
+  const { stul, faze, online, zmenitStav, upravit, obnovit, opakovat, nastavitChybu } = useStul(id);
   const uzky = useMedia('(max-width: 759px) and (orientation: portrait)');
   const [toasty, setToasty] = useState<Toast[]>([]);
   const citac = useRef(0);
@@ -379,6 +382,68 @@ export default function Boj({ id }: { id: string }) {
     if (!ini || !stul) return;
     zapsatIniciativu(ini.polozky.map((p) => (p.hrac ? p : { ...p, hodnota: hodIniciativy(stul.nepratele.find((n) => n.id === p.nepritelId)) })));
     toast('Nepřátelé hodili iniciativu znovu');
+  };
+
+  /* ------------------------------------------------------------------ přidání z bestiáře */
+  /**
+   * Přidá do boje `pocet` kusů nepřítele: žetony vedle sebe u středu pohledu PJ (HP, OČ a rychlost ze statbloku) a položky
+   * iniciativy. Bestie ze základního bestiáře se nejdřív uloží mezi nepřátele dobrodružství (stejně jako to dělá Bestiář),
+   * ať mají žetony statblok. Když boj běží, noví si hodí iniciativu a zařadí se podle ní – kdo je na tahu, se nemění.
+   */
+  const pridatZBestiare = async (zdroj: ZdrojBestiare, pocet: number, skryte: boolean): Promise<boolean> => {
+    const s0 = ctx.current.stul;
+    if (!s0) return false;
+    let n: Nepritel;
+    try {
+      if ('nepritel' in zdroj) n = zdroj.nepritel;
+      else {
+        const uz = s0.nepratele.find((x) => x.zaklad === zdroj.bestie.klic && x.uprava === 'zaklad');
+        if (uz) n = uz;
+        else {
+          const data = nepritelZBestie(await api.bestie(zdroj.bestie.klic));
+          const r = await api.ulozitNepritele(id, data);
+          const novy: Nepritel = { ...data, id: r.id };
+          n = novy;
+          upravit((s) => (s.nepratele.some((x) => x.id === novy.id) ? s : { ...s, nepratele: [...s.nepratele, novy] }));
+          obnovit();
+        }
+      }
+    } catch (e) {
+      chyba('Nestvůru se nepodařilo přidat', e);
+      return false;
+    }
+    // po čekání na server znovu aktuální stav (mezitím se mohl posunout tah nebo pohnout žeton)
+    const i = ctx.current.ini;
+    const m = mapaRef.current;
+    if (!i) return false;
+    const nepratele = [...(ctx.current.stul?.nepratele ?? []).filter((x) => x.id !== n.id), n];
+    const r = platnoApi.current?.viditelny();
+    const stred: [number, number] | null = r && m ? [Math.max(0, Math.min(m.podklad.sirka, r.x + r.sirka / 2)), Math.max(0, Math.min(m.podklad.vyska, r.y + r.vyska / 2))] : null;
+    // „Stejní nepřátelé hází společně“ (volba ze zahájení boje) platí i pro posily
+    const spolecne = localStorage.getItem('dnd-boj-skupiny') === '1';
+    let spolecnyHod = spolecne ? i.polozky.find((p) => !p.hrac && p.nepritelId === n.id)?.hodnota ?? null : null;
+    const nove: PolozkaIniciativy[] = [];
+    let tokeny = m?.tokeny ?? [];
+    for (let k = 0; k < pocet; k++) {
+      let p: PolozkaIniciativy;
+      if (m) {
+        const t = { ...zetonNepritele(n, m, tokeny, stred), skryty: skryte };
+        tokeny = [...tokeny, t];
+        p = polozkaZeZetonu(t, nepratele);
+      } else p = polozkaBezZetonu(n, [...i.polozky, ...nove]);
+      if (spolecne) {
+        if (spolecnyHod == null) spolecnyHod = p.hodnota;
+        else p.hodnota = spolecnyHod;
+      }
+      nove.push(p);
+    }
+    if (m) zapsatTokeny(tokeny);
+    if (i.zapnuta) zapsatIniciativu([...i.polozky, ...nove]);
+    else zmenitStav({ iniciativa: { ...i, zapnuta: false, kolo: 1, naTahu: 0, polozky: seraditPolozky([...i.polozky, ...nove]) } }).catch((e) => chyba('Iniciativu se nepodařilo uložit', e));
+    const kdo = `${pocet > 1 ? `${pocet}× ` : ''}${n.nazev}`;
+    toast(i.zapnuta ? `Do boje: ${kdo} (iniciativa ${nove.map((p) => p.hodnota).join(', ')})${skryte && m ? ' – skrytě' : ''}` : `Přidáno do přípravy boje: ${kdo}${skryte && m ? ' – skrytě' : ''}`);
+    if (i.zapnuta) denik(skryte && m ? `Do boje se přidali další nepřátelé (${pocet})` : `Do boje se přidal: ${kdo}`);
+    return true;
   };
 
   /* ------------------------------------------------------------------ zahájení */
@@ -799,6 +864,7 @@ export default function Boj({ id }: { id: string }) {
       )}
       {mapa && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.prizpusobit()} title="Tvůj pohled: vejít celou mapu (na TV se nic nezmění)">⤢ Celá mapa</button>}
       {mapa && aktivni?.t && ini.zapnuta && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.naStred(aktivni.t!.x, aktivni.t!.y)}>◎ Na tahu</button>}
+      <button type="button" className="bj-tl male" onClick={() => setDialog({ typ: 'bestiar' })} title="Najít nestvůru v bestiáři a rovnou ji přidat do boje (žetony na mapu i do iniciativy)">＋ Přidat z bestiáře</button>
       {mapa?.steny.some((x) => x.typ === 'dvere') && (
         <span className="bj-lista-pozn" title="Dveře na mapě otevřeš nebo zavřeš pravým klikem, na dotykové obrazovce dlouhým stiskem (půl vteřiny bez pohybu). Při zaměřování plošného kouzla jsou dveře zamčené.">🚪 Dveře: pravý klik / podržet</span>
       )}
@@ -865,7 +931,11 @@ export default function Boj({ id }: { id: string }) {
             onPoradi={zmenitPoradi}
             onHodnota={(pid, v) => zapsatIniciativu(ini.polozky.map((p) => (p.id === pid ? { ...p, hodnota: v } : p)))}
             onOdebrat={(pid) => zapsatIniciativu(ini.polozky.filter((p) => p.id !== pid))}
-            onSkryta={(pid) => zapsatIniciativu(ini.polozky.map((p) => (p.id === pid ? { ...p, skryta: !p.skryta } : p)))}
+            onSkryta={(pid) => {
+              zapsatIniciativu(ini.polozky.map((p) => (p.id === pid ? { ...p, skryta: !p.skryta } : p)));
+              const b = bojovnici.find((x) => x.p.id === pid);
+              if (b && !b.p.skryta && podobaNaTv && podobaNaTv === podoba(b)) skrytPodobu();
+            }}
             onHoditNepratelum={hoditNepratelum}
             onPridat={() => setDialog({ typ: 'pridat' })}
             onZachrana={zachrana}
@@ -1014,6 +1084,15 @@ export default function Boj({ id }: { id: string }) {
             const r = platnoApi.current?.viditelny();
             return r ? [r.x + r.sirka / 2, r.y + r.vyska / 2] : null;
           }}
+        />
+      )}
+      {dlg?.typ === 'bestiar' && (
+        <PridatZBestiare
+          nepratele={stul.nepratele}
+          bezi={ini.zapnuta}
+          maMapu={Boolean(mapa)}
+          onZavrit={() => setDialog(null)}
+          onPridat={pridatZBestiare}
         />
       )}
       {dlg?.typ === 'ukoncit' && (
