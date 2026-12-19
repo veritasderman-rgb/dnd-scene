@@ -444,7 +444,8 @@ export default function Bestiar({ id }: { id: string }) {
 
   const zdroj = rezim.typ === 'nahled' || rezim.typ === 'pridat' || rezim.typ === 'varianta' ? rezim.zdroj : null;
   // portrét bestie (nebo fotka uloženého nepřítele) a jeho ukázání na TV jako handout
-  const obrazekNaTv = zdroj ? ilustraceBestie(zdroj.zaklad)?.portret ?? zdroj.nepritel?.obrazek ?? null : null;
+  const vlastniFotka = zdroj?.nepritel?.obrazek && zdroj.nepritel.obrazek !== zetonBestie(zdroj.zaklad) ? zdroj.nepritel.obrazek : null;
+  const obrazekNaTv = zdroj ? vlastniFotka ?? ilustraceBestie(zdroj.zaklad)?.portret ?? zdroj.nepritel?.obrazek ?? null : null;
   const naTvHandout = stul.stav.handout;
   const naTvTed = Boolean(obrazekNaTv && naTvHandout.viditelny && naTvHandout.id == null && naTvHandout.obrazek?.url === obrazekNaTv);
   const prepnoutNaTv = async () => {
