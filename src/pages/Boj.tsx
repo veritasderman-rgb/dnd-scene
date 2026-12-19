@@ -97,8 +97,12 @@ export default function Boj({ id }: { id: string }) {
   };
 
   /* ------------------------------------------------------------------ mapa */
-  const [mapaVolba, setMapaVolba] = useState<number | null>(null);
-  const mapaId = stul ? mapaVolba ?? (stul.stav.mapa && stul.mapy.some((m) => m.id === stul.stav.mapa) ? stul.stav.mapa : stul.mapy[0]?.id ?? null) : null;
+  // mapa z odkazu (?mapa=…) z mapového editoru, jinak ta, která je na TV
+  const [mapaVolba, setMapaVolba] = useState<number | null>(() => {
+    const m = Number(new URLSearchParams(location.search).get('mapa'));
+    return Number.isFinite(m) && m > 0 ? m : null;
+  });
+  const mapaId = stul ? (mapaVolba != null && stul.mapy.some((m) => m.id === mapaVolba) ? mapaVolba : null) ?? (stul.stav.mapa && stul.mapy.some((m) => m.id === stul.stav.mapa) ? stul.stav.mapa : stul.mapy[0]?.id ?? null) : null;
   const [mapa, setMapaStav] = useState<Mapa | null>(null);
   const mapaRef = useRef<Mapa | null>(null);
   const setMapa = useCallback((m: Mapa | null) => {
@@ -742,7 +746,7 @@ export default function Boj({ id }: { id: string }) {
 
   return (
     <div className="bj-stranka">
-      <HorniLista id={id} nazev={stul.nazev} aktivni="boj" />
+      <HorniLista id={id} nazev={stul.nazev} aktivni="boj" mapa={mapaId} />
       {!ini.zapnuta ? (
         <div className="bj-priprava">
           <main className="bj-stred">{mapaPlatno}{ovladaniMapy}</main>
