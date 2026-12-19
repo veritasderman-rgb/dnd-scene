@@ -165,3 +165,16 @@
 .hl-zvuk-hlasitost { display: grid; gap: 4px; font: 500 13px/1 var(--font-ui); color: var(--text-tlumeny); }
 .hl-zvuk-hlasitost input { width: 100%; accent-color: var(--zlato, #d4a54a); }
 @media (max-width: 700px) { .hl-zvuk-tl .hl-text { display: none; } .hl-zvuk-menu { position: fixed; left: 8px; right: 8px; width: auto; top: 56px; } }
+
+/* Menu TV (📺): využívá základ .hl-zvuk, doplňky s prefixem hl-tv- */
+.hl-tv-naTv { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hl-tv-naTv li { display: flex; gap: 6px; align-items: center; justify-content: space-between; font: 500 13px/1.3 var(--font-ui); color: var(--text); }
+.hl-tv-naTv li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hl-tv-naTv li button { flex-shrink: 0; min-height: 28px !important; padding: 2px 8px !important; }
+.hl-tv-prazdno { margin: 0; color: var(--text-tlumeny); font-size: 13px; }
+.hl-tv-sekce > summary { cursor: pointer; font: 600 12px/1.2 var(--font-ui); color: var(--text); padding: 4px 0; }
+.hl-tv-sekce > summary span { color: var(--text-tlumeny); font-weight: 500; }
+.hl-tv-seznam { display: grid; gap: 4px; max-height: 180px; overflow-y: auto; padding: 2px 2px 4px 0; }
+.hl-tv-seznam button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hl-tv-odpocet { display: grid; grid-template-columns: 1fr 64px auto; gap: 4px; }
+.hl-tv-odpocet input { min-width: 0; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--linka); background: var(--panel-2); color: var(--text); font: 500 13px/1 var(--font-ui); }

@@ -5,6 +5,7 @@ import { UcetCip, useJa } from './Prihlaseni';
 import { ZpetnaVazbaTlacitko } from './ZpetnaVazba';
 import Ikona, { type NazevIkony } from './Ikona';
 import MenuZvuku from './MenuZvuku';
+import MenuTv from './MenuTv';
 
 export type Sekce = 'ovladac' | 'boj' | 'mapy' | 'knihovna' | 'bestiar' | 'generator' | 'nastenka' | 'tv' | 'navod';
 
@@ -59,6 +60,7 @@ export default function HorniLista({ id, nazev, aktivni, vpravo, mapa }: { id: s
         </a>
       </nav>
       {aktivni !== 'navod' && <MenuZvuku id={id} />}
+      {aktivni !== 'navod' && <MenuTv id={id} />}
       {vpravo && <div className="hl-vpravo">{vpravo}</div>}
       <div className="hl-ucet">
         <UcetCip kompaktni />
