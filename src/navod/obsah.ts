@@ -438,6 +438,7 @@ export const KAPITOLY: Kapitola[] = [
         '**Level Up: Advanced 5th Edition – Monstrous Menagerie** (EN Publishing), licence **OGL 1.0a**.',
       ] },
       { t: 'p', x: 'Všechno se čte z databáze Open5e. U každé stvůry je v bestiáři pod statblokem uvedený zdroj a licence, u stvůr z knih Kobold Press a EN Publishing je v seznamu štítek (ToB, ToB2, ToB3, CC, A5E). Texty akcí a vlastností zůstávají anglicky, jak je napsali autoři. České jsou jen názvy a rozhraní. Statblocky jsou jen z dokumentů s otevřenou licencí, nic z produktů Wizards of the Coast mimo SRD.' },
+      { t: 'p', x: 'Ilustrace a žetony stvůr v bestiáři jsou vlastní. Vygeneroval je autor aplikace lokálně modelem Z-Image Turbo (licence Apache 2.0) podle krátkého popisu vzhledu. Nejsou převzaté z knih ani z produktů Wizards of the Coast, Kobold Press nebo EN Publishing.' },
       { t: 'h', x: 'Oznámení k CC BY 4.0' },
       { t: 'text', x: CC_BY_SRD_52 },
       { t: 'text', x: CC_BY_SRD_51 },

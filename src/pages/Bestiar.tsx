@@ -5,6 +5,7 @@ import { api, ChybaApi, spustitPolling, ulozitPin } from '../api';
 import type { Bestie, BestiePrehled, KategorieZetonu, Nepritel, PolozkaKnihovny, SadaNepratel, Statblok as StatblokTyp, Stul, UpravaNepritele, Zeton } from '../types';
 import Statblok from '../bestiar/Statblok';
 import FormularStatbloku from '../bestiar/FormularStatbloku';
+import { ilustraceBestie, zetonBestie } from '../bestiar/ilustrace';
 import { CR_ZEBRICEK, crText, normalizovatStatblok, porovnatStatbloky, prazdnyStatblok, vytvoritVariaci } from '../bestiar';
 import type { SmerVariace } from '../bestiar';
 import { Ikona } from '../mapa/Ikony';
@@ -215,7 +216,7 @@ export default function Bestiar({ id }: { id: string }) {
     zaklad: zdroj.zaklad,
     uprava,
     staty,
-    obrazek: zdroj.nepritel?.obrazek ?? null,
+    obrazek: zdroj.nepritel?.obrazek ?? zetonBestie(zdroj.zaklad),
     kategorie: zdroj.nepritel?.kategorie ?? 'nepritel',
     poznamky: '',
   });
@@ -243,7 +244,7 @@ export default function Bestiar({ id }: { id: string }) {
   const vlastni = (zdroj?: Zdroj) => {
     const staty = zdroj ? { ...zdroj.staty } : prazdnyStatblok();
     setRezim({ typ: 'formular', nahled: false });
-    setKoncept({ nazev: staty.nazev, zaklad: zdroj?.zaklad ?? null, uprava: 'vlastni', staty, obrazek: zdroj?.nepritel?.obrazek ?? null, kategorie: zdroj?.nepritel?.kategorie ?? 'nepritel', poznamky: '' });
+    setKoncept({ nazev: staty.nazev, zaklad: zdroj?.zaklad ?? null, uprava: 'vlastni', staty, obrazek: zdroj?.nepritel?.obrazek ?? zetonBestie(zdroj?.zaklad), kategorie: zdroj?.nepritel?.kategorie ?? 'nepritel', poznamky: '' });
     setNazevUpraven(false);
   };
 
@@ -556,6 +557,11 @@ export default function Bestiar({ id }: { id: string }) {
               {chybaHledani && <p className="me-chyba-text">{chybaHledani}</p>}
               {vysledky?.map((b) => (
                 <button key={b.klic} type="button" className={`bs-bestie ${vybranaKlic === b.klic ? 'aktivni' : ''}`} onClick={() => void vybratBestii(b.klic)}>
+                  {ilustraceBestie(b.klic) ? (
+                    <img className="bs-bestie-zeton" src={ilustraceBestie(b.klic)!.zeton} alt="" loading="lazy" />
+                  ) : (
+                    <span className="bs-bestie-zeton prazdny" aria-hidden="true" />
+                  )}
                   <span className="bs-cr" title="CR – úroveň výzvy">{crText(b.cr)}</span>
                   <span className="bs-bestie-text">
                     <b>
@@ -849,6 +855,11 @@ export default function Bestiar({ id }: { id: string }) {
 
         {zdroj && rezim.typ !== 'formular' && (
           <div className="bs-statblok-obal">
+            {!zdroj.nepritel && ilustraceBestie(zdroj.zaklad) && (
+              <figure className="bs-portret">
+                <img src={ilustraceBestie(zdroj.zaklad)!.portret} alt={zdroj.staty.nazev} />
+              </figure>
+            )}
             <Statblok staty={rezim.typ === 'varianta' && koncept ? { ...koncept.staty, nazev: koncept.nazev } : zdroj.staty} zmeneno={zmeneno} />
             {zdroj.bestie && rezim.typ === 'nahled' && (
               <p className="bs-licence">
