@@ -317,8 +317,8 @@ async function obnovit(z: Zaloha | null, vlastnik: string | null, kampanOk: (kam
   }
   await db`INSERT INTO stoly (id, nazev, stav, kampan_id, vlastnik) VALUES (${id}, ${`${s.nazev}${pripona}`.slice(0, 200)}, '{}'::jsonb, ${kampan ? kampan.id : null}, ${vlastnik})`;
   for (const sc of s.sceny ?? []) {
-    const r = (await db`INSERT INTO sceny (stul_id, klic, url, nazev, poradi, typ, youtube_id, sirka, vyska)
-      VALUES (${id}, '', ${sc.url}, ${sc.nazev}, ${sc.poradi}, ${sc.typ ?? 'obrazek'}, ${sc.youtubeId ?? null}, ${sc.sirka}, ${sc.vyska}) RETURNING id`) as { id: number }[];
+    const r = (await db`INSERT INTO sceny (stul_id, klic, url, nazev, poradi, typ, youtube_id, video, sirka, vyska)
+      VALUES (${id}, '', ${sc.url}, ${sc.nazev}, ${sc.poradi}, ${sc.typ ?? 'obrazek'}, ${sc.youtubeId ?? null}, ${sc.video ?? null}, ${sc.sirka}, ${sc.vyska}) RETURNING id`) as { id: number }[];
     scenaMapa.set(sc.id, Number(r[0].id));
   }
   for (const zv of s.zvuky ?? []) await db`INSERT INTO zvuky (stul_id, klic, url, nazev) VALUES (${id}, '', ${zv.url}, ${zv.nazev})`;

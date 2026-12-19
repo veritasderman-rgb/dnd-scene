@@ -216,9 +216,11 @@ export function sloucitStav(s: Partial<Stav> | null | undefined): Stav {
 
 export interface Scena {
   id: number;
-  /** 'obrazek' = nahraný obrázek; 'youtube' = animovaná scéna (video běží ztlumené ve smyčce), url = náhled. */
-  typ: 'obrazek' | 'youtube';
+  /** 'obrazek' = nahraný obrázek; 'youtube' = animovaná scéna (video běží ztlumené ve smyčce), url = náhled;
+   *  'klip' = vlastní krátké video (mp4) v úložišti, url = náhled (první snímek), video = adresa mp4. */
+  typ: 'obrazek' | 'youtube' | 'klip';
   youtubeId: string | null;
+  video?: string | null;
   url: string;
   nazev: string;
   poradi: number;
