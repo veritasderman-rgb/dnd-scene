@@ -335,3 +335,12 @@
 .bj-karta-pozn { margin: 0; font-size: 12px; color: var(--text-tlumeny); }
 .bj-karta-hp button.zap { color: var(--zlato-svetle); border-color: var(--zlato); background: rgba(212,165,74,.12); }
 .bj-karta-hp button:disabled { opacity: .45; cursor: default; }
+
+/* řádek „Na TV“ v liště mapy: co televize ukazuje a rychlé ovládání */
+.bj-mapa-lista > .bj-tv-lista { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: none; backdrop-filter: none; pointer-events: none; }
+.bj-tv-lista > * { pointer-events: auto; background: rgba(23,19,15,.88); backdrop-filter: blur(6px); }
+.bj-tv-stav { min-height: 34px; display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 9px; border: 1px solid var(--linka); font-size: 13px; color: var(--text); max-width: 100%; }
+.bj-tv-stav em { font-style: normal; color: var(--zlato-svetle); }
+.bj-tv-sleduje { min-height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--linka); font-size: 13px; }
+.bj-tv-sleduje input { width: 17px; height: 17px; }
+.bj-lista-pozn { min-height: 34px; display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 9px; border: 1px solid var(--linka); font-size: 12.5px; color: var(--text-tlumeny); }

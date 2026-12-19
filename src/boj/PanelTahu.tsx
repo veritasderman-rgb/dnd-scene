@@ -25,7 +25,7 @@ interface Props {
   odpocty: Odpocet[];
   hody: HodPj[];
   /** nastavení stránky (ne v boj.pravidla) */
-  volby: { preskakovatMrtve: boolean; efektyNaTv: boolean; kameraSleduje: boolean };
+  volby: { preskakovatMrtve: boolean; efektyNaTv: boolean };
   maMapu: boolean;
   onHp: () => void;
   onOdebratStav: (b: Bojovnik, klic: string) => void;
@@ -177,7 +177,6 @@ export default function PanelTahu(pr: Props) {
               </div>
               <label className="bjs-check"><input type="checkbox" checked={pr.pravidla.hraciJenNaTahu} onChange={(e) => pr.onPravidla({ ...pr.pravidla, hraciJenNaTahu: e.target.checked })} /><span>Hráči hýbou žetonem jen na svém tahu</span></label>
               <label className="bjs-check"><input type="checkbox" checked={pr.pravidla.ukazatDosahNaTv} onChange={(e) => pr.onPravidla({ ...pr.pravidla, ukazatDosahNaTv: e.target.checked })} /><span>Ukazovat dosah pohybu na TV</span></label>
-              <label className="bjs-check"><input type="checkbox" checked={pr.volby.kameraSleduje} onChange={(e) => pr.onVolby({ kameraSleduje: e.target.checked })} /><span>TV kamera sleduje, kdo je na tahu</span></label>
               <label className="bjs-check"><input type="checkbox" checked={pr.volby.preskakovatMrtve} onChange={(e) => pr.onVolby({ preskakovatMrtve: e.target.checked })} /><span>Přeskakovat padlé nepřátele</span></label>
               <label className="bjs-check"><input type="checkbox" checked={pr.volby.efektyNaTv} onChange={(e) => pr.onVolby({ efektyNaTv: e.target.checked })} /><span>Efekty na TV (zásah, léčení, kouzlo, máchnutí)</span></label>
             </div>

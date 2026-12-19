@@ -6,6 +6,7 @@ import HorniLista from '../spolecne/HorniLista';
 import { useStul } from '../ovladac/useStul';
 import { odebratStavyVyprselych } from '../ovladac/vyprsele';
 import { normalizovatMapu } from '../mapa/tokeny';
+import { napomer } from '../mapa/kamera';
 import { polozkaNaTahu, serazenaIniciativa } from '../mapa/stavy';
 import { zasazeneTokeny } from '../mapa/doplnky';
 import { Ukladac, type KlicMapy, type Planovani } from '../mapa/ukladani';
@@ -619,6 +620,29 @@ export default function Boj({ id }: { id: string }) {
     zmenitStav({ handout: { id: null, viditelny: true, obrazek: { url, nazev: b.nazev } } }).catch((e) => chyba('Nepodařilo se ukázat obrázek na TV', e));
   };
 
+  /* ------------------------------------------------------------------ co je na TV */
+  /** Výřez mapy pro TV = to, co PJ právě vidí na plátně (rozšířené na 16 : 9, v pixelech podkladu). */
+  const zameritTv = () => {
+    const r = platnoApi.current?.viditelny();
+    const m = mapaRef.current;
+    const s = ctx.current.stul?.stav;
+    if (!r || !m || !s) return;
+    const p = napomer(r);
+    zapsatMapu('pohled', { x: Math.round(p.x), y: Math.round(p.y), sirka: Math.round(p.sirka), vyska: Math.round(p.vyska) });
+    if (s.kameraSleduje) {
+      zmenitStav({ kameraSleduje: false }).catch((e) => chyba('Sledování tahu se nepodařilo vypnout', e));
+      toast('TV zaměřena na tvůj pohled – sledování tahu kamerou jsem vypnul');
+    } else if (s.rezim !== 'mapa' || s.mapa !== m.id) toast('Výřez pro TV nastaven – mapa ale zatím na televizi není');
+    else toast('TV zaměřena na tvůj pohled');
+  };
+  const celaMapaTv = () => {
+    const m = mapaRef.current;
+    const s = ctx.current.stul?.stav;
+    if (!m || !s) return;
+    zapsatMapu('pohled', null);
+    toast(s.kameraSleduje && s.iniciativa.zapnuta ? 'Výřez zrušen – TV ale dál sleduje, kdo je na tahu' : s.rezim !== 'mapa' || s.mapa !== m.id ? 'Výřez zrušen – mapa ale zatím na televizi není' : 'TV ukazuje celou mapu');
+  };
+
   /* ------------------------------------------------------------------ plošné kouzlo */
   const otevritAoe = () => {
     const a = ctx.current.aktivni;
@@ -749,6 +773,12 @@ export default function Boj({ id }: { id: string }) {
     </div>
   );
 
+  const scenaTv = stav.scena != null ? stul.sceny.find((x) => x.id === stav.scena) ?? null : null;
+  const mapaTv = stav.mapa != null ? stul.mapy.find((x) => x.id === stav.mapa) ?? null : null;
+  const mapaNaTv = Boolean(mapa && stav.rezim === 'mapa' && stav.mapa === mapa.id);
+  const naTvText = stav.rezim === 'mapa' ? (mapaTv ? `mapa ${mapaTv.nazev || 'bez názvu'}` : 'mapa (žádná není vybraná)') : scenaTv ? `scéna ${scenaTv.nazev || 'bez názvu'}` : 'scéna (žádná není vybraná)';
+  const handoutNazev = stav.handout.id == null ? stav.handout.obrazek?.nazev ?? '' : stul.handouty.find((x) => x.id === stav.handout.id)?.nazev ?? '';
+
   const ovladaniMapy = (
     <div className="bj-mapa-lista">
       {stul.mapy.length > 1 && (
@@ -756,11 +786,30 @@ export default function Boj({ id }: { id: string }) {
           {stul.mapy.map((m) => <option key={m.id} value={m.id}>{m.nazev}</option>)}
         </select>
       )}
-      {mapa && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.prizpusobit()}>⤢ Celá mapa</button>}
+      {mapa && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.prizpusobit()} title="Tvůj pohled: vejít celou mapu (na TV se nic nezmění)">⤢ Celá mapa</button>}
       {mapa && aktivni?.t && ini.zapnuta && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.naStred(aktivni.t!.x, aktivni.t!.y)}>◎ Na tahu</button>}
-      {mapa && stav.mapa !== mapa.id && <button type="button" className="bj-tl male" onClick={() => zmenitStav({ rezim: 'mapa', mapa: mapa.id }).catch(() => undefined)}>📺 Ukázat na TV</button>}
-      {mapa && stav.mapa === mapa.id && stav.rezim !== 'mapa' && <button type="button" className="bj-tl male" onClick={() => zmenitStav({ rezim: 'mapa' }).catch(() => undefined)}>📺 Ukázat na TV</button>}
       {!online && <span className="bj-offline">⚠ offline</span>}
+      <div className="bj-tv-lista" role="group" aria-label="Co je na TV">
+        <span className="bj-tv-stav" title="Co právě ukazuje televize">
+          📺 Na TV: {naTvText}
+          {stav.handout.viditelny && <em> · přes to {stav.handout.id == null ? 'obrázek' : 'handout'}{handoutNazev ? ` „${handoutNazev}“` : ''}</em>}
+        </span>
+        {mapa && !mapaNaTv && (
+          <button type="button" className="bj-tl male" onClick={() => zmenitStav({ rezim: 'mapa', mapa: mapa.id }).catch((e) => chyba('Mapu se nepodařilo ukázat na TV', e))}>📺 Ukázat na TV</button>
+        )}
+        {mapa && <button type="button" className="bj-tl male" onClick={zameritTv} title="TV ukáže přesně ten kus mapy, který teď vidíš (doplněný na 16 : 9)">📺 Zaměřit TV sem</button>}
+        {mapa && <button type="button" className="bj-tl male" onClick={celaMapaTv} disabled={!mapa.pohled} title={mapa.pohled ? 'Zrušit výřez – TV ukáže celou mapu' : 'TV už ukazuje celou mapu'}>📺 Celá mapa</button>}
+        {stav.rezim === 'mapa' && scenaTv && (
+          <button type="button" className="bj-tl male" onClick={() => zmenitStav({ rezim: 'scena' }).catch((e) => chyba('Scénu se nepodařilo vrátit na TV', e))} title={`Vrátit na TV scénu „${scenaTv.nazev}“`}>Zpět na scénu</button>
+        )}
+        {stav.handout.viditelny && <button type="button" className="bj-tl male" onClick={skrytPodobu}>Skrýt handout</button>}
+        {mapa && (
+          <label className="bjs-check bj-tv-sleduje" title="Během boje kamera na TV sama najíždí na žeton, který je na tahu">
+            <input type="checkbox" checked={stav.kameraSleduje} onChange={(e) => zmenitStav({ kameraSleduje: e.target.checked }).catch((er) => chyba('Nastavení se nepodařilo uložit', er))} />
+            <span>TV sleduje, kdo je na tahu</span>
+          </label>
+        )}
+      </div>
     </div>
   );
 
@@ -838,7 +887,7 @@ export default function Boj({ id }: { id: string }) {
               cilId={cilId}
               odpocty={stav.odpocty ?? []}
               hody={hody}
-              volby={{ ...volby, kameraSleduje: stav.kameraSleduje }}
+              volby={volby}
               maMapu={Boolean(mapa)}
               onHp={() => setDialog({ typ: 'klavesnice', rezim: 'nastavit', cile: [aktivni.p.id] })}
               onOdebratStav={sundatStav}
@@ -846,11 +895,7 @@ export default function Boj({ id }: { id: string }) {
               onPohybVycerpan={pohybVycerpan}
               onVratit={vratitNaZacatek}
               onPravidla={(p) => void zapsatBoj({ pravidla: p })}
-              onVolby={(v) => {
-                if (v.kameraSleduje != null) zmenitStav({ kameraSleduje: v.kameraSleduje }).catch(() => undefined);
-                const { kameraSleduje: _k, ...zbytek } = v;
-                if (Object.keys(zbytek).length) zmenitVolby(zbytek);
-              }}
+              onVolby={zmenitVolby}
               onCil={vybratCil}
               onZasah={() => cil && setDialog({ typ: 'klavesnice', rezim: 'zasah', cile: [cil.p.id] })}
               onMinul={minul}
