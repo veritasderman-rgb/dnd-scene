@@ -19,3 +19,12 @@ export function ilustraceBestie(klic: string | null | undefined): IlustraceBesti
 }
 
 export const zetonBestie = (klic: string | null | undefined) => ilustraceBestie(klic)?.zeton ?? null;
+
+/**
+ * Obrázek, který se ukáže hráčům na TV jako podoba nepřítele: vlastní fotka nepřítele (jiná než žeton z bestiáře)
+ * → portrét z bestiáře → obrázek nepřítele (žeton). Null = není co ukázat.
+ */
+export function obrazekProTv(zaklad: string | null | undefined, obrazek: string | null | undefined): string | null {
+  const vlastniFotka = obrazek && obrazek !== zetonBestie(zaklad) ? obrazek : null;
+  return vlastniFotka ?? ilustraceBestie(zaklad)?.portret ?? obrazek ?? null;
+}

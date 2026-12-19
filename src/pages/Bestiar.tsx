@@ -5,7 +5,7 @@ import { api, ChybaApi, spustitPolling, ulozitPin } from '../api';
 import type { Bestie, BestiePrehled, KategorieZetonu, Nepritel, PolozkaKnihovny, SadaNepratel, Statblok as StatblokTyp, Stul, UpravaNepritele, Zeton } from '../types';
 import Statblok from '../bestiar/Statblok';
 import FormularStatbloku from '../bestiar/FormularStatbloku';
-import { ilustraceBestie, zetonBestie } from '../bestiar/ilustrace';
+import { ilustraceBestie, obrazekProTv, zetonBestie } from '../bestiar/ilustrace';
 import { CR_ZEBRICEK, crText, normalizovatStatblok, porovnatStatbloky, prazdnyStatblok, vytvoritVariaci } from '../bestiar';
 import type { SmerVariace } from '../bestiar';
 import { Ikona } from '../mapa/Ikony';
@@ -444,8 +444,7 @@ export default function Bestiar({ id }: { id: string }) {
 
   const zdroj = rezim.typ === 'nahled' || rezim.typ === 'pridat' || rezim.typ === 'varianta' ? rezim.zdroj : null;
   // portrét bestie (nebo fotka uloženého nepřítele) a jeho ukázání na TV jako handout
-  const vlastniFotka = zdroj?.nepritel?.obrazek && zdroj.nepritel.obrazek !== zetonBestie(zdroj.zaklad) ? zdroj.nepritel.obrazek : null;
-  const obrazekNaTv = zdroj ? vlastniFotka ?? ilustraceBestie(zdroj.zaklad)?.portret ?? zdroj.nepritel?.obrazek ?? null : null;
+  const obrazekNaTv = zdroj ? obrazekProTv(zdroj.zaklad, zdroj.nepritel?.obrazek) : null;
   const naTvHandout = stul.stav.handout;
   const naTvTed = Boolean(obrazekNaTv && naTvHandout.viditelny && naTvHandout.id == null && naTvHandout.obrazek?.url === obrazekNaTv);
   const prepnoutNaTv = async () => {

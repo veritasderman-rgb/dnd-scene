@@ -43,6 +43,9 @@ interface Props {
   onZachrana: (b: Bojovnik, druh: 'uspechy' | 'neuspechy') => void;
   /** odhalit skrytého nepřítele (žeton na mapě i iniciativa na TV) */
   onOdhalit?: (b: Bojovnik) => void;
+  /** vybraný cíl má obrázek, který jde ukázat na TV (naTv = právě tam je); null = nemá */
+  podobaCile?: { naTv: boolean } | null;
+  onPodobaCile?: () => void;
   onNat20: (b: Bojovnik) => void;
   onHod: (akce: PolozkaStatbloku, druh: DruhHodu) => void;
   onSmazatHody: () => void;
@@ -246,6 +249,18 @@ export default function PanelTahu(pr: Props) {
             </div>
             {cil && cil.b.skryty && !cil.b.hrac && pr.onOdhalit && (
               <button type="button" className="bj-tl siroke" onClick={() => pr.onOdhalit?.(cil.b)} title={HINT_SKRYTI}>👁 Odhalit: {cil.b.nazev}</button>
+            )}
+            {cil && pr.podobaCile && pr.onPodobaCile && (
+              <button
+                type="button"
+                className={`bj-tl siroke ${pr.podobaCile.naTv ? 'zap' : ''}`}
+                onClick={pr.onPodobaCile}
+                disabled={cil.b.skryty && !pr.podobaCile.naTv}
+                aria-pressed={pr.podobaCile.naTv}
+                title={cil.b.skryty && !pr.podobaCile.naTv ? 'Skrytý nepřítel – nejdřív ho odhal' : undefined}
+              >
+                {pr.podobaCile.naTv ? `📺 Skrýt z TV: ${cil.b.nazev}` : `📺 Ukázat podobu: ${cil.b.nazev}`}
+              </button>
             )}
             <button type="button" className="bj-tl siroke" onClick={pr.onPlosne} disabled={!pr.maMapu}>💥 Plošné kouzlo (šablona)</button>
           </section>

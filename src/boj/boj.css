@@ -333,3 +333,5 @@
 .bj-karta-radek { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12.5px; color: var(--text-tlumeny); }
 .bj-karta-radek select { min-height: 34px; max-width: 128px; border-radius: 8px; border: 1px solid var(--linka); background: #0f0c09; color: inherit; font-size: 12.5px; }
 .bj-karta-pozn { margin: 0; font-size: 12px; color: var(--text-tlumeny); }
+.bj-karta-hp button.zap { color: var(--zlato-svetle); border-color: var(--zlato); background: rgba(212,165,74,.12); }
+.bj-karta-hp button:disabled { opacity: .45; cursor: default; }

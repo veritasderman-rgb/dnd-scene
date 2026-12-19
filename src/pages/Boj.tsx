@@ -31,6 +31,7 @@ import type { InfoPohybu } from '../mapa/tazeni';
 import type { PresunZetonu } from '../mapa/PlatnoEditoru';
 import '../boj/boj.css';
 import { chcePrihlaseni } from '../api';
+import { obrazekProTv } from '../bestiar/ilustrace';
 import { PrihlaseniVyzva } from '../spolecne/Prihlaseni';
 
 const KLICE_MAPY: KlicMapy[] = ['nazev', 'mrizka', 'mlha', 'tokeny', 'pohled', 'steny', 'dynamika', 'doplnky'];
@@ -592,6 +593,32 @@ export default function Boj({ id }: { id: string }) {
     if (odpocty.length !== (s.stav.odpocty ?? []).length) zmenitStav({ odpocty }).catch(() => undefined);
   };
 
+  /* ------------------------------------------------------------------ podoba bojovníka na TV */
+  /** Obrázek, který jde ukázat hráčům: hráč = portrét, nepřítel = fotka / portrét z bestiáře, jinak obrázek žetonu. */
+  const podoba = useCallback((b: Bojovnik): string | null => {
+    if (b.hrac) {
+      const h = b.t?.hrac ? ctx.current.stul?.hraci.find((x) => String(x.id) === String(b.t!.hrac)) : null;
+      return h?.portret ?? b.t?.obrazek ?? null;
+    }
+    if (b.n) return obrazekProTv(b.n.zaklad, b.n.obrazek) ?? b.t?.obrazek ?? null;
+    return b.t?.obrazek ?? null;
+  }, []);
+  const handoutTv = stav?.handout ?? null;
+  /** URL volného obrázku, který je právě přes TV (handout bez id), jinak null */
+  const podobaNaTv = handoutTv && handoutTv.viditelny && handoutTv.id == null ? handoutTv.obrazek?.url ?? null : null;
+  const skrytPodobu = () => {
+    const h = ctx.current.stul?.stav.handout;
+    if (!h) return;
+    zmenitStav({ handout: { ...h, viditelny: false } }).catch((e) => chyba('Obrázek se nepodařilo stáhnout z TV', e));
+  };
+  const prepnoutPodobu = (b: Bojovnik) => {
+    const url = podoba(b);
+    // skrytého nepřítele hráčům neukazujeme (ani jménem v popisku)
+    if (!url || b.skryty) return;
+    if (podobaNaTv === url) return skrytPodobu();
+    zmenitStav({ handout: { id: null, viditelny: true, obrazek: { url, nazev: b.nazev } } }).catch((e) => chyba('Nepodařilo se ukázat obrázek na TV', e));
+  };
+
   /* ------------------------------------------------------------------ plošné kouzlo */
   const otevritAoe = () => {
     const a = ctx.current.aktivni;
@@ -790,8 +817,13 @@ export default function Boj({ id }: { id: string }) {
               if (b.skryty) return odhalitBojovnika(b);
               upravitZeton(b, { skryty: true });
               zapsatIniciativu(ini.polozky.map((p) => (p.id === b.p.id ? { ...p, skryta: true } : p)));
+              // jeho podoba nesmí zůstat viset na TV
+              if (podobaNaTv && podobaNaTv === podoba(b)) skrytPodobu();
               toast(`${b.nazev} je skrytý před hráči`);
             }}
+            podoba={podoba}
+            podobaNaTv={podobaNaTv}
+            onPodoba={prepnoutPodobu}
             onMrtvy={(b) => { if (b.t) { upravitZeton(b, { mrtvy: !b.t.mrtvy }); denik(`${b.nazev}: ${b.t.mrtvy ? 'znovu na nohou' : 'padl'}`, 'hp'); } }}
           />
           <main className="bj-stred">{mapaPlatno}{ovladaniMapy}</main>
@@ -827,6 +859,8 @@ export default function Boj({ id }: { id: string }) {
               onPlosne={otevritAoe}
               onZachrana={zachrana}
               onOdhalit={odhalitBojovnika}
+              podobaCile={cil && podoba(cil) ? { naTv: podobaNaTv === podoba(cil) } : null}
+              onPodobaCile={() => cil && prepnoutPodobu(cil)}
               onNat20={nat20}
               onHod={hod}
               onSmazatHody={() => setHody([])}

@@ -30,6 +30,11 @@ interface Props {
   onVideni: (b: Bojovnik, stop: number | null) => void;
   onSkryty: (b: Bojovnik) => void;
   onMrtvy: (b: Bojovnik) => void;
+  /** obrázek bojovníka, který jde ukázat na TV (null = žádný nemá) */
+  podoba: (b: Bojovnik) => string | null;
+  /** URL obrázku, který je právě přes TV jako volný handout */
+  podobaNaTv: string | null;
+  onPodoba: (b: Bojovnik) => void;
 }
 
 /** Levý sloupec: pořadí iniciativy s portréty, HP lištou a stavy; v úpravách přetažení, hodnoty a odebrání. */
@@ -145,6 +150,8 @@ export default function SloupecIniciativy(pr: Props) {
               )}
               {!uprava && otevreny === b.p.id && (() => {
                 const iSv = indexSvetla(b.t?.svetlo);
+                const obr = pr.podoba(b);
+                const obrNaTv = Boolean(obr && obr === pr.podobaNaTv);
                 return (
                   <div className="bj-karta" ref={(el) => { if (el && el.dataset.videt !== '1') { el.dataset.videt = '1'; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }} aria-label={`Úpravy: ${b.nazev}`}>
                     <div className="bj-karta-hp">
@@ -182,6 +189,20 @@ export default function SloupecIniciativy(pr: Props) {
                       </>
                     ) : (
                       <p className="bj-karta-pozn">Bez žetonu na mapě – světlo a stavy nejsou k dispozici.</p>
+                    )}
+                    {obr && (
+                      <div className="bj-karta-hp">
+                        <button
+                          type="button"
+                          className={obrNaTv ? 'zap' : ''}
+                          onClick={() => pr.onPodoba(b)}
+                          disabled={b.skryty && !obrNaTv}
+                          aria-pressed={obrNaTv}
+                          title={b.skryty && !obrNaTv ? 'Skrytý nepřítel – nejdřív ho odhal' : obrNaTv ? 'Stáhnout obrázek z TV' : 'Ukázat hráčům obrázek přes celou TV'}
+                        >
+                          {obrNaTv ? '📺 Skrýt z TV' : '📺 Ukázat podobu'}
+                        </button>
+                      </div>
                     )}
                   </div>
                 );
