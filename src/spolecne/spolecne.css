@@ -132,3 +132,36 @@
   color: var(--text); text-decoration: none; font: 500 14px/1.2 var(--font-ui);
 }
 .hl-ucet-menu a:hover { background: var(--panel-2); color: var(--zlato-svetle); }
+
+/* ---- hudba a zvuky v horní liště ---- */
+.hl-zvuk { position: relative; flex-shrink: 0; }
+.hl-zvuk-tl {
+  height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--linka); background: var(--panel-2);
+  color: var(--text); cursor: pointer; font: 500 13px/1 var(--font-ui); white-space: nowrap;
+}
+.hl-zvuk-tl:hover, .hl-zvuk-tl[aria-expanded='true'] { color: var(--zlato-svetle); border-color: var(--zlato, #d4a54a); }
+.hl-zvuk-tl.hraje { box-shadow: inset 0 -2px 0 var(--zlato, #d4a54a); }
+.hl-zvuk-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 320px; max-height: min(78vh, 640px); overflow-y: auto;
+  background: #0f0c09; border: 1px solid var(--linka); border-radius: 12px; padding: 10px;
+  box-shadow: 0 14px 34px rgba(0,0,0,.6); display: grid; gap: 8px;
+}
+.hl-zvuk-nadpis { font: 600 11px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-tlumeny); margin-top: 4px; }
+.hl-zvuk-info { margin: 0; color: var(--text); font: 500 14px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hl-zvuk-chyba { margin: 0; color: #e07a5f; font-size: 13px; }
+.hl-zvuk-rada { display: flex; gap: 6px; }
+.hl-zvuk-rada button:first-child { flex: 1; }
+.hl-zvuk-menu button {
+  min-height: 34px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--linka); background: var(--panel-2);
+  color: var(--text); cursor: pointer; font: 500 13px/1.2 var(--font-ui); text-align: left;
+}
+.hl-zvuk-menu button:hover:not(:disabled) { color: var(--zlato-svetle); border-color: var(--zlato, #d4a54a); }
+.hl-zvuk-menu button:disabled { opacity: .45; cursor: default; }
+.hl-zvuk-menu button.aktivni { border-color: var(--zlato, #d4a54a); color: var(--zlato-svetle); }
+.hl-zvuk-seznam { display: grid; gap: 4px; }
+.hl-zvuk-seznam button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hl-zvuk-mrizka { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.hl-zvuk-mrizka button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hl-zvuk-hlasitost { display: grid; gap: 4px; font: 500 13px/1 var(--font-ui); color: var(--text-tlumeny); }
+.hl-zvuk-hlasitost input { width: 100%; accent-color: var(--zlato, #d4a54a); }
+@media (max-width: 700px) { .hl-zvuk-tl .hl-text { display: none; } .hl-zvuk-menu { position: fixed; left: 8px; right: 8px; width: auto; top: 56px; } }

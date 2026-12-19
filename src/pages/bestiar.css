@@ -301,3 +301,5 @@ select.bs-vstup { padding-right: 4px; }
 .bs-bestie-zeton.prazdny { display: inline-block; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .bs-portret { margin: 0 0 14px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(212, 165, 74, 0.3); max-width: 420px; }
 .bs-portret img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.bs-portret figcaption { display: flex; justify-content: center; padding: 8px; background: rgba(0, 0, 0, 0.35); }
+.bs-portret figcaption .me-tl.aktivni { border-color: #d4a54a; color: #f2d48a; }

@@ -21,8 +21,8 @@ export interface Stav {
   /** Až 3 současné vrstvy ambience z YouTube (déšť, oheň, hluk taverny…), každá s vlastní hlasitostí. */
   ambience: VrstvaAmbience[];
   iniciativa: Iniciativa;
-  /** Handout ukázaný hráčům na TV (id z Stul.handouty). */
-  handout: { id: number | null; viditelny: boolean };
+  /** Handout ukázaný hráčům na TV (id z Stul.handouty), nebo volný obrázek (např. bestie z bestiáře) v `obrazek`, když id je null. */
+  handout: { id: number | null; viditelny: boolean; obrazek?: { url: string; nazev: string; text?: string } | null };
   /** Herní čas podle kalendáře Harptos + počasí. */
   cas: HerniCas;
   /** Odpočty v kolech (Omráčený na 1 kolo, koncentrace 10 kol, strop se zřítí za 3 kola…). Snižují se s každým novým kolem iniciativy. */
