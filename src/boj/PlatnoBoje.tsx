@@ -41,6 +41,8 @@ interface Props {
   onVratitPohyb?: (tokenId: string) => void;
   onKlepnuti: (tokenId: string) => void;
   onAoe: (x: number, y: number) => void;
+  /** pravý klik nebo dlouhý stisk na dveřích (id stěny) */
+  onDvere?: (stenaId: string) => void;
   apiRef?: React.MutableRefObject<ApiPlatnaBoje | null>;
 }
 
@@ -61,6 +63,32 @@ interface Tazeni {
   mereni?: MereniTazeni | null;
   drzeni?: { x: number; y: number; t: number } | null;
   zastavkaCas?: number;
+  /** dlouhý stisk na dveřích (čeká se ~500 ms bez posunu) */
+  dvere?: { id: string; t: number } | null;
+}
+
+/** Přiblížení a posun plátna se pamatují po dobu sezení prohlížeče, zvlášť pro každou mapu. */
+const klicKamery = (mapaId: number) => `dnd-boj-kamera-${mapaId}`;
+const DLOUHY_STISK_MS = 500;
+
+/** Uložený pohled: zoom a střed v pixelech podkladu (nezávisle na velikosti okna). */
+function nacistKameru(mapaId: number, w: number, h: number): Kamera | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(klicKamery(mapaId)) || 'null') as { zoom?: unknown; cx?: unknown; cy?: unknown } | null;
+    if (!v || typeof v.zoom !== 'number' || typeof v.cx !== 'number' || typeof v.cy !== 'number') return null;
+    if (![v.zoom, v.cx, v.cy].every(Number.isFinite) || v.zoom <= 0) return null;
+    return { zoom: v.zoom, x: w / 2 - v.cx * v.zoom, y: h / 2 - v.cy * v.zoom };
+  } catch {
+    return null;
+  }
+}
+
+/** Vzdálenost bodu od úsečky. */
+function odUsecky(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1, dy = y2 - y1;
+  const d2 = dx * dx + dy * dy;
+  const t = d2 > 0 ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / d2)) : 0;
+  return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
 }
 
 /** Mapa bojové obrazovky: pohled PJ, posun a zoom (prsty, kolečko, touchpad), tažení žetonů, překryv tahu. */
@@ -68,7 +96,7 @@ export default function PlatnoBoje(pr: Props) {
   const platnoRef = useRef<HTMLCanvasElement>(null);
   const prRef = useRef(pr);
   prRef.current = pr;
-  const st = useRef({ rucne: false, kamera: null as Kamera | null, mapaId: -1, w: 0, h: 0, dpr: 1, tazeni: null as Tazeni | null, ukazatele: new Map<number, [number, number]>() });
+  const st = useRef({ rucne: false, kamera: null as Kamera | null, mapaId: -1, w: 0, h: 0, dpr: 1, tazeni: null as Tazeni | null, ukazatele: new Map<number, [number, number]>(), ulozeno: '', ukladani: 0, zapis: null as (() => void) | null });
   const vykreslovac = useRef<VykreslovacMapy | null>(null);
   const raf = useRef(0);
   const detektor = useRef(new DetektorKolecka());
@@ -155,6 +183,33 @@ export default function PlatnoBoje(pr: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Zapíše ručně nastavený pohled do sessionStorage (se zpožděním, ať se nepíše při každém snímku). */
+  const zapamatovatKameru = () => {
+    const s = st.current;
+    if (!s.kamera || s.mapaId < 0 || s.w <= 1 || s.h <= 1) return;
+    const mapaId = s.mapaId;
+    const text = s.rucne
+      ? JSON.stringify({ zoom: Number(s.kamera.zoom.toFixed(5)), cx: Math.round((s.w / 2 - s.kamera.x) / s.kamera.zoom), cy: Math.round((s.h / 2 - s.kamera.y) / s.kamera.zoom) })
+      : '';
+    const klic = `${mapaId}|${text}`;
+    if (klic === s.ulozeno) return;
+    // čekající zápis jiné mapy se nesmí ztratit (PJ přepnul mapu hned po posunu)
+    clearTimeout(s.ukladani);
+    if (s.zapis && !s.ulozeno.startsWith(`${mapaId}|`)) s.zapis();
+    s.ulozeno = klic;
+    const zapis = () => {
+      if (s.zapis === zapis) s.zapis = null;
+      try {
+        if (text) sessionStorage.setItem(klicKamery(mapaId), text);
+        else sessionStorage.removeItem(klicKamery(mapaId));
+      } catch {
+        /* plné nebo zakázané úložiště – pohled se jen nezapamatuje */
+      }
+    };
+    s.zapis = zapis;
+    s.ukladani = window.setTimeout(zapis, 250);
+  };
+
   const vychoziKamera = () => {
     const s = st.current;
     const m = prRef.current.mapa;
@@ -171,10 +226,15 @@ export default function PlatnoBoje(pr: Props) {
     const ctx = c.getContext('2d');
     if (!ctx) return;
     if (!s.kamera || s.mapaId !== p.mapa.id) {
-      s.kamera = vychoziKamera();
-      s.mapaId = p.mapa.id;
+      // jiná mapa (nebo první kreslení): uložený pohled z tohoto sezení, jinak celá mapa
+      const ulozena = s.mapaId !== p.mapa.id && s.w > 1 && s.h > 1 ? nacistKameru(p.mapa.id, s.w, s.h) : null;
+      if (s.mapaId !== p.mapa.id) s.rucne = Boolean(ulozena);
+      s.kamera = ulozena ?? vychoziKamera();
+      // plátno ještě nemá rozměr → uložený pohled se zkusí znovu po změření
+      if (s.w > 1 && s.h > 1) s.mapaId = p.mapa.id;
     }
     const k = s.kamera;
+    zapamatovatKameru();
     const t = s.tazeni;
     const vratitTok = zetonKVraceni();
     const tokeny: Token[] = t?.druh === 'zeton' && t.pohnuto ? p.mapa.tokeny.map((x) => (x.id === t.id ? { ...x, x: t.x, y: t.y } : x)) : p.mapa.tokeny;
@@ -235,6 +295,9 @@ export default function PlatnoBoje(pr: Props) {
     if (platnoRef.current) ro.observe(platnoRef.current);
     return () => {
       ro.disconnect();
+      zrusitDrzeniDveri(st.current.tazeni);
+      clearTimeout(st.current.ukladani);
+      st.current.zapis?.();
       v.zrusit();
       cancelAnimationFrame(raf.current);
       raf.current = 0;
@@ -288,6 +351,30 @@ export default function PlatnoBoje(pr: Props) {
     return null;
   };
 
+  /** Dveře pod bodem obrazovky (jen typ „dveře“; zdi a okna se z boje nepřepínají). */
+  const zasahDveri = (sx: number, sy: number): string | null => {
+    const s = st.current;
+    const p = prRef.current;
+    if (!s.kamera || !p.onDvere) return null;
+    const [mx, my] = naMapu(s.kamera, sx, sy);
+    const tolerance = 14 / s.kamera.zoom;
+    let nej: string | null = null;
+    let nejD = tolerance;
+    for (const z of p.mapa.steny) {
+      if (z.typ !== 'dvere') continue;
+      const d = odUsecky(mx, my, z.body[0], z.body[1], z.body[2], z.body[3]);
+      if (d <= nejD) {
+        nejD = d;
+        nej = z.id;
+      }
+    }
+    return nej;
+  };
+  const zrusitDrzeniDveri = (t: Tazeni | null) => {
+    if (t?.dvere) clearTimeout(t.dvere.t);
+    if (t) t.dvere = null;
+  };
+
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const s = st.current;
     const p = prRef.current;
@@ -297,6 +384,7 @@ export default function PlatnoBoje(pr: Props) {
     s.ukazatele.set(e.pointerId, [sx, sy]);
     if (s.ukazatele.size === 2) {
       const [a, b] = [...s.ukazatele.values()];
+      zrusitDrzeniDveri(s.tazeni);
       s.tazeni = { druh: 'pinch', sx, sy, tx: 0, ty: 0, x: 0, y: 0, pohnuto: true, kamera: s.kamera, vzdalenost: Math.hypot(a[0] - b[0], a[1] - b[1]), stred: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
       naplanovat();
       return;
@@ -308,9 +396,37 @@ export default function PlatnoBoje(pr: Props) {
       p.onAoe(mx, my);
       return;
     }
+    // pravý klik na dveřích je přepne (pravé tlačítko jinak posouvá pohled)
+    if (e.button === 2) {
+      const dvere = zasahDveri(sx, sy);
+      if (dvere) {
+        s.tazeni = null;
+        p.onDvere?.(dvere);
+        return;
+      }
+    }
     const t = e.button === 0 ? zasah(sx, sy) : null;
     if (t) s.tazeni = { druh: 'zeton', id: t.id, sx, sy, tx: t.x, ty: t.y, x: t.x, y: t.y, pohnuto: false };
-    else s.tazeni = { druh: 'posun', sx, sy, tx: s.kamera.x, ty: s.kamera.y, x: 0, y: 0, pohnuto: false };
+    else {
+      const tah: Tazeni = { druh: 'posun', sx, sy, tx: s.kamera.x, ty: s.kamera.y, x: 0, y: 0, pohnuto: false };
+      s.tazeni = tah;
+      // dlouhý stisk na dveřích (bez posunu) je přepne; žeton nad dveřmi má přednost
+      const dvere = e.button === 0 ? zasahDveri(sx, sy) : null;
+      if (dvere) {
+        tah.dvere = { id: dvere, t: window.setTimeout(() => {
+          tah.dvere = null;
+          if (st.current.tazeni !== tah || tah.pohnuto) return;
+          // stisk je vyřízený: další pohyb prstu už pohled neposune
+          st.current.tazeni = null;
+          prRef.current.onDvere?.(dvere);
+          try {
+            navigator.vibrate?.(12);
+          } catch {
+            /* nic */
+          }
+        }, DLOUHY_STISK_MS) };
+      }
+    }
   };
 
   const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -337,6 +453,7 @@ export default function PlatnoBoje(pr: Props) {
     const dx = sx - t.sx, dy = sy - t.sy;
     if (!t.pohnuto && Math.hypot(dx, dy) > 6) {
       t.pohnuto = true;
+      zrusitDrzeniDveri(t);
       const p = prRef.current;
       const tok = t.druh === 'zeton' ? p.mapa.tokeny.find((x) => x.id === t.id) : null;
       if (tok) t.mereni = zacitTazeni({ token: tok, mapa: p.mapa, diag: p.diagonaly, info: p.infoPohybu?.(tok) ?? { rychlost: tok.rychlost || VYCHOZI_RYCHLOST, naTahu: false, ujito: 0 }, obchazet: nacistPredvolby().obchazetZdi });
@@ -384,6 +501,7 @@ export default function PlatnoBoje(pr: Props) {
     s.ukazatele.delete(e.pointerId);
     const t = s.tazeni;
     if (!t) return;
+    zrusitDrzeniDveri(t);
     if (t.druh === 'pinch') {
       if (s.ukazatele.size === 0) s.tazeni = null;
       return;
@@ -447,7 +565,7 @@ export default function PlatnoBoje(pr: Props) {
         const t = st.current.tazeni;
         if (t?.druh === 'zeton' && t.pohnuto) zastavka(t);
       }}
-      aria-label="Bojová mapa: tažením posuneš pohled, žetonem pohneš, dvěma prsty přiblížíš"
+      aria-label="Bojová mapa: tažením posuneš pohled, žetonem pohneš, dvěma prsty přiblížíš, dveře přepneš pravým klikem nebo dlouhým stiskem"
     />
     </>
   );

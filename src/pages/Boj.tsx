@@ -643,6 +643,16 @@ export default function Boj({ id }: { id: string }) {
     toast(s.kameraSleduje && s.iniciativa.zapnuta ? 'Výřez zrušen – TV ale dál sleduje, kdo je na tahu' : s.rezim !== 'mapa' || s.mapa !== m.id ? 'Výřez zrušen – mapa ale zatím na televizi není' : 'TV ukazuje celou mapu');
   };
 
+  /* ------------------------------------------------------------------ dveře */
+  /** Otevře / zavře dveře na mapě (pravý klik nebo dlouhý stisk na plátně); dosah pohybu i výhled na TV se přepočítají. */
+  const prepnoutDvere = (stenaId: string) => {
+    const m = mapaRef.current;
+    const d = m?.steny.find((x) => x.id === stenaId);
+    if (!m || !d || d.typ !== 'dvere') return;
+    zapsatMapu('steny', m.steny.map((x) => (x.id === stenaId ? { ...x, otevreno: !x.otevreno } : x)));
+    toast(d.otevreno ? 'Dveře zavřeny' : 'Dveře otevřeny');
+  };
+
   /* ------------------------------------------------------------------ plošné kouzlo */
   const otevritAoe = () => {
     const a = ctx.current.aktivni;
@@ -757,6 +767,7 @@ export default function Boj({ id }: { id: string }) {
       onPresun={presun}
       onKlepnuti={klepnutiNaZeton}
       onAoe={posunoutAoe}
+      onDvere={prepnoutDvere}
       diagonaly={pravidla.diagonaly}
       infoPohybu={infoPohybu}
       onVratitPohyb={vratitPohyb}
@@ -788,6 +799,9 @@ export default function Boj({ id }: { id: string }) {
       )}
       {mapa && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.prizpusobit()} title="Tvůj pohled: vejít celou mapu (na TV se nic nezmění)">⤢ Celá mapa</button>}
       {mapa && aktivni?.t && ini.zapnuta && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.naStred(aktivni.t!.x, aktivni.t!.y)}>◎ Na tahu</button>}
+      {mapa?.steny.some((x) => x.typ === 'dvere') && (
+        <span className="bj-lista-pozn" title="Dveře na mapě otevřeš nebo zavřeš pravým klikem, na dotykové obrazovce dlouhým stiskem (půl vteřiny bez pohybu). Při zaměřování plošného kouzla jsou dveře zamčené.">🚪 Dveře: pravý klik / podržet</span>
+      )}
       {!online && <span className="bj-offline">⚠ offline</span>}
       <div className="bj-tv-lista" role="group" aria-label="Co je na TV">
         <span className="bj-tv-stav" title="Co právě ukazuje televize">
