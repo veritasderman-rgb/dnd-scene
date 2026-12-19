@@ -4,6 +4,7 @@ import { useTvHdmi } from '../hdmi/HdmiDialog';
 import { UcetCip, useJa } from './Prihlaseni';
 import { ZpetnaVazbaTlacitko } from './ZpetnaVazba';
 import Ikona, { type NazevIkony } from './Ikona';
+import MenuZvuku from './MenuZvuku';
 
 export type Sekce = 'ovladac' | 'boj' | 'mapy' | 'knihovna' | 'bestiar' | 'generator' | 'nastenka' | 'tv' | 'navod';
 
@@ -54,6 +55,7 @@ export default function HorniLista({ id, nazev, aktivni, vpravo }: { id: string;
           <span className="hl-text">Návod</span>
         </a>
       </nav>
+      {aktivni !== 'navod' && <MenuZvuku id={id} />}
       {vpravo && <div className="hl-vpravo">{vpravo}</div>}
       <div className="hl-ucet">
         <UcetCip kompaktni />
