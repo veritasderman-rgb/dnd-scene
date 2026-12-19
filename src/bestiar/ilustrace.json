@@ -55,6 +55,10 @@
   "varianta": "k1",
   "zeton": "k2"
  },
+ "a5e-mm_ur-otyugh": {
+  "varianta": "k4",
+  "zeton": "k4"
+ },
  "a5e-mm_winter-hag": {
   "varianta": "k2",
   "zeton": "k2"
@@ -371,6 +375,10 @@
   "varianta": "k2",
   "zeton": "k2"
  },
+ "srd-2024_clay-golem": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
  "srd-2024_cloud-giant": {
   "varianta": "k3",
   "zeton": "k2"
@@ -403,6 +411,10 @@
   "varianta": "k2",
   "zeton": "k2"
  },
+ "srd-2024_death-dog": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
  "srd-2024_deer": {
   "varianta": "k2",
   "zeton": "k2"
@@ -424,6 +436,10 @@
   "zeton": "k2"
  },
  "srd-2024_draft-horse": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_dragon-turtle": {
   "varianta": "k3",
   "zeton": "k2"
  },
@@ -541,6 +557,10 @@
  },
  "srd-2024_giant-constrictor-snake": {
   "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_giant-crab": {
+  "varianta": "k2",
   "zeton": "k2"
  },
  "srd-2024_giant-crocodile": {
@@ -1079,12 +1099,48 @@
   "varianta": "k4",
   "zeton": "k4"
  },
+ "srd-2024_shrieker-fungus": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "srd-2024_silver-dragon-wyrmling": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "srd-2024_skeleton": {
+  "varianta": "k4",
+  "zeton": "k2"
+ },
+ "srd-2024_solar": {
+  "varianta": "k4",
+  "zeton": "k2"
+ },
  "srd-2024_specter": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_sphinx-of-lore": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_sphinx-of-valor": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_sphinx-of-wonder": {
   "varianta": "k3",
   "zeton": "k2"
  },
  "srd-2024_spider": {
   "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_spirit-naga": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "srd-2024_sprite": {
+  "varianta": "k1",
   "zeton": "k2"
  },
  "srd-2024_spy": {
@@ -1116,6 +1172,14 @@
   "zeton": "k2"
  },
  "srd-2024_swarm-of-bats": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "srd-2024_swarm-of-crawling-claws": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "srd-2024_swarm-of-insects": {
   "varianta": "k3",
   "zeton": "k3"
  },
@@ -1231,6 +1295,10 @@
   "varianta": "k1",
   "zeton": "k2"
  },
+ "srd-2024_wereboar": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
  "srd-2024_wererat": {
   "varianta": "k4",
   "zeton": "k2"
@@ -1241,6 +1309,10 @@
  },
  "srd-2024_werewolf": {
   "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_white-dragon-wyrmling": {
+  "varianta": "k2",
   "zeton": "k2"
  },
  "srd-2024_wight": {
@@ -1266,5 +1338,393 @@
  "srd-2024_wraith": {
   "varianta": "k3",
   "zeton": "k2"
+ },
+ "srd-2024_wyvern": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_xorn": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_young-black-dragon": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "srd-2024_young-blue-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_young-brass-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_young-bronze-dragon": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "srd-2024_young-copper-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_young-gold-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_young-green-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_young-red-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_young-silver-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_young-white-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd-2024_zombie": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd_deep-gnome-svirfneblin": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd_drow": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd_duergar": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "srd_orc": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "srd_shrieker": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "srd_swarm-of-beetles": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob-2023_adult-cave-dragon": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob-2023_ancient-cave-dragon": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob-2023_bearfolk": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob-2023_cave-dragon-wyrmling": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob-2023_chelicerae": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_corrupting-ooze": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob-2023_darakhul": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_deep-drake": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_dogmole": {
+  "varianta": "k4",
+  "zeton": "k2"
+ },
+ "tob-2023_einherjar": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob-2023_frostveil": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob-2023_ghostwalk-spider": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_ice-maiden": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_iron-ghoul": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_jotun": {
+  "varianta": "k4",
+  "zeton": "k2"
+ },
+ "tob-2023_rat-king": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_ratfolk": {
+  "varianta": "k1",
+  "zeton": "k2"
+ },
+ "tob-2023_rime-worm": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob-2023_rime-worm-grub": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob-2023_skitterhaunt": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob-2023_son-of-fenris": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_spider-of-leng": {
+  "varianta": "k4",
+  "zeton": "k2"
+ },
+ "tob-2023_thursir": {
+  "varianta": "k4",
+  "zeton": "k2"
+ },
+ "tob-2023_white-ape": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_wolf-reaver-dwarf": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob-2023_young-cave-dragon": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob2_adult-boreal-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_akhlut": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_amber-ooze": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob2_ancient-boreal-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_aniwye": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_bloodsapper": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_boreal-dragon-wyrmling": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_cave-drake": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_cave-giant-shaman": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_chill-haunt": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_corpse-worm": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_cryoceros": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_deep-troll": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_derro-explorer": {
+  "varianta": "k1",
+  "zeton": "k2"
+ },
+ "tob2_derro-guard": {
+  "varianta": "k1",
+  "zeton": "k2"
+ },
+ "tob2_derro-shadowseeker": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_frost-mole": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_giant-snow-beetle": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_glacier-behemoth": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_hoarfrost-drake": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_ice-elemental": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob2_mineral-ooze": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob2_ogrepede": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_sapphire-jelly": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob2_sasquatch": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_snow-giant": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_snow-terror": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob2_strobing-fungus": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob2_web-zombie": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_winterghast": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob2_young-boreal-dragon": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob3_cave-mimic": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob3_derro-abysswalker": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob3_derro-hellforged": {
+  "varianta": "k4",
+  "zeton": "k2"
+ },
+ "tob3_derro-voidwarped": {
+  "varianta": "k4",
+  "zeton": "k2"
+ },
+ "tob3_elemental-permafrost": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob3_frostjack": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob3_fungi-duskwilt": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob3_fungi-mulcher": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob3_fungi-mush-marcher": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob3_fungi-void-fungus": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob3_giant-mole-lizard": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob3_glacial-crawler": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob3_golem-ice": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob3_grolar-bear": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob3_grolar-bear-alpha": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob3_hag-floe": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob3_iceworm": {
+  "varianta": "k3",
+  "zeton": "k2"
+ },
+ "tob3_malmbjorn": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob3_ooze-scintillating": {
+  "varianta": "k3",
+  "zeton": "k3"
+ },
+ "tob3_ooze-snow": {
+  "varianta": "k2",
+  "zeton": "k2"
+ },
+ "tob3_stone-eater-slime": {
+  "varianta": "k3",
+  "zeton": "k3"
  }
 }
