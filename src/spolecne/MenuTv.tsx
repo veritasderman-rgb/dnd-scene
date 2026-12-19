@@ -30,6 +30,8 @@ export default function MenuTv({ id }: { id: string }) {
   useEffect(() => {
     if (!otevreno) return;
     nacist();
+    // dokud je panel otevřený, drž stav čerstvý (jiné zařízení mezitím posouvá kola, mění scénu…)
+    const obnova = window.setInterval(nacist, 3000);
     const venku = (e: MouseEvent) => {
       if (obal.current && !obal.current.contains(e.target as Node)) setOtevreno(false);
     };
@@ -37,6 +39,7 @@ export default function MenuTv({ id }: { id: string }) {
     document.addEventListener('mousedown', venku);
     window.addEventListener('keydown', esc);
     return () => {
+      window.clearInterval(obnova);
       document.removeEventListener('mousedown', venku);
       window.removeEventListener('keydown', esc);
     };
@@ -85,10 +88,22 @@ export default function MenuTv({ id }: { id: string }) {
   }
 
   const odpocty = stav?.odpocty ?? [];
+  /** Odpočty se zapisují jako celé pole, proto se těsně před zápisem načte čerstvý stav (kola mezitím mohla ubýt). */
+  const zmenitOdpocty = async (uprava: (o: Stav['odpocty']) => Stav['odpocty']) => {
+    try {
+      const cerstvy = await api.stul(id);
+      const nove = uprava(cerstvy.stav.odpocty ?? []);
+      setStul({ ...cerstvy, stav: { ...cerstvy.stav, odpocty: nove } });
+      await api.zmenitStav(id, { odpocty: nove });
+    } catch {
+      setChyba('Nepodařilo se změnit odpočty');
+      nacist();
+    }
+  };
   const pridatOdpocet = () => {
     const n = nazevOdpoctu.trim();
     if (!n || !stav) return;
-    void zmenit({ odpocty: [...odpocty, novyOdpocet(n, kolaOdpoctu)] });
+    void zmenitOdpocty((o) => [...o, novyOdpocet(n, kolaOdpoctu)]);
     setNazevOdpoctu('');
     setKolaOdpoctu(3);
   };
@@ -197,7 +212,7 @@ export default function MenuTv({ id }: { id: string }) {
                       <span title={o.nazev}>
                         {o.nazev} · {kolaText(o.zbyva)}
                       </span>
-                      <button type="button" aria-label={`Smazat odpočet ${o.nazev}`} onClick={() => void zmenit({ odpocty: odpocty.filter((x) => x.id !== o.id) })}>
+                      <button type="button" aria-label={`Smazat odpočet ${o.nazev}`} onClick={() => void zmenitOdpocty((x) => x.filter((y) => y.id !== o.id))}>
                         ✕
                       </button>
                     </li>
