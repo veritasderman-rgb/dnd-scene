@@ -117,6 +117,14 @@ export default function Handouty({ c }: { c: Ctx }) {
       nadpis="Handouty"
       extra={stav.handout.viditelny ? <span className="tx-stav zap">Na TV</span> : undefined}
     >
+      {stav.handout.id == null && stav.handout.obrazek && stav.handout.viditelny && (
+        <p className="ha-volny">
+          Na TV: <b>{stav.handout.obrazek.nazev}</b>{' '}
+          <button type="button" className="ov-tl maly" onClick={skryt}>
+            Skrýt
+          </button>
+        </p>
+      )}
       {handouty.length === 0 ? (
         <p className="ov-prazdno">Dopisy, mapy pokladů, nápisy a obrázky pro hráče. Nahraj první.</p>
       ) : (

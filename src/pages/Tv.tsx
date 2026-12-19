@@ -3,7 +3,7 @@ import './tv.css';
 import '../tv/prekryvy.css';
 import { api, spustitPolling } from '../api';
 import { sloucitStav, vychoziStav } from '../types';
-import type { Atmosfera, Nadech, SpoustecReakce, Stav, Stul, SynthZvuk, UdalostZaznam, ZonaZvuku } from '../types';
+import type { Atmosfera, Handout, Nadech, SpoustecReakce, Stav, Stul, SynthZvuk, UdalostZaznam, ZonaZvuku } from '../types';
 import { denniDoba, tmaPodleHodiny } from '../harptos';
 import { Efekty } from '../tv/efekty';
 import { Zablesky } from '../tv/zablesky';
@@ -831,7 +831,12 @@ export default function Tv({ id }: { id: string }) {
     nat1: stav.reakce.some((r) => r.kdy === 'nat1' && r.zapnuta && r.text.trim()),
   };
   const zahadaObj = stav.zahada.id != null ? stul?.zahady?.find((x) => x.id === stav.zahada.id) ?? null : null;
-  const handoutObj = stav.handout.id != null ? stul?.handouty?.find((x) => x.id === stav.handout.id) ?? null : null;
+  const volnyObrazek = stav.handout.id == null ? stav.handout.obrazek ?? null : null;
+  const handoutObj: Handout | null = volnyObrazek
+    ? { id: -1, url: volnyObrazek.url, nazev: volnyObrazek.nazev, text: volnyObrazek.text ?? '', poradi: 0 }
+    : stav.handout.id != null
+      ? stul?.handouty?.find((x) => x.id === stav.handout.id) ?? null
+      : null;
 
   return (
     <div

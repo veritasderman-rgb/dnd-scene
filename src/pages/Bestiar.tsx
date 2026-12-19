@@ -443,6 +443,22 @@ export default function Bestiar({ id }: { id: string }) {
   }
 
   const zdroj = rezim.typ === 'nahled' || rezim.typ === 'pridat' || rezim.typ === 'varianta' ? rezim.zdroj : null;
+  // portrét bestie (nebo fotka uloženého nepřítele) a jeho ukázání na TV jako handout
+  const obrazekNaTv = zdroj ? ilustraceBestie(zdroj.zaklad)?.portret ?? zdroj.nepritel?.obrazek ?? null : null;
+  const naTvHandout = stul.stav.handout;
+  const naTvTed = Boolean(obrazekNaTv && naTvHandout.viditelny && naTvHandout.id == null && naTvHandout.obrazek?.url === obrazekNaTv);
+  const prepnoutNaTv = async () => {
+    if (!zdroj || !obrazekNaTv) return;
+    const handout = naTvTed
+      ? { id: null, viditelny: false, obrazek: naTvHandout.obrazek ?? null }
+      : { id: null, viditelny: true, obrazek: { url: obrazekNaTv, nazev: zdroj.nepritel?.nazev ?? zdroj.staty.nazev } };
+    setStul((x) => (x ? { ...x, stav: { ...x.stav, handout } } : x));
+    try {
+      await api.zmenitStav(id, { handout });
+    } catch (e) {
+      chyba('Nepodařilo se ukázat obrázek na TV', e);
+    }
+  };
 
   return (
     <div className="bs">
@@ -855,9 +871,14 @@ export default function Bestiar({ id }: { id: string }) {
 
         {zdroj && rezim.typ !== 'formular' && (
           <div className="bs-statblok-obal">
-            {!zdroj.nepritel && ilustraceBestie(zdroj.zaklad) && (
+            {obrazekNaTv && (
               <figure className="bs-portret">
-                <img src={ilustraceBestie(zdroj.zaklad)!.portret} alt={zdroj.staty.nazev} />
+                <img src={obrazekNaTv} alt={zdroj.staty.nazev} />
+                <figcaption>
+                  <button type="button" className={`me-tl ${naTvTed ? 'aktivni' : ''}`} onClick={() => void prepnoutNaTv()} disabled={!stul}>
+                    📺 {naTvTed ? 'Skrýt z TV' : 'Ukázat na TV'}
+                  </button>
+                </figcaption>
               </figure>
             )}
             <Statblok staty={rezim.typ === 'varianta' && koncept ? { ...koncept.staty, nazev: koncept.nazev } : zdroj.staty} zmeneno={zmeneno} />

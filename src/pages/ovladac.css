@@ -1173,3 +1173,4 @@ img.hr-zeton-obr { background: transparent; border-radius: 0; box-shadow: none; 
 .ov-nav-ikona, .ef-ikona, .ob-ikona { display: inline-flex; align-items: center; justify-content: center; }
 .ob-mini-tl > span:first-child { display: inline-flex; }
 .ov-tl .ikv, .zc-chip .ikv { vertical-align: middle; }
+.ha-volny { margin: 0 0 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
