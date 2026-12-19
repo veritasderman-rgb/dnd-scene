@@ -6,11 +6,12 @@ import HorniLista from '../spolecne/HorniLista';
 import { useStul } from '../ovladac/useStul';
 import { odebratStavyVyprselych } from '../ovladac/vyprsele';
 import { normalizovatMapu } from '../mapa/tokeny';
+import { napomer } from '../mapa/kamera';
 import { polozkaNaTahu, serazenaIniciativa } from '../mapa/stavy';
 import { zasazeneTokeny } from '../mapa/doplnky';
 import { Ukladac, type KlicMapy, type Planovani } from '../mapa/ukladani';
 import { novyOdpocet, posunoutTah } from '../odpocty';
-import type { Iniciativa, Mapa, Odpocet, PolozkaIniciativy, PolozkaStatbloku, PravidlaBoje, SablonaDosahu, StavBoje, Stav, TahBoje, Token, Udalost } from '../types';
+import type { Iniciativa, Mapa, Nepritel, Odpocet, PolozkaIniciativy, PolozkaStatbloku, PravidlaBoje, SablonaDosahu, StavBoje, Stav, TahBoje, Token, Udalost } from '../types';
 import UkoncitBoj from '../boj/UkoncitBoj';
 import PlatnoBoje, { type ApiPlatnaBoje } from '../boj/PlatnoBoje';
 import SloupecIniciativy from '../boj/SloupecIniciativy';
@@ -31,6 +32,9 @@ import type { InfoPohybu } from '../mapa/tazeni';
 import type { PresunZetonu } from '../mapa/PlatnoEditoru';
 import '../boj/boj.css';
 import { chcePrihlaseni } from '../api';
+import { obrazekProTv } from '../bestiar/ilustrace';
+import { nepritelZBestie } from '../bestiar/zBestie';
+import PridatZBestiare, { type ZdrojBestiare } from '../boj/PridatZBestiare';
 import { PrihlaseniVyzva } from '../spolecne/Prihlaseni';
 
 const KLICE_MAPY: KlicMapy[] = ['nazev', 'mrizka', 'mlha', 'tokeny', 'pohled', 'steny', 'dynamika', 'doplnky'];
@@ -72,12 +76,13 @@ type Dialog =
   | { typ: 'klavesnice'; rezim: RezimKlavesnice; cile: string[]; aoe?: boolean }
   | { typ: 'stav'; cil: string }
   | { typ: 'pridat' }
+  | { typ: 'bestiar' }
   | { typ: 'ukoncit' }
   | null;
 
 /** Bojový režim pro PJ (iPad na šířku / počítač): iniciativa, mapa s pohybem a dosahem, panel tahu a vyhodnocení. */
 export default function Boj({ id }: { id: string }) {
-  const { stul, faze, online, zmenitStav, obnovit, opakovat, nastavitChybu } = useStul(id);
+  const { stul, faze, online, zmenitStav, upravit, obnovit, opakovat, nastavitChybu } = useStul(id);
   const uzky = useMedia('(max-width: 759px) and (orientation: portrait)');
   const [toasty, setToasty] = useState<Toast[]>([]);
   const citac = useRef(0);
@@ -379,6 +384,68 @@ export default function Boj({ id }: { id: string }) {
     toast('Nepřátelé hodili iniciativu znovu');
   };
 
+  /* ------------------------------------------------------------------ přidání z bestiáře */
+  /**
+   * Přidá do boje `pocet` kusů nepřítele: žetony vedle sebe u středu pohledu PJ (HP, OČ a rychlost ze statbloku) a položky
+   * iniciativy. Bestie ze základního bestiáře se nejdřív uloží mezi nepřátele dobrodružství (stejně jako to dělá Bestiář),
+   * ať mají žetony statblok. Když boj běží, noví si hodí iniciativu a zařadí se podle ní – kdo je na tahu, se nemění.
+   */
+  const pridatZBestiare = async (zdroj: ZdrojBestiare, pocet: number, skryte: boolean): Promise<boolean> => {
+    const s0 = ctx.current.stul;
+    if (!s0) return false;
+    let n: Nepritel;
+    try {
+      if ('nepritel' in zdroj) n = zdroj.nepritel;
+      else {
+        const uz = s0.nepratele.find((x) => x.zaklad === zdroj.bestie.klic && x.uprava === 'zaklad');
+        if (uz) n = uz;
+        else {
+          const data = nepritelZBestie(await api.bestie(zdroj.bestie.klic));
+          const r = await api.ulozitNepritele(id, data);
+          const novy: Nepritel = { ...data, id: r.id };
+          n = novy;
+          upravit((s) => (s.nepratele.some((x) => x.id === novy.id) ? s : { ...s, nepratele: [...s.nepratele, novy] }));
+          obnovit();
+        }
+      }
+    } catch (e) {
+      chyba('Nestvůru se nepodařilo přidat', e);
+      return false;
+    }
+    // po čekání na server znovu aktuální stav (mezitím se mohl posunout tah nebo pohnout žeton)
+    const i = ctx.current.ini;
+    const m = mapaRef.current;
+    if (!i) return false;
+    const nepratele = [...(ctx.current.stul?.nepratele ?? []).filter((x) => x.id !== n.id), n];
+    const r = platnoApi.current?.viditelny();
+    const stred: [number, number] | null = r && m ? [Math.max(0, Math.min(m.podklad.sirka, r.x + r.sirka / 2)), Math.max(0, Math.min(m.podklad.vyska, r.y + r.vyska / 2))] : null;
+    // „Stejní nepřátelé hází společně“ (volba ze zahájení boje) platí i pro posily
+    const spolecne = localStorage.getItem('dnd-boj-skupiny') === '1';
+    let spolecnyHod = spolecne ? i.polozky.find((p) => !p.hrac && p.nepritelId === n.id)?.hodnota ?? null : null;
+    const nove: PolozkaIniciativy[] = [];
+    let tokeny = m?.tokeny ?? [];
+    for (let k = 0; k < pocet; k++) {
+      let p: PolozkaIniciativy;
+      if (m) {
+        const t = { ...zetonNepritele(n, m, tokeny, stred), skryty: skryte };
+        tokeny = [...tokeny, t];
+        p = polozkaZeZetonu(t, nepratele);
+      } else p = polozkaBezZetonu(n, [...i.polozky, ...nove]);
+      if (spolecne) {
+        if (spolecnyHod == null) spolecnyHod = p.hodnota;
+        else p.hodnota = spolecnyHod;
+      }
+      nove.push(p);
+    }
+    if (m) zapsatTokeny(tokeny);
+    if (i.zapnuta) zapsatIniciativu([...i.polozky, ...nove]);
+    else zmenitStav({ iniciativa: { ...i, zapnuta: false, kolo: 1, naTahu: 0, polozky: seraditPolozky([...i.polozky, ...nove]) } }).catch((e) => chyba('Iniciativu se nepodařilo uložit', e));
+    const kdo = `${pocet > 1 ? `${pocet}× ` : ''}${n.nazev}`;
+    toast(i.zapnuta ? `Do boje: ${kdo} (iniciativa ${nove.map((p) => p.hodnota).join(', ')})${skryte && m ? ' – skrytě' : ''}` : `Přidáno do přípravy boje: ${kdo}${skryte && m ? ' – skrytě' : ''}`);
+    if (i.zapnuta) denik(skryte && m ? `Do boje se přidali další nepřátelé (${pocet})` : `Do boje se přidal: ${kdo}`);
+    return true;
+  };
+
   /* ------------------------------------------------------------------ zahájení */
   const zacit = ({ ukazatNaTv, odhalit: odhalitSkryte }: { ukazatNaTv: boolean; odhalit: boolean }) => {
     if (!ini || !boj || !stul) return;
@@ -592,6 +659,65 @@ export default function Boj({ id }: { id: string }) {
     if (odpocty.length !== (s.stav.odpocty ?? []).length) zmenitStav({ odpocty }).catch(() => undefined);
   };
 
+  /* ------------------------------------------------------------------ podoba bojovníka na TV */
+  /** Obrázek, který jde ukázat hráčům: hráč = portrét, nepřítel = fotka / portrét z bestiáře, jinak obrázek žetonu. */
+  const podoba = useCallback((b: Bojovnik): string | null => {
+    if (b.hrac) {
+      const h = b.t?.hrac ? ctx.current.stul?.hraci.find((x) => String(x.id) === String(b.t!.hrac)) : null;
+      return h?.portret ?? b.t?.obrazek ?? null;
+    }
+    if (b.n) return obrazekProTv(b.n.zaklad, b.n.obrazek) ?? b.t?.obrazek ?? null;
+    return b.t?.obrazek ?? null;
+  }, []);
+  const handoutTv = stav?.handout ?? null;
+  /** URL volného obrázku, který je právě přes TV (handout bez id), jinak null */
+  const podobaNaTv = handoutTv && handoutTv.viditelny && handoutTv.id == null ? handoutTv.obrazek?.url ?? null : null;
+  const skrytPodobu = () => {
+    const h = ctx.current.stul?.stav.handout;
+    if (!h) return;
+    zmenitStav({ handout: { ...h, viditelny: false } }).catch((e) => chyba('Obrázek se nepodařilo stáhnout z TV', e));
+  };
+  const prepnoutPodobu = (b: Bojovnik) => {
+    const url = podoba(b);
+    // skrytého nepřítele hráčům neukazujeme (ani jménem v popisku)
+    if (!url || b.skryty) return;
+    if (podobaNaTv === url) return skrytPodobu();
+    zmenitStav({ handout: { id: null, viditelny: true, obrazek: { url, nazev: b.nazev } } }).catch((e) => chyba('Nepodařilo se ukázat obrázek na TV', e));
+  };
+
+  /* ------------------------------------------------------------------ co je na TV */
+  /** Výřez mapy pro TV = to, co PJ právě vidí na plátně (rozšířené na 16 : 9, v pixelech podkladu). */
+  const zameritTv = () => {
+    const r = platnoApi.current?.viditelny();
+    const m = mapaRef.current;
+    const s = ctx.current.stul?.stav;
+    if (!r || !m || !s) return;
+    const p = napomer(r);
+    zapsatMapu('pohled', { x: Math.round(p.x), y: Math.round(p.y), sirka: Math.round(p.sirka), vyska: Math.round(p.vyska) });
+    if (s.kameraSleduje) {
+      zmenitStav({ kameraSleduje: false }).catch((e) => chyba('Sledování tahu se nepodařilo vypnout', e));
+      toast('TV zaměřena na tvůj pohled – sledování tahu kamerou jsem vypnul');
+    } else if (s.rezim !== 'mapa' || s.mapa !== m.id) toast('Výřez pro TV nastaven – mapa ale zatím na televizi není');
+    else toast('TV zaměřena na tvůj pohled');
+  };
+  const celaMapaTv = () => {
+    const m = mapaRef.current;
+    const s = ctx.current.stul?.stav;
+    if (!m || !s) return;
+    zapsatMapu('pohled', null);
+    toast(s.kameraSleduje && s.iniciativa.zapnuta ? 'Výřez zrušen – TV ale dál sleduje, kdo je na tahu' : s.rezim !== 'mapa' || s.mapa !== m.id ? 'Výřez zrušen – mapa ale zatím na televizi není' : 'TV ukazuje celou mapu');
+  };
+
+  /* ------------------------------------------------------------------ dveře */
+  /** Otevře / zavře dveře na mapě (pravý klik nebo dlouhý stisk na plátně); dosah pohybu i výhled na TV se přepočítají. */
+  const prepnoutDvere = (stenaId: string) => {
+    const m = mapaRef.current;
+    const d = m?.steny.find((x) => x.id === stenaId);
+    if (!m || !d || d.typ !== 'dvere') return;
+    zapsatMapu('steny', m.steny.map((x) => (x.id === stenaId ? { ...x, otevreno: !x.otevreno } : x)));
+    toast(d.otevreno ? 'Dveře zavřeny' : 'Dveře otevřeny');
+  };
+
   /* ------------------------------------------------------------------ plošné kouzlo */
   const otevritAoe = () => {
     const a = ctx.current.aktivni;
@@ -706,6 +832,7 @@ export default function Boj({ id }: { id: string }) {
       onPresun={presun}
       onKlepnuti={klepnutiNaZeton}
       onAoe={posunoutAoe}
+      onDvere={prepnoutDvere}
       diagonaly={pravidla.diagonaly}
       infoPohybu={infoPohybu}
       onVratitPohyb={vratitPohyb}
@@ -722,6 +849,12 @@ export default function Boj({ id }: { id: string }) {
     </div>
   );
 
+  const scenaTv = stav.scena != null ? stul.sceny.find((x) => x.id === stav.scena) ?? null : null;
+  const mapaTv = stav.mapa != null ? stul.mapy.find((x) => x.id === stav.mapa) ?? null : null;
+  const mapaNaTv = Boolean(mapa && stav.rezim === 'mapa' && stav.mapa === mapa.id);
+  const naTvText = stav.rezim === 'mapa' ? (mapaTv ? `mapa ${mapaTv.nazev || 'bez názvu'}` : 'mapa (žádná není vybraná)') : scenaTv ? `scéna ${scenaTv.nazev || 'bez názvu'}` : 'scéna (žádná není vybraná)';
+  const handoutNazev = stav.handout.id == null ? stav.handout.obrazek?.nazev ?? '' : stul.handouty.find((x) => x.id === stav.handout.id)?.nazev ?? '';
+
   const ovladaniMapy = (
     <div className="bj-mapa-lista">
       {stul.mapy.length > 1 && (
@@ -729,11 +862,34 @@ export default function Boj({ id }: { id: string }) {
           {stul.mapy.map((m) => <option key={m.id} value={m.id}>{m.nazev}</option>)}
         </select>
       )}
-      {mapa && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.prizpusobit()}>⤢ Celá mapa</button>}
+      {mapa && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.prizpusobit()} title="Tvůj pohled: vejít celou mapu (na TV se nic nezmění)">⤢ Celá mapa</button>}
       {mapa && aktivni?.t && ini.zapnuta && <button type="button" className="bj-tl male" onClick={() => platnoApi.current?.naStred(aktivni.t!.x, aktivni.t!.y)}>◎ Na tahu</button>}
-      {mapa && stav.mapa !== mapa.id && <button type="button" className="bj-tl male" onClick={() => zmenitStav({ rezim: 'mapa', mapa: mapa.id }).catch(() => undefined)}>📺 Ukázat na TV</button>}
-      {mapa && stav.mapa === mapa.id && stav.rezim !== 'mapa' && <button type="button" className="bj-tl male" onClick={() => zmenitStav({ rezim: 'mapa' }).catch(() => undefined)}>📺 Ukázat na TV</button>}
+      <button type="button" className="bj-tl male" onClick={() => setDialog({ typ: 'bestiar' })} title="Najít nestvůru v bestiáři a rovnou ji přidat do boje (žetony na mapu i do iniciativy)">＋ Přidat z bestiáře</button>
+      {mapa?.steny.some((x) => x.typ === 'dvere') && (
+        <span className="bj-lista-pozn" title="Dveře na mapě otevřeš nebo zavřeš pravým klikem, na dotykové obrazovce dlouhým stiskem (půl vteřiny bez pohybu). Při zaměřování plošného kouzla jsou dveře zamčené.">🚪 Dveře: pravý klik / podržet</span>
+      )}
       {!online && <span className="bj-offline">⚠ offline</span>}
+      <div className="bj-tv-lista" role="group" aria-label="Co je na TV">
+        <span className="bj-tv-stav" title="Co právě ukazuje televize">
+          📺 Na TV: {naTvText}
+          {stav.handout.viditelny && <em> · přes to {stav.handout.id == null ? 'obrázek' : 'handout'}{handoutNazev ? ` „${handoutNazev}“` : ''}</em>}
+        </span>
+        {mapa && !mapaNaTv && (
+          <button type="button" className="bj-tl male" onClick={() => zmenitStav({ rezim: 'mapa', mapa: mapa.id }).catch((e) => chyba('Mapu se nepodařilo ukázat na TV', e))}>📺 Ukázat na TV</button>
+        )}
+        {mapa && <button type="button" className="bj-tl male" onClick={zameritTv} title="TV ukáže přesně ten kus mapy, který teď vidíš (doplněný na 16 : 9)">📺 Zaměřit TV sem</button>}
+        {mapa && <button type="button" className="bj-tl male" onClick={celaMapaTv} disabled={!mapa.pohled} title={mapa.pohled ? 'Zrušit výřez – TV ukáže celou mapu' : 'TV už ukazuje celou mapu'}>📺 Celá mapa</button>}
+        {stav.rezim === 'mapa' && scenaTv && (
+          <button type="button" className="bj-tl male" onClick={() => zmenitStav({ rezim: 'scena' }).catch((e) => chyba('Scénu se nepodařilo vrátit na TV', e))} title={`Vrátit na TV scénu „${scenaTv.nazev}“`}>Zpět na scénu</button>
+        )}
+        {stav.handout.viditelny && <button type="button" className="bj-tl male" onClick={skrytPodobu}>Skrýt handout</button>}
+        {mapa && (
+          <label className="bjs-check bj-tv-sleduje" title="Během boje kamera na TV sama najíždí na žeton, který je na tahu">
+            <input type="checkbox" checked={stav.kameraSleduje} onChange={(e) => zmenitStav({ kameraSleduje: e.target.checked }).catch((er) => chyba('Nastavení se nepodařilo uložit', er))} />
+            <span>TV sleduje, kdo je na tahu</span>
+          </label>
+        )}
+      </div>
     </div>
   );
 
@@ -775,7 +931,11 @@ export default function Boj({ id }: { id: string }) {
             onPoradi={zmenitPoradi}
             onHodnota={(pid, v) => zapsatIniciativu(ini.polozky.map((p) => (p.id === pid ? { ...p, hodnota: v } : p)))}
             onOdebrat={(pid) => zapsatIniciativu(ini.polozky.filter((p) => p.id !== pid))}
-            onSkryta={(pid) => zapsatIniciativu(ini.polozky.map((p) => (p.id === pid ? { ...p, skryta: !p.skryta } : p)))}
+            onSkryta={(pid) => {
+              zapsatIniciativu(ini.polozky.map((p) => (p.id === pid ? { ...p, skryta: !p.skryta } : p)));
+              const b = bojovnici.find((x) => x.p.id === pid);
+              if (b && !b.p.skryta && podobaNaTv && podobaNaTv === podoba(b)) skrytPodobu();
+            }}
             onHoditNepratelum={hoditNepratelum}
             onPridat={() => setDialog({ typ: 'pridat' })}
             onZachrana={zachrana}
@@ -790,8 +950,13 @@ export default function Boj({ id }: { id: string }) {
               if (b.skryty) return odhalitBojovnika(b);
               upravitZeton(b, { skryty: true });
               zapsatIniciativu(ini.polozky.map((p) => (p.id === b.p.id ? { ...p, skryta: true } : p)));
+              // jeho podoba nesmí zůstat viset na TV
+              if (podobaNaTv && podobaNaTv === podoba(b)) skrytPodobu();
               toast(`${b.nazev} je skrytý před hráči`);
             }}
+            podoba={podoba}
+            podobaNaTv={podobaNaTv}
+            onPodoba={prepnoutPodobu}
             onMrtvy={(b) => { if (b.t) { upravitZeton(b, { mrtvy: !b.t.mrtvy }); denik(`${b.nazev}: ${b.t.mrtvy ? 'znovu na nohou' : 'padl'}`, 'hp'); } }}
           />
           <main className="bj-stred">{mapaPlatno}{ovladaniMapy}</main>
@@ -806,7 +971,7 @@ export default function Boj({ id }: { id: string }) {
               cilId={cilId}
               odpocty={stav.odpocty ?? []}
               hody={hody}
-              volby={{ ...volby, kameraSleduje: stav.kameraSleduje }}
+              volby={volby}
               maMapu={Boolean(mapa)}
               onHp={() => setDialog({ typ: 'klavesnice', rezim: 'nastavit', cile: [aktivni.p.id] })}
               onOdebratStav={sundatStav}
@@ -814,11 +979,7 @@ export default function Boj({ id }: { id: string }) {
               onPohybVycerpan={pohybVycerpan}
               onVratit={vratitNaZacatek}
               onPravidla={(p) => void zapsatBoj({ pravidla: p })}
-              onVolby={(v) => {
-                if (v.kameraSleduje != null) zmenitStav({ kameraSleduje: v.kameraSleduje }).catch(() => undefined);
-                const { kameraSleduje: _k, ...zbytek } = v;
-                if (Object.keys(zbytek).length) zmenitVolby(zbytek);
-              }}
+              onVolby={zmenitVolby}
               onCil={vybratCil}
               onZasah={() => cil && setDialog({ typ: 'klavesnice', rezim: 'zasah', cile: [cil.p.id] })}
               onMinul={minul}
@@ -827,6 +988,8 @@ export default function Boj({ id }: { id: string }) {
               onPlosne={otevritAoe}
               onZachrana={zachrana}
               onOdhalit={odhalitBojovnika}
+              podobaCile={cil && podoba(cil) ? { naTv: podobaNaTv === podoba(cil) } : null}
+              onPodobaCile={() => cil && prepnoutPodobu(cil)}
               onNat20={nat20}
               onHod={hod}
               onSmazatHody={() => setHody([])}
@@ -921,6 +1084,15 @@ export default function Boj({ id }: { id: string }) {
             const r = platnoApi.current?.viditelny();
             return r ? [r.x + r.sirka / 2, r.y + r.vyska / 2] : null;
           }}
+        />
+      )}
+      {dlg?.typ === 'bestiar' && (
+        <PridatZBestiare
+          nepratele={stul.nepratele}
+          bezi={ini.zapnuta}
+          maMapu={Boolean(mapa)}
+          onZavrit={() => setDialog(null)}
+          onPridat={pridatZBestiare}
         />
       )}
       {dlg?.typ === 'ukoncit' && (

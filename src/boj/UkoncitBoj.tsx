@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api';
 import type { Iniciativa, Odpocet } from '../types';
-import { jeMrtvy, souhrnBoje, ukoncitIniciativu, ukoncitNaMape, ukoncitOdpocty, VYCHOZI_VOLBY, type VolbyUkonceni } from './ukonceni';
+import { jeMrtvy, padliVBoji, souhrnBoje, ukoncitIniciativu, ukoncitNaMape, ukoncitOdpocty, VYCHOZI_VOLBY, type VolbyUkonceni } from './ukonceni';
 import './ukoncit-boj.css';
 
 /**
@@ -65,20 +65,21 @@ export default function UkoncitBoj({
     try { localStorage.setItem('dnd-ukonceni-boje', JSON.stringify(n)); } catch { /* nevadí */ }
   };
 
-  const mrtviIniciativa = iniciativa.polozky.filter((p) => !p.hrac && p.hp != null && p.hp <= 0).map((p) => p.nazev);
-
   const potvrdit = async () => {
     setPracuji(true);
     setChyba('');
     try {
       let zbyle: Set<string> | null = null;
-      let mrtvi = mrtviIniciativa;
-      if (mapaId && (v.mrtveZMapy || v.vsechnyNeprateleZMapy || v.sundatBojoveStavy)) {
+      // souhrn počítá jen padlé z tohoto boje (podle iniciativy) – mrtvé žetony z dřívějších bojů na mapě nechává být
+      let mrtvi = padliVBoji(iniciativa, []);
+      if (mapaId) {
         const m = await api.mapa(mapaId);
-        mrtvi = [...new Set([...mrtvi, ...m.tokeny.filter((t) => t.kategorie === 'nepritel' && jeMrtvy(t)).map((t) => t.nazev)])];
-        const r = ukoncitNaMape(m.tokeny, v);
-        if (r.odebrano || r.stavySundany) await api.zmenitMapu(mapaId, { tokeny: r.tokeny });
-        zbyle = new Set(r.tokeny.map((t) => t.id));
+        mrtvi = padliVBoji(iniciativa, m.tokeny);
+        if (v.mrtveZMapy || v.vsechnyNeprateleZMapy || v.sundatBojoveStavy) {
+          const r = ukoncitNaMape(m.tokeny, v);
+          if (r.odebrano || r.stavySundany) await api.zmenitMapu(mapaId, { tokeny: r.tokeny });
+          zbyle = new Set(r.tokeny.map((t) => t.id));
+        }
       }
       const novaIni = ukoncitIniciativu(iniciativa, v);
       const noveOdpocty = ukoncitOdpocty(odpocty, v, zbyle);
