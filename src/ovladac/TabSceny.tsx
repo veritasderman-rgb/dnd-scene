@@ -67,6 +67,7 @@ export function Dlazdice({
       >
         <img src={s.url} alt={s.nazev} loading="lazy" draggable={false} />
         {s.typ === 'youtube' && <span className="sc-dl-video">▶ video</span>}
+        {s.typ === 'klip' && <span className="sc-dl-video">▶ klip</span>}
         <span className="sc-dl-nazev">{s.nazev}</span>
       </button>
       {radit ? (

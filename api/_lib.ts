@@ -111,7 +111,7 @@ export async function nacistStul(id: string): Promise<Stul | null> {
   const stav = sloucitStav(r.stav as never);
   const aktivniId = stav.rezim === 'mapa' && stav.mapa ? stav.mapa : null;
   const [sceny, zvuky, mapy, zetony, aktivni, nepratele, presety, handouty, npc, cutsceny, zahady, sady, hraci, scenare] = await Promise.all([
-    db`SELECT id, typ, youtube_id AS "youtubeId", url, nazev, poradi, sirka, vyska FROM sceny WHERE stul_id = ${id} ORDER BY poradi, id`,
+    db`SELECT id, typ, youtube_id AS "youtubeId", video, url, nazev, poradi, sirka, vyska FROM sceny WHERE stul_id = ${id} ORDER BY poradi, id`,
     db`SELECT id, url, nazev FROM zvuky WHERE stul_id = ${id} ORDER BY id`,
     db`SELECT id, nazev, podklad FROM mapy WHERE stul_id = ${id} ORDER BY id`,
     db`SELECT id, nazev, url, kategorie FROM zetony WHERE stul_id = ${id} AND kategorie <> 'postava' ORDER BY kategorie, nazev, id`,
@@ -560,7 +560,7 @@ export async function smazatDobrodruzstvi(id: string) {
     await db`UPDATE stoly SET verze = verze + 1, upraveno = now() WHERE id = ${kampan.jiny}`;
   }
   const klice = (await db`
-    SELECT klic FROM sceny WHERE stul_id = ${id} AND klic <> '' UNION ALL SELECT klic FROM zvuky WHERE stul_id = ${id}
+    SELECT klic FROM sceny WHERE stul_id = ${id} AND klic <> '' UNION ALL SELECT video_klic FROM sceny WHERE stul_id = ${id} AND video_klic IS NOT NULL UNION ALL SELECT klic FROM zvuky WHERE stul_id = ${id}
     UNION ALL SELECT podklad->>'klic' FROM mapy WHERE stul_id = ${id} AND podklad ? 'klic'`) as { klic: string }[];
   const zetony = (await db`SELECT klic, url FROM zetony WHERE stul_id = ${id} AND klic IS NOT NULL`) as { klic: string; url: string }[];
   const vlastnik = (await db`SELECT vlastnik FROM stoly WHERE id = ${id}`) as { vlastnik: string | null }[];

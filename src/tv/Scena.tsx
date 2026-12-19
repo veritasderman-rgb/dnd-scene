@@ -5,6 +5,8 @@ import type { PrechodTyp } from '../types';
 interface V {
   klic: number;
   url: string;
+  /** vlastní video scéna (mp4); url je pak náhled */
+  klip: string | null;
   obracene: boolean;
   styl: CSSProperties;
   /** přišla nad vrstvu, která sama mizí (mapa, video) – objeví se hned, přechod dělá ta vrstva */
@@ -17,11 +19,12 @@ interface V {
 
 const PUVODY = ['18% 22%', '82% 20%', '20% 80%', '80% 78%', '50% 30%', '50% 70%', '30% 50%', '70% 50%'];
 
-function nahodnyKb(klic: number, url: string, snap: boolean, sam: boolean, zpozdeni: number): V {
+function nahodnyKb(klic: number, url: string, klip: string | null, snap: boolean, sam: boolean, zpozdeni: number): V {
   const pr = (a: number) => (Math.random() * 2 - 1) * a;
   return {
     klic,
     url,
+    klip,
     obracene: Math.random() < 0.4,
     snap,
     sam,
@@ -36,6 +39,8 @@ function nahodnyKb(klic: number, url: string, snap: boolean, sam: boolean, zpozd
 
 interface Props {
   url: string | null;
+  /** adresa mp4, pokud je scéna vlastní video – hraje ztlumeně ve smyčce, url slouží jako náhled */
+  klip?: string | null;
   cely: boolean;
   kenBurns: boolean;
   onMa?: (ma: boolean) => void;
@@ -52,7 +57,7 @@ interface Props {
  * Vrstvy scén. Nový obrázek se předem načte a dekóduje; starý zůstává pod ním, dokud přechod
  * (prolnutí, zatmívačka, stránka, žádný) neskončí – nikdy neodkryje klidovou obrazovku.
  */
-export default function Scena({ url, cely, kenBurns, onMa, typ, doba, snap, drzet }: Props) {
+export default function Scena({ url, klip = null, cely, kenBurns, onMa, typ, doba, snap, drzet }: Props) {
   const [vrstvy, setVrstvy] = useState<V[]>([]);
   const [aktualni, setAktualni] = useState<number | null>(null);
   const citac = useRef(0);
@@ -75,7 +80,7 @@ export default function Scena({ url, cely, kenBurns, onMa, typ, doba, snap, drze
       const klic = ++citac.current;
       const { typ: t, doba: d } = vlastnosti.current;
       const zp = t === 'zatmivacka' ? Math.max(0, d / 2 - (performance.now() - start)) : 0;
-      setVrstvy((v) => [...v.slice(-2), nahodnyKb(klic, url, snapPri, v.length === 0, zp)]);
+      setVrstvy((v) => [...v.slice(-2), nahodnyKb(klic, url, klip, snapPri, v.length === 0, zp)]);
       setAktualni(klic);
     };
     img.src = url;
@@ -92,7 +97,8 @@ export default function Scena({ url, cely, kenBurns, onMa, typ, doba, snap, drze
       zruseno = true;
       img.onload = null;
     };
-  }, [url]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, klip]);
 
   // odstraň odeslané vrstvy po dokončení přechodu
   useEffect(() => {
@@ -123,16 +129,31 @@ export default function Scena({ url, cely, kenBurns, onMa, typ, doba, snap, drze
         >
           {cely && <img className="tv-scena-pozadi" src={v.url} alt="" draggable={false} />}
           <div
-            className={`tv-scena-kb ${v.obracene ? 'kb-zpet' : 'kb-vpred'} ${kenBurns ? '' : 'kb-pauza'}`}
-            style={v.styl}
+            // klip: bez Ken Burns úplně (pozastavené kb-zpet by video nechalo přiblížené a posunuté)
+            className={v.klip ? 'tv-scena-kb' : `tv-scena-kb ${v.obracene ? 'kb-zpet' : 'kb-vpred'} ${kenBurns ? '' : 'kb-pauza'}`}
+            style={v.klip ? undefined : v.styl}
           >
-            <img
-              className="tv-scena-obraz"
-              src={v.url}
-              alt=""
-              draggable={false}
-              style={{ objectFit: cely ? 'contain' : 'cover' }}
-            />
+            {v.klip ? (
+              <video
+                className="tv-scena-obraz"
+                src={v.klip}
+                poster={v.url}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                style={{ objectFit: cely ? 'contain' : 'cover' }}
+              />
+            ) : (
+              <img
+                className="tv-scena-obraz"
+                src={v.url}
+                alt=""
+                draggable={false}
+                style={{ objectFit: cely ? 'contain' : 'cover' }}
+              />
+            )}
           </div>
         </div>
       ))}

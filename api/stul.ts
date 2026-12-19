@@ -394,11 +394,12 @@ export async function DELETE(req: Request) {
   }
   if (!scena && !zvuk && !zeton) return chyba('Chybí parametry');
   const rows = (scena
-    ? await db`DELETE FROM sceny WHERE id = ${Number(scena)} AND stul_id = ${id} RETURNING klic`
+    ? await db`DELETE FROM sceny WHERE id = ${Number(scena)} AND stul_id = ${id} RETURNING klic, video_klic AS "videoKlic"`
     : zvuk
       ? await db`DELETE FROM zvuky WHERE id = ${Number(zvuk)} AND stul_id = ${id} RETURNING klic`
-      : await db`DELETE FROM zetony WHERE id = ${Number(zeton)} AND stul_id = ${id} RETURNING klic`) as { klic: string | null }[];
+      : await db`DELETE FROM zetony WHERE id = ${Number(zeton)} AND stul_id = ${id} RETURNING klic`) as { klic: string | null; videoKlic?: string | null }[];
   if (rows[0]?.klic) await smazatSoubor(rows[0].klic);
+  if (rows[0]?.videoKlic) await smazatSoubor(rows[0].videoKlic);
   await prepocitatVyuzitiStolu(id);
   await zvysitVerzi(id);
   return json({ ok: true });

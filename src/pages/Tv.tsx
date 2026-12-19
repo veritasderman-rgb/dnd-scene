@@ -322,6 +322,7 @@ export default function Tv({ id }: { id: string }) {
   const url = aktualniScena && !jeVideo ? aktualniScena.url : null;
   const videoId = jeVideo ? aktualniScena!.youtubeId : null;
   const videoNahled = jeVideo ? aktualniScena!.url : null;
+  const klip = aktualniScena?.typ === 'klip' && aktualniScena.video ? aktualniScena.video : null;
 
   /* ------------------------------------------------------------ mapa */
   // id musí sedět se stavem: po okamžitém přepnutí z kanálu může mít TV chvíli ještě data předchozí mapy
@@ -841,7 +842,7 @@ export default function Tv({ id }: { id: string }) {
     >
       <div className="tv-svet" ref={svetRef}>
         <Idle nazev={stul?.nazev ?? ''} skryty={maScenu || url != null || jeVideo || mapaViditelna} />
-        <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns} onMa={setMaScenu} typ={prechodTyp} doba={prechodDoba} snap={snapScena} drzet={jeVideo} />
+        <Scena url={url} cely={stav.prizpusobeni === 'cely'} kenBurns={stav.kenBurns && !klip} klip={klip} onMa={setMaScenu} typ={prechodTyp} doba={prechodDoba} snap={snapScena} drzet={jeVideo} />
         <VideoScena youtubeId={videoId} nahled={videoNahled} doba={prechodDoba} />
         <div className={`tv-mapa ${mapaViditelna ? 'viditelna' : mapaPripojena ? 'pripojena' : ''}`}>
           {(mapaPripojena || mapaViditelna) && (
