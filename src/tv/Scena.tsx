@@ -129,8 +129,9 @@ export default function Scena({ url, klip = null, cely, kenBurns, onMa, typ, dob
         >
           {cely && <img className="tv-scena-pozadi" src={v.url} alt="" draggable={false} />}
           <div
-            className={`tv-scena-kb ${v.obracene ? 'kb-zpet' : 'kb-vpred'} ${kenBurns ? '' : 'kb-pauza'}`}
-            style={v.styl}
+            // klip: bez Ken Burns úplně (pozastavené kb-zpet by video nechalo přiblížené a posunuté)
+            className={v.klip ? 'tv-scena-kb' : `tv-scena-kb ${v.obracene ? 'kb-zpet' : 'kb-vpred'} ${kenBurns ? '' : 'kb-pauza'}`}
+            style={v.klip ? undefined : v.styl}
           >
             {v.klip ? (
               <video
