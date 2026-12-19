@@ -66,6 +66,22 @@ export function ukoncitOdpocty(odpocty: Odpocet[], v: VolbyUkonceni, zbyleTokeny
   return odpocty.filter((o) => !o.tokenId || zbyleTokeny.has(o.tokenId));
 }
 
+/**
+ * Kdo padl v právě končícím boji: nepřátelé z iniciativy, jejichž žeton je mrtvý (nebo položka bez žetonu má 0 HP).
+ * Mrtvé žetony, které v iniciativě nejsou (zůstaly ležet z dřívějších bojů), se nepočítají.
+ */
+export function padliVBoji(ini: Iniciativa, tokeny: Token[]): string[] {
+  const podleId = new Map(tokeny.map((t) => [t.id, t]));
+  const padli: string[] = [];
+  for (const p of ini.polozky) {
+    if (p.hrac) continue;
+    const t = p.tokenId ? podleId.get(p.tokenId) : undefined;
+    const padl = t ? t.kategorie !== 'hrac' && (jeMrtvy(t) || (t.hp != null && t.hp <= 0)) : p.hp != null && p.hp <= 0;
+    if (padl) padli.push(t?.nazev || p.nazev);
+  }
+  return padli;
+}
+
 /** Krátký souhrn do deníku. */
 export function souhrnBoje(ini: Iniciativa, mrtvi: string[]): string {
   const kola = ini.kolo;
