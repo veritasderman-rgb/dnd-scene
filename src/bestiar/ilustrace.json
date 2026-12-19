@@ -1,1 +1,1006 @@
-{}
+{
+"a5e-mm_abominable-snowman": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"a5e-mm_cave-bear": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"a5e-mm_cave-troll": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"a5e-mm_deep-dwarf-soldier": {
+"varianta": "k1",
+"zeton": "k2"
+},
+"a5e-mm_elder-black-pudding": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"a5e-mm_frost-giant-jarl": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"a5e-mm_ice-worm": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"a5e-mm_piercer": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"a5e-mm_shadow-elf-champion-warrior": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"a5e-mm_shadow-elf-high-priest": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"a5e-mm_shadow-elf-mage": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"a5e-mm_shadow-elf-warrior": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"a5e-mm_troglodyte": {
+"varianta": "k1",
+"zeton": "k2"
+},
+"a5e-mm_winter-hag": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"a5e-mm_yeti": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"ccdx_bearfolk-chieftain": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"ccdx_cave-giant": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"ccdx_crypt-spider": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"ccdx_darakhul-high-priestess": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"ccdx_foxfire-ooze": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"ccdx_giant-albino-bat": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"ccdx_giant-vampire-bat": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"ccdx_kulmking": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"ccdx_pech": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"ccdx_pech-lithlord": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"ccdx_purple-slime": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"ccdx_rimewing": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"ccdx_ruby-ooze": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"ccdx_shadow-ooze": {
+"varianta": "k1",
+"zeton": "k1"
+},
+"ccdx_snow-cat": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"ccdx_snow-hag": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"ccdx_ursa-polaris": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"ccdx_wendigo": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_adult-black-dragon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_adult-blue-dragon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_adult-brass-dragon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_adult-bronze-dragon": {
+"varianta": "k1",
+"zeton": "k2"
+},
+"srd-2024_adult-copper-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_adult-gold-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_adult-green-dragon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_adult-red-dragon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_adult-silver-dragon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_adult-white-dragon": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_air-elemental": {
+"varianta": "k4",
+"zeton": "k4"
+},
+"srd-2024_allosaurus": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_ancient-black-dragon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_ancient-blue-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ancient-brass-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ancient-bronze-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ancient-copper-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ancient-gold-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ancient-green-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ancient-red-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ancient-silver-dragon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ancient-white-dragon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_animated-armor": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"srd-2024_animated-flying-sword": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"srd-2024_animated-rug-of-smothering": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"srd-2024_ankylosaurus": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_ape": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_archelon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_archmage": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_assassin": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_awakened-shrub": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_awakened-tree": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_axe-beak": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_azer-sentinel": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_baboon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_badger": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_balor": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_bandit": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_barbed-devil": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_bat": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_bearded-devil": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_berserker": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_black-bear": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_black-dragon-wyrmling": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_black-pudding": {
+"varianta": "k1",
+"zeton": "k1"
+},
+"srd-2024_blink-dog": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_blood-hawk": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_blue-dragon-wyrmling": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_boar": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_bone-devil": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_brass-dragon-wyrmling": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_bronze-dragon-wyrmling": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_brown-bear": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_bugbear-stalker": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_bugbear-warrior": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_camel": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_cat": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_chain-devil": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_cloud-giant": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_commoner": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_constrictor-snake": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_copper-dragon-wyrmling": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_crab": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_crocodile": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_cultist": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_cultist-fanatic": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_deer": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_deva": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_dire-wolf": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_djinni": {
+"varianta": "k1",
+"zeton": "k2"
+},
+"srd-2024_doppelganger": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_draft-horse": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_dretch": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_druid": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_dryad": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_dust-mephit": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_eagle": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_earth-elemental": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_efreeti": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_elephant": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_elk": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_erinyes": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_ettercap": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_ettin": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_fire-elemental": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"srd-2024_fire-giant": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_flesh-golem": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_flying-snake": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_frog": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_frost-giant": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_gargoyle": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_gelatinous-cube": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ghast": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ghost": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ghoul": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-ape": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_giant-badger": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-bat": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_giant-boar": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-centipede": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_giant-constrictor-snake": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-eagle": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_giant-elk": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-fire-beetle": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-fly": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-frog": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-goat": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-hyena": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-lizard": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-octopus": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-owl": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-rat": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-scorpion": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-seahorse": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-shark": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-spider": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-toad": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-venomous-snake": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-vulture": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-wasp": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-weasel": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_giant-wolf-spider": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_gibbering-mouther": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_glabrezu": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_gladiator": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_gnoll-warrior": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_goat": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_goblin-boss": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_goblin-minion": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_goblin-warrior": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_gold-dragon-wyrmling": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_gorgon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_gray-ooze": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_green-dragon-wyrmling": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_green-hag": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_grick": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_griffon": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_grimlock": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_guard": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_guard-captain": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_guardian-naga": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_half-dragon": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_harpy": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_hawk": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_hell-hound": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_hill-giant": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_hippogriff": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_hippopotamus": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_hobgoblin-captain": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_hobgoblin-warrior": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_homunculus": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_horned-devil": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_hunter-shark": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_hyena": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ice-devil": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_ice-mephit": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_imp": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_incubus": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_invisible-stalker": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_iron-golem": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_jackal": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_killer-whale": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_knight": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_kobold-warrior": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_lemure": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_lich": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_lion": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_lizard": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_mage": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_magma-mephit": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_magmin": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_mammoth": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_manticore": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_marilith": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_mastiff": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_medusa": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_merfolk-skirmisher": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_merrow": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_mimic": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_minotaur-of-baphomet": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_minotaur-skeleton": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_mule": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_mummy": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_mummy-lord": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_nalfeshnee": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_night-hag": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_nightmare": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_noble": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ochre-jelly": {
+"varianta": "k3",
+"zeton": "k3"
+},
+"srd-2024_octopus": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_ogre": {
+"varianta": "k1",
+"zeton": "k2"
+},
+"srd-2024_ogre-zombie": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_oni": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_owl": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_owlbear": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_panther": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_pegasus": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_phase-spider": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_piranha": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_pirate": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_pirate-captain": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_pit-fiend": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_planetar": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_plesiosaurus": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_polar-bear": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_pony": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_priest": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_priest-acolyte": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_pseudodragon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_pteranodon": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_purple-worm": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_quasit": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_rakshasa": {
+"varianta": "k4",
+"zeton": "k2"
+},
+"srd-2024_rat": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_raven": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_red-dragon-wyrmling": {
+"varianta": "k2",
+"zeton": "k2"
+},
+"srd-2024_reef-shark": {
+"varianta": "k3",
+"zeton": "k2"
+},
+"srd-2024_remorhaz": {
+"varianta": "k2",
+"zeton": "k2"
+}
+}
