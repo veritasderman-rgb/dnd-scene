@@ -2,8 +2,7 @@ import {
   chyba, json, nahodneId, overitPristupKampan, overitPuvod, parametr, pristupKeStulu, smazatDobrodruzstvi, sql, ucetZPozadavku,
 } from './_lib.js';
 import { emailHtml, postaNastavena, poslatEmail, zakladUrl } from './_posta.js';
-import { vychoziStav } from '../src/types.js';
-import { hostNesmi, hostVstup, jeHost, konecHosta, MAX_STOLU_HOSTA, vytvoritUkazku } from './_ukazka.js';
+import { hostNesmi, hostVstup, jeHost, konecHosta, MAX_STOLU_HOSTA, NelzeZalozit, ukazkaUctu, vlozitStul, vytvoritUkazku } from './_ukazka.js';
 
 /**
  * GET /api/stoly — dobrodružství přihlášeného účtu (vlastní + kde je spoluvypravěčem). Bez přihlášení [] a hlavička x-ucet: 0.
@@ -38,6 +37,9 @@ export async function GET(req: Request) {
     ORDER BY s.upraveno DESC`;
   return new Response(JSON.stringify(rows), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-ucet': '1' } });
 }
+
+const limitHosta = () =>
+  json({ chyba: `Bez registrace můžeš mít nejvýš ${MAX_STOLU_HOSTA} dobrodružství. Vytvoř si účet, nebo některé smaž.`, host: true }, 403);
 
 /**
  * POST /api/stoly { nazev, kampanId? } — nové dobrodružství přihlášeného účtu (volitelně rovnou v kampani).
@@ -112,14 +114,16 @@ export async function POST(req: Request) {
   const ucet = await ucetZPozadavku(req);
   if (!ucet) return json({ chyba: 'Pro založení dobrodružství se přihlaste', prihlaseni: true }, 401);
   if ((await jeHost(ucet.id)) && (await db`SELECT count(*)::int AS n FROM stoly WHERE vlastnik = ${ucet.id}`)[0].n >= MAX_STOLU_HOSTA) {
-    return json({ chyba: `Bez registrace můžeš mít nejvýš ${MAX_STOLU_HOSTA} dobrodružství. Vytvoř si účet, nebo některé smaž.`, host: true }, 403);
+    return limitHosta();
   }
   if (akce === 'ukazka') {
-    const existuje = (await db`SELECT id FROM stoly WHERE vlastnik = ${ucet.id} AND ukazka LIMIT 1`) as { id: string }[];
-    if (existuje.length) return json({ chyba: 'Ukázku už máš. Nejdřív ji smaž, pak si můžeš vytvořit novou.', id: existuje[0].id, existuje: true }, 409);
+    const uzMa = (stul: string | null) => json({ chyba: 'Ukázku už máš. Nejdřív ji smaž, pak si můžeš vytvořit novou.', id: stul, existuje: true }, 409);
+    const existuje = await ukazkaUctu(ucet.id);
+    if (existuje) return uzMa(existuje);
     try {
-      return json(await vytvoritUkazku(ucet.id));
+      return json(await vytvoritUkazku(ucet.id, true));
     } catch (e) {
+      if (e instanceof NelzeZalozit) return e.duvod === 'ukazka' ? uzMa(await ukazkaUctu(ucet.id)) : limitHosta();
       console.error(e);
       return chyba('Ukázku se nepodařilo vytvořit. Zkus to za chvíli znovu.', 500);
     }
@@ -132,7 +136,7 @@ export async function POST(req: Request) {
     if (z) return z;
     kampanId = String(telo.kampanId);
   }
-  await db`INSERT INTO stoly (id, nazev, stav, kampan_id, vlastnik) VALUES (${id}, ${nazev}, ${JSON.stringify(vychoziStav)}::jsonb, ${kampanId}, ${ucet.id})`;
+  if (!(await vlozitStul(db, { id, nazev, vlastnik: ucet.id, kampanId, hlidatHosta: true }))) return limitHosta();
   if (kampanId) {
     // první dobrodružství kampaně se stane místem, kde je družina
     await db`UPDATE kampane SET aktivni_stul = coalesce(aktivni_stul, ${id}), upraveno = now() WHERE id = ${kampanId}`;

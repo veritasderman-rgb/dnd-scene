@@ -160,7 +160,7 @@ export async function POST(req: Request) {
       return json({ id: polozka, oblibena: r[0].oblibena });
     }
     // bez účtu: původní společné příznaky (chráněné jako dřív APP_PIN)
-    const zamitnuto = overitPin(req);
+    const zamitnuto = await overitPin(req, 'knihovna');
     if (zamitnuto) return zamitnuto;
     const r = (await sql()`UPDATE knihovna SET oblibena = coalesce(${hodnota}::boolean, NOT oblibena) WHERE id = ${polozka} RETURNING id, oblibena`) as { id: number; oblibena: boolean }[];
     if (!r.length) return chyba('Položka knihovny neexistuje', 404);
@@ -171,7 +171,7 @@ export async function POST(req: Request) {
     const polozka = Number(telo.polozka);
     if (!Number.isFinite(polozka)) return chyba('Chybí položka');
     if (!ucet) {
-      const zamitnuto = overitPin(req);
+      const zamitnuto = await overitPin(req, 'knihovna');
       if (zamitnuto) return zamitnuto;
     }
     await oznacitPouziti(ucet?.id ?? null, polozka);

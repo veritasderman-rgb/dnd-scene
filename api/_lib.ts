@@ -3,6 +3,7 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { neon } from '@neondatabase/serverless';
 import { AwsClient } from 'aws4fetch';
+import { cekaniText, rezervovatMisto, uvolnitMisto, zapsatPokus, zkusitPin } from './_limity.js';
 import type { Cutscena, Handout, HracVerejny, Mapa, MapaPrehled, Nepritel, Npc, Preset, SadaNepratel, Scena, Stul, Zahada, Zeton, Zvuk, Scenar } from '../src/types.js';
 import { sloucitStav, vychoziDoplnky, vychoziDynamika, vychoziMrizka } from '../src/types.js';
 
@@ -48,13 +49,19 @@ export function hlavickySouboru(typ: string): Record<string, string> {
   };
 }
 
+/** Uloží veřejný soubor `STUL/druh/id.přípona`. Místo pro něj už zabrala kontrolaKvoty; když uložení selže, vrátí se. */
 export async function ulozitSoubor(klic: string, data: ArrayBuffer, typ: string) {
-  const res = await s3().fetch(verejnaUrl(klic), {
-    method: 'PUT',
-    body: data,
-    headers: hlavickySouboru(typ),
-  });
-  if (!res.ok) throw new Error(`Uložení souboru selhalo (${res.status}): ${await res.text()}`);
+  try {
+    const res = await s3().fetch(verejnaUrl(klic), {
+      method: 'PUT',
+      body: data,
+      headers: hlavickySouboru(typ),
+    });
+    if (!res.ok) throw new Error(`Uložení souboru selhalo (${res.status}): ${await res.text()}`);
+  } catch (e) {
+    await uvolnitMisto(sql(), klic.split('/')[0], data.byteLength).catch((err) => console.error('Vrácení zabraného místa selhalo', err));
+    throw e;
+  }
 }
 
 export async function smazatSoubor(klic: string) {
@@ -94,12 +101,34 @@ export function chyba(zprava: string, status = 400) {
   return json({ chyba: zprava }, status);
 }
 
-/** Volitelný PIN: když je APP_PIN nastavený, změny a seznam stolů ho chtějí v hlavičce x-pin. */
-export function overitPin(req: Request): Response | null {
+/**
+ * Volitelný PIN: když je APP_PIN nastavený, změny u původních dobrodružství a kampaní ho chtějí v hlavičce x-pin.
+ * Počet pokusů je omezený na síť i na cíl (`stul:ID`, `kampan:ID`…), viz _limity.ts. Požadavek bez PINu se jako pokus nepočítá.
+ */
+export async function overitPin(req: Request, cil: string): Promise<Response | null> {
   const pin = process.env.APP_PIN;
   if (!pin) return null;
-  if (stejne(req.headers.get('x-pin') || '', pin)) return null;
-  return chyba('Je potřeba PIN', 401);
+  const zadany = req.headers.get('x-pin');
+  if (!zadany) return chyba('Je potřeba PIN', 401);
+  const v = await zkusitPin(sql, zadany, pin, sitProPin(req), cil);
+  if (v.stav === 'ok') return null;
+  if (v.stav === 'spatny') return chyba('Je potřeba PIN', 401);
+  const odpoved = chyba(`Příliš mnoho pokusů o PIN. Zkuste to znovu za ${cekaniText(v.cekat)}.`, 429);
+  odpoved.headers.set('retry-after', String(v.cekat));
+  return odpoved;
+}
+
+/**
+ * Síť, ze které požadavek přišel (pro limit pokusů o PIN). Hlavičce x-vercel-forwarded-for se dá věřit jen na Vercelu,
+ * jinde si ji může poslat kdokoli – tam mají všichni společné počítadlo. U IPv6 se počítá celá síť /64 (jeden zákazník).
+ */
+export function sitProPin(req: Request): string {
+  const ip = process.env.VERCEL ? (req.headers.get('x-vercel-forwarded-for') || '').split(',')[0].trim() : '';
+  if (isIP(ip) === 4) return ip;
+  const s = isIP(ip) === 6 ? skupinyIpv6(ip) : null;
+  if (!s) return 'neznama';
+  if (s.slice(0, 5).every((x) => x === 0) && s[5] === 0xffff) return [s[6] >> 8, s[6] & 255, s[7] >> 8, s[7] & 255].join('.');
+  return `${s.slice(0, 4).map((x) => x.toString(16)).join(':')}::/64`;
 }
 
 export function nahodneId(delka = 10) {
@@ -671,18 +700,19 @@ export type Pristup =
  *  a) dobrodružství má vlastníka → přihlášený účet je vlastník nebo spoluvypravěč (stul_spravci),
  *  b) původní dobrodružství bez vlastníka → staré pravidlo s APP_PIN (overitPin).
  * jenVlastnik = smazání a správa spoluvypravěčů.
+ * S nastaveným APP_PIN odpovídá neexistující dobrodružství stejně jako špatný PIN (404 dostane jen ten, kdo PIN zná).
  */
 export async function pristupKeStulu(req: Request, stulId: string | null | undefined, opts: { jenVlastnik?: boolean } = {}): Promise<Pristup> {
   const puvod = overitPuvod(req);
   if (puvod) return { ok: false, odpoved: puvod };
   if (!stulId) return { ok: false, odpoved: chyba('Chybí dobrodružství') };
   const rows = (await sql()`SELECT s.vlastnik, coalesce(u.blokovan, false) AS blokovan FROM stoly s LEFT JOIN ucty u ON u.id = s.vlastnik WHERE s.id = ${stulId}`) as { vlastnik: string | null; blokovan: boolean }[];
-  if (!rows.length) return { ok: false, odpoved: chyba('Dobrodružství neexistuje', 404) };
+  if (!rows.length) return { ok: false, odpoved: (await overitPin(req, `stul:${stulId}`)) ?? chyba('Dobrodružství neexistuje', 404) };
   // zablokovaný účet vlastníka: dobrodružství nejde spravovat ani spoluvypravěčům (TV a hráči fungují dál)
   if (rows[0].blokovan) return { ok: false, odpoved: chyba('Účet vlastníka tohoto dobrodružství je zablokovaný', 403) };
   const vlastnik = rows[0].vlastnik;
   if (!vlastnik) {
-    const pin = overitPin(req);
+    const pin = await overitPin(req, `stul:${stulId}`);
     if (pin) return { ok: false, odpoved: pin };
     return { ok: true, ucet: await ucetZPozadavku(req), vlastnik: null, role: 'puvodni' };
   }
@@ -707,7 +737,7 @@ export async function pristupKMape(req: Request, mapaId: number): Promise<Pristu
   const r = (await sql()`SELECT stul_id AS "stulId" FROM mapy WHERE id = ${mapaId}`) as { stulId: string }[];
   if (!r.length) {
     const puvod = overitPuvod(req);
-    return { ok: false, odpoved: puvod ?? chyba('Mapa neexistuje', 404) };
+    return { ok: false, odpoved: puvod ?? (await overitPin(req, `mapa:${mapaId}`)) ?? chyba('Mapa neexistuje', 404) };
   }
   return { ...(await pristupKeStulu(req, r[0].stulId)), stulId: r[0].stulId };
 }
@@ -719,8 +749,10 @@ export async function overitPristupKampan(req: Request, kampanId: string, opts: 
   const puvod = overitPuvod(req);
   if (puvod) return puvod;
   const rows = (await sql()`SELECT vlastnik FROM kampane WHERE id = ${kampanId}`) as { vlastnik: string | null }[];
-  if (!rows.length) return chyba('Kampaň neexistuje', 404);
-  if (!rows[0].vlastnik) return overitPin(req);
+  if (!rows[0]?.vlastnik) {
+    const pin = await overitPin(req, `kampan:${kampanId}`);
+    return pin ?? (rows.length ? null : chyba('Kampaň neexistuje', 404));
+  }
   const ucet = await ucetZPozadavku(req);
   if (!ucet) return json({ chyba: 'Přihlaste se jako Pán jeskyně této kampaně', prihlaseni: true }, 401);
   if (ucet.id === rows[0].vlastnik) return null;
@@ -733,10 +765,7 @@ export async function overitPristupKampan(req: Request, kampanId: string, opts: 
 
 /** Je požadavek oprávněný vidět neveřejná data dobrodružství (řešení hádanek, poznámky…)? Bez vedlejších odpovědí. */
 export async function smiVidetVse(req: Request, stulId: string, vlastnik: string | null): Promise<boolean> {
-  if (!vlastnik) {
-    const pin = process.env.APP_PIN;
-    return !pin || stejne(req.headers.get('x-pin') || '', pin);
-  }
+  if (!vlastnik) return !(await overitPin(req, `stul:${stulId}`));
   const ucet = await ucetZPozadavku(req);
   if (!ucet) return false;
   if (ucet.id === vlastnik) return true;
@@ -776,9 +805,7 @@ export function verejnaMapa<M extends Mapa>(m: M): M {
 /** Zaznamená pokus; true = limit je překročený (pokus se pak nepočítá). */
 export async function prekrocenLimit(klic: string, max: number, oknoSekund: number): Promise<boolean> {
   const db = sql();
-  const r = (await db`SELECT count(*)::int AS n FROM pokusy WHERE klic = ${klic} AND cas > now() - make_interval(secs => ${oknoSekund})`) as { n: number }[];
-  if (r[0].n >= max) return true;
-  await db`INSERT INTO pokusy (klic) VALUES (${klic})`;
+  if (!(await zapsatPokus(db, klic, max, oknoSekund))) return true;
   if (Math.random() < 0.02) await db`DELETE FROM pokusy WHERE cas < now() - interval '1 day'`;
   return false;
 }
@@ -789,34 +816,40 @@ export function ipAdresa(req: Request) {
 
 /* ---------------------------------------------------------------- kvóta úložiště */
 
-/** Vlastník dobrodružství, jehož kvóta se počítá (null = původní dobrodružství bez kvóty). */
+/**
+ * Zkontroluje kvótu vlastníka dobrodružství a místo rovnou zabere (jedním příkazem, takže souběžná nahrání limit nepřelezou).
+ * null = vejde se, nebo jde o původní dobrodružství bez vlastníka, které kvótu nemá. Volá se těsně před ulozitSoubor.
+ */
 export async function kontrolaKvoty(stulId: string, bajtu: number): Promise<Response | null> {
+  if (await rezervovatMisto(sql(), stulId, bajtu)) return null;
   const r = (await sql()`SELECT u.id, u.ulozeno_bajtu AS ulozeno, u.limit_bajtu AS "limit" FROM stoly s JOIN ucty u ON u.id = s.vlastnik WHERE s.id = ${stulId}`) as { id: string; ulozeno: number; limit: number }[];
   if (!r.length) return null;
-  if (Number(r[0].ulozeno) + bajtu > Number(r[0].limit)) {
-    const mb = (n: number) => (n < 1048576 ? `${Math.ceil(n / 1024)} kB` : `${Math.round(n / 1048576)} MB`);
-    return chyba(`Úložiště účtu je plné (${mb(Number(r[0].ulozeno))} z ${mb(Number(r[0].limit))}). Smažte nepoužívané scény, mapy nebo zvuky.`, 413);
-  }
-  return null;
+  const mb = (n: number) => (n < 1048576 ? `${Math.ceil(n / 1024)} kB` : `${Math.round(n / 1048576)} MB`);
+  return chyba(`Úložiště účtu je plné (${mb(Number(r[0].ulozeno))} z ${mb(Number(r[0].limit))}). Smažte nepoužívané scény, mapy nebo zvuky.`, 413);
 }
 
+/**
+ * Po uložení souboru. Bajty už přičetla kontrolaKvoty; tady se počítadlo jen dorovná nahoru podle skutečných souborů,
+ * kdyby rezervaci mezitím smazal souběžný přepočet. Dolů se nesahá, mohla by se ztratit rezervace jiného nahrávání.
+ */
 export async function pricistVyuziti(stulId: string, bajtu: number) {
   if (!bajtu) return;
-  await sql()`UPDATE ucty SET ulozeno_bajtu = ulozeno_bajtu + ${bajtu} WHERE id = (SELECT vlastnik FROM stoly WHERE id = ${stulId})`;
+  const r = (await sql()`SELECT vlastnik FROM stoly WHERE id = ${stulId}`) as { vlastnik: string | null }[];
+  await prepocitatVyuziti(r[0]?.vlastnik, true);
 }
 
-/** Přepočítá využití úložiště účtu ze známých velikostí souborů v jeho dobrodružstvích. */
-export async function prepocitatVyuziti(ucetId: string | null | undefined) {
+/** Přepočítá využití úložiště účtu ze známých velikostí souborů v jeho dobrodružstvích (jenZvysit = nikdy nesnižovat). */
+export async function prepocitatVyuziti(ucetId: string | null | undefined, jenZvysit = false) {
   if (!ucetId) return;
   await sql()`
-    UPDATE ucty SET ulozeno_bajtu = coalesce((
+    UPDATE ucty SET ulozeno_bajtu = greatest(CASE WHEN ${jenZvysit}::boolean THEN ulozeno_bajtu ELSE 0 END, coalesce((
       SELECT sum(v) FROM (
         SELECT velikost AS v FROM sceny WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
         UNION ALL SELECT velikost FROM zvuky WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
         UNION ALL SELECT velikost FROM zetony WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
         UNION ALL SELECT velikost FROM handouty WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
         UNION ALL SELECT coalesce((podklad->>'velikost')::bigint, 0) FROM mapy WHERE stul_id IN (SELECT id FROM stoly WHERE vlastnik = ${ucetId})
-      ) x), 0)
+      ) x), 0))
     WHERE id = ${ucetId}`;
 }
 
