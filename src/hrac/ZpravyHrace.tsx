@@ -58,7 +58,7 @@ export function ZpravaKarta({ zpravy, klic, onPrecteno }: { zpravy: ZpravaHraci[
       try {
         navigator.vibrate?.([120, 60, 120]);
       } catch {
-        /* nic */
+        /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
       }
     }
   }, [nejnovejsi]);

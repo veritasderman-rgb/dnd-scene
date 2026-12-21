@@ -38,7 +38,7 @@ function oblibeneHudby(): { nazev: string; url: string }[] {
   try {
     const d = JSON.parse(localStorage.getItem('dnd-scene-oblibene-playlisty') || '[]');
     return Array.isArray(d) ? d.filter((x) => x && typeof x.url === 'string') : [];
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return [];
   }
 }

@@ -55,7 +55,7 @@ export default function KostkyHrace({ stulId, klic, verejne, historie, onHod, on
     try {
       navigator.vibrate?.(30);
     } catch {
-      /* nic */
+      /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
     }
   };
 

@@ -133,7 +133,7 @@ export default function Navod() {
     if (zUrl) return zUrl;
     try {
       return sessionStorage.getItem(KLIC_D);
-    } catch {
+    } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
       return null;
     }
   });
@@ -153,7 +153,7 @@ export default function Navod() {
     api
       .seznamStolu()
       .then((s) => setStoly(s))
-      .catch(() => setStoly([]));
+      .catch((err) => { console.warn('Seznam dobrodružství se nepodařilo načíst', err); return setStoly([]); });
   }, []);
 
   const nazevD = useMemo(() => stoly?.find((s) => s.id === d)?.nazev ?? null, [stoly, d]);

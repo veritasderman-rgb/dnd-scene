@@ -99,7 +99,7 @@ export async function GET(req: Request) {
 export async function PATCH(req: Request) {
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
-  const zmena = (await req.json().catch(() => null)) as Partial<Stav> | null;
+  const zmena = (await req.json().catch(() => /* neplatné tělo odmítne validace níže */ null)) as Partial<Stav> | null;
   if (!zmena || typeof zmena !== 'object') return chyba('Neplatná data');
   const klice = Object.keys(zmena) as (keyof Stav)[];
   if (!klice.length || klice.some((k) => !KLICE_STAVU.has(k))) return chyba('Neznámý klíč stavu');
@@ -120,7 +120,7 @@ export async function POST(req: Request) {
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
   const akce = parametr(req, 'akce') || 'udalost';
-  const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const telo = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as Record<string, unknown>;
   const db = sql();
 
   /** Hod hráče z mobilu (bez PINu, s klíčem z osobního odkazu; jen když PJ povolil kostky u hráčských telefonů). Tělo jako událost 'hod' + k. */

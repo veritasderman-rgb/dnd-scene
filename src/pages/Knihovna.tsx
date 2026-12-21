@@ -262,7 +262,7 @@ export default function Knihovna({ id }: { id: string }) {
   });
 
   useEffect(() => {
-    api.stul(id).then((s) => setNazevStolu(s.nazev)).catch(() => undefined);
+    api.stul(id).then((s) => setNazevStolu(s.nazev)).catch((err) => console.warn('Název dobrodružství se nepodařilo načíst', err));
   }, [id]);
 
   const setDruh = (d: DruhKnihovny) => {
@@ -271,7 +271,7 @@ export default function Knihovna({ id }: { id: string }) {
     setDruhStav(d);
     try {
       localStorage.setItem('kn-druh', d);
-    } catch {
+    } catch { // localStorage může být plný nebo zakázaný, volba se jen nezapamatuje
       /* bez úložiště */
     }
   };
@@ -287,7 +287,7 @@ export default function Knihovna({ id }: { id: string }) {
       const s = await api.stul(id);
       const h = sloucitStav(s.stav).hudba;
       await api.zmenitStav(id, { hudba: { ...h, zdroj: p.url, prehravat: true } });
-      knihovnaPouzito(p.id).then(k.obnovitRadky).catch(() => undefined);
+      knihovnaPouzito(p.id).then(k.obnovitRadky).catch((err) => console.warn('Zápis použití položky knihovny selhal', err));
       toast(`Hraje: ${p.nazev}`, 'info');
     } catch (e) {
       chybaAkce(e, 'Nepodařilo se pustit hudbu');
@@ -304,7 +304,7 @@ export default function Knihovna({ id }: { id: string }) {
       else if (amb.some((v) => v.zdroj === p.url)) toast('Tato vrstva už v ambienci je', 'info');
       else {
         await api.zmenitStav(id, { ambience: [...amb, { zdroj: p.url, nazev: p.nazev, hlasitost: 50, zapnuta: true }] });
-        knihovnaPouzito(p.id).then(k.obnovitRadky).catch(() => undefined);
+        knihovnaPouzito(p.id).then(k.obnovitRadky).catch((err) => console.warn('Zápis použití položky knihovny selhal', err));
         toast(`Přidáno do ambience: ${p.nazev}`, 'info');
       }
     } catch (e) {

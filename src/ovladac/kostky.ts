@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { nahodnyHod } from '../nahoda';
 
 export type Vyhoda = 'normal' | 'vyhoda' | 'nevyhoda';
 
@@ -19,15 +20,7 @@ export interface Hod {
 
 export const KOSTKY = [4, 6, 8, 10, 12, 20, 100] as const;
 
-export function hodKostkou(strany: number) {
-  const a = new Uint32Array(1);
-  try {
-    crypto.getRandomValues(a);
-    return (a[0] % strany) + 1;
-  } catch {
-    return Math.floor(Math.random() * strany) + 1;
-  }
-}
+export const hodKostkou = (strany: number) => nahodnyHod(strany);
 
 export function vzorecText(pocet: number, strany: number, mod: number, vyhoda: Vyhoda) {
   const v = `${pocet}d${strany}${mod > 0 ? `+${mod}` : mod < 0 ? `${mod}` : ''}`;
@@ -74,6 +67,7 @@ export function nacistKdo() {
   try {
     return localStorage.getItem(KLIC_KDO) || '';
   } catch {
+    // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return '';
   }
 }
@@ -81,6 +75,6 @@ export function ulozitKdo(k: string) {
   try {
     localStorage.setItem(KLIC_KDO, k);
   } catch {
-    /* ignoruj */
+    /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
   }
 }

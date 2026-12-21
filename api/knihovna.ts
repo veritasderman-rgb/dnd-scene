@@ -143,7 +143,7 @@ export async function POST(req: Request) {
   const puvod = overitPuvod(req);
   if (puvod) return puvod;
   const akce = parametr(req, 'akce');
-  const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const telo = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as Record<string, unknown>;
   const ucet = await ucetZPozadavku(req);
 
   /** POST ?akce=oblibena { polozka, oblibena? } – přepne (nebo nastaví) hvězdičku. */
@@ -241,7 +241,7 @@ function nazevZUrl(url: string) {
   try {
     const posledni = decodeURIComponent(new URL(url).pathname.split('/').pop() || '');
     return posledni.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').slice(0, 120) || 'Obrázek';
-  } catch {
+  } catch { // neplatnou URL nahradí obecný název
     return 'Obrázek';
   }
 }

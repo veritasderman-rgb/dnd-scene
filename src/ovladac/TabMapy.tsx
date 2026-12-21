@@ -28,7 +28,8 @@ function usePatra(mapy: MapaPrehled[]) {
           const plna = await api.mapa(m.id);
           cachePater.set(m.id, plna.doplnky?.patro ?? null);
           nacteno.current.add(m.id);
-        } catch {
+        } catch (err) {
+          console.warn('Patro mapy se nepodařilo načíst', err);
           if (!cachePater.has(m.id)) cachePater.set(m.id, null);
           nacteno.current.add(m.id);
         }

@@ -87,7 +87,7 @@ export default function Scena({ url, klip = null, cely, kenBurns, onMa, typ, dob
     img
       .decode()
       .then(hotovo)
-      .catch(() => {
+      .catch(() => /* decode() může selhat, počkáme na obyčejné načtení */ {
         if (img.complete && img.naturalWidth > 0) hotovo();
         else {
           img.onload = hotovo;

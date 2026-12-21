@@ -10,16 +10,35 @@ export const VYCHOZI_RYCHLOST = 30; // stop = 9 m = 6 políček
 export const stopyNaMetry = (stopy: number) => Math.round(stopy * 0.3 * 10) / 10;
 export const metryText = (stopy: number) => `${String(stopyNaMetry(stopy)).replace('.', ',')} m`;
 
-/** Rychlost chůze ze statbloku: „30 ft., fly 60 ft.“ → 30; „9 m“ → 30. */
-export function rychlostZTextu(text: string | null | undefined): number | null {
-  if (!text) return null;
-  const t = text.toLowerCase();
+/** Jiný způsob pohybu než chůze (anglické i české názvy ze statbloků). */
+const JINY_POHYB = /(^|[\s.])(fly|swim|climb|burrow|hover|let(?!\p{L})|létá|lét|plav|šplh|hrab|vznáš)/u;
+
+/** První rychlost v úseku textu převedená na stopy (přednost mají stopy, pak metry, pak holé číslo). */
+function stopyZUseku(t: string): number | null {
   const ft = t.match(/(\d+)\s*(ft|stop)/);
   if (ft) return Number(ft[1]);
   const m = t.match(/(\d+(?:[.,]\d+)?)\s*m\b/);
   if (m) return Math.round(Number(m[1].replace(',', '.')) / 0.3 / 5) * 5;
   const n = t.match(/(\d+)/);
   return n ? Number(n[1]) : null;
+}
+
+/**
+ * Rychlost chůze ze statbloku: „30 ft., fly 60 ft.“ → 30; „fly 60 ft., 30 ft.“ → 30; „9 m“ → 30.
+ * Tvor bez chůze (jen „fly 60 ft.“) dostane první uvedenou rychlost – je to jediný pohyb, který má.
+ */
+export function rychlostZTextu(text: string | null | undefined): number | null {
+  if (!text) return null;
+  // oddělovače pohybů: středník, závorka a čárka, která není desetinná („7,5 m“)
+  const useky = text.toLowerCase().split(/[;(]|,(?!\d)/);
+  let jina: number | null = null;
+  for (const u of useky) {
+    const stopy = stopyZUseku(u);
+    if (!stopy) continue; // bez čísla, nebo chůze 0
+    if (!JINY_POHYB.test(u)) return stopy;
+    jina ??= stopy;
+  }
+  return jina;
 }
 
 export type ZpusobMereni = PravidlaBoje['diagonaly'];
@@ -55,12 +74,18 @@ export function policka(ax: number, ay: number, bx: number, by: number, m: Mrizk
   return polickaZPosunu(Math.round(Math.abs(ax - bx) / v), Math.round(Math.abs(ay - by) / v), diag);
 }
 
-/** Vzdálenost mezi dvěma žetony (od okraje k okraji – velcí tvorové zabírají víc políček). */
+/**
+ * Vzdálenost mezi dvěma žetony v políčkách: od nejbližšího obsazeného pole k nejbližšímu (D&D 5e).
+ * Sousedící tvorové jakékoli velikosti = 1 pole (5 stop), překrývající se = 0.
+ */
 export function vzdalenostZetonu(a: Token, b: Token, m: Mrizka, diag: ZpusobMereni): number {
   const v = Math.max(1, m.velikost);
   const pa = (Math.max(1, a.velikost) - 1) / 2, pb = (Math.max(1, b.velikost) - 1) / 2;
-  const dx = Math.max(0, Math.round(Math.abs(a.x - b.x) / v - pa - pb));
-  const dy = Math.max(0, Math.round(Math.abs(a.y - b.y) / v - pa - pb));
+  // Žeton sudé velikosti mimo mřížku (volné umístění, změna velikosti) dává posun x,5. Půlka se zaokrouhluje dolů,
+  // jinak by Math.round odečet okrajů zrušil. U přichycených žetonů je posun celé číslo.
+  const osa = (px: number) => Math.max(0, Math.ceil(px / v - pa - pb - 0.5 - 1e-9));
+  const dx = osa(Math.abs(a.x - b.x));
+  const dy = osa(Math.abs(a.y - b.y));
   return polickaZPosunu(dx, dy, diag);
 }
 

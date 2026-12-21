@@ -159,7 +159,7 @@ function Seznam({ ja }: { ja: Ja }) {
 
   const nacist = useCallback(async () => {
     try {
-      const [s, k] = await Promise.all([api.seznamStolu(), apiKampane.seznam().catch(() => [] as KampanPrehled[])]);
+      const [s, k] = await Promise.all([api.seznamStolu(), apiKampane.seznam().catch((err) => { console.warn('Seznam kampaní se nepodařilo načíst', err); return [] as KampanPrehled[]; })]);
       setStoly(s as Karta[]); // API vrací nejnověji upravená dobrodružství první
       setKampane(k);
       setChyba(null);
@@ -175,7 +175,7 @@ function Seznam({ ja }: { ja: Ja }) {
   }, [nacist]);
 
   const nacistPuvodni = useCallback(() => {
-    if (ucet.spravce) apiUcet.bezVlastnika().then(setPuvodni).catch(() => setPuvodni(null));
+    if (ucet.spravce) apiUcet.bezVlastnika().then(setPuvodni).catch((err) => { console.warn('Stoly bez vlastníka se nepodařilo načíst', err); return setPuvodni(null); });
   }, [ucet.spravce]);
   useEffect(() => nacistPuvodni(), [nacistPuvodni]);
 
@@ -852,7 +852,7 @@ const KLIC_PRUVODCE = (id: string) => `dnd-scene-ukazka-pruvodce:${id}`;
 function pruvodceSkryty(id: string): boolean {
   try {
     return localStorage.getItem(KLIC_PRUVODCE(id)) === 'skryto';
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return false;
   }
 }
@@ -861,7 +861,7 @@ function pruvodceSkryt(id: string, skryt: boolean) {
     if (skryt) localStorage.setItem(KLIC_PRUVODCE(id), 'skryto');
     else localStorage.removeItem(KLIC_PRUVODCE(id));
   } catch {
-    /* ignoruj */
+    /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
   }
 }
 

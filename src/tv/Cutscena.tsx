@@ -73,7 +73,7 @@ function VideoKrok({ youtubeId, zacatek, onHraje }: { youtubeId: string; zacatek
                 player?.setVolume(0);
                 player?.playVideo();
               } catch {
-                /* nic */
+                /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
               }
             },
             onStateChange: (e) => {
@@ -82,7 +82,7 @@ function VideoKrok({ youtubeId, zacatek, onHraje }: { youtubeId: string; zacatek
                   player?.mute?.();
                   player?.setVolume(0);
                 } catch {
-                  /* nic */
+                  /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
                 }
                 onHrajeRef.current();
               }
@@ -92,7 +92,7 @@ function VideoKrok({ youtubeId, zacatek, onHraje }: { youtubeId: string; zacatek
         try {
           player.getIframe?.()?.setAttribute('tabindex', '-1');
         } catch {
-          /* nic */
+          /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
         }
       })
       .catch((e) => console.warn('YouTube API se nepodařilo načíst', e));
@@ -101,7 +101,7 @@ function VideoKrok({ youtubeId, zacatek, onHraje }: { youtubeId: string; zacatek
       try {
         player?.destroy();
       } catch {
-        /* nic */
+        /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
       }
       host.replaceChildren();
     };
@@ -345,7 +345,7 @@ const CutscenaTv = forwardRef<CutscenaAPI, { vazby: CutscenaVazby }>(function Cu
                 try {
                   if (klip.zacatek > 0) e.currentTarget.currentTime = klip.zacatek;
                 } catch {
-                  /* nic */
+                  /* posun na začátek klipu není nutný */
                 }
               }}
               onPlaying={() => setKlip((v) => (v && v.klic === klip.klic ? { ...v, hraje: true } : v))}

@@ -36,7 +36,8 @@ export async function poslatEmail(m: { komu: string; predmet: string; html: stri
     });
     if (!res.ok) return { ok: false, chyba: `Resend ${res.status}` };
     return { ok: true };
-  } catch {
+  } catch (err) {
+    console.error('Odeslání e-mailu přes Resend selhalo', err);
     return { ok: false, chyba: 'Spojení s Resendem selhalo' };
   }
 }

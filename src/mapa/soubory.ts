@@ -46,7 +46,7 @@ export async function pripravitObrazekZetonu(f: File): Promise<Blob> {
 export function noveId(): string {
   try {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  } catch {
+  } catch { // crypto.randomUUID není všude dostupné, stačí náhradní ID
     /* nezabezpečený kontext (http v síti) */
   }
   return 'z' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);

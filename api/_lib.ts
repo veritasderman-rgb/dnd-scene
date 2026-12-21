@@ -60,7 +60,8 @@ export async function ulozitSoubor(klic: string, data: ArrayBuffer, typ: string)
 export async function smazatSoubor(klic: string) {
   try {
     await s3().fetch(verejnaUrl(klic), { method: 'DELETE' });
-  } catch {
+  } catch (err) {
+    console.warn('Smazání souboru z úložiště selhalo', err);
     /* soubor navíc v úložišti nevadí */
   }
 }
@@ -169,7 +170,8 @@ export async function nacistStul(id: string): Promise<Stul | null> {
 export async function zapsatDenik(stulId: string, typ: string, text: string, data: Record<string, unknown> = {}) {
   try {
     await sql()`INSERT INTO denik (stul_id, typ, text, data) VALUES (${stulId}, ${typ}, ${text.slice(0, 2000)}, ${JSON.stringify(data)}::jsonb)`;
-  } catch {
+  } catch (err) {
+    console.error('Zápis do deníku selhal', err);
     /* deník není kritický */
   }
 }
@@ -221,7 +223,7 @@ function skupinyIpv6(ip: string): number[] | null {
   let h: string;
   try {
     h = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
-  } catch {
+  } catch { // neplatná IP adresa se vrací jako null
     return null; // např. adresa se zónou (fe80::1%eth0)
   }
   const cisla = (t: string) => (t ? t.split(':').map((x) => parseInt(x, 16)) : []);
@@ -273,7 +275,7 @@ export async function overitUrl(vstup: string, resolver: Resolver = resolverDns,
   let u: URL;
   try {
     u = new URL(vstup, zaklad);
-  } catch {
+  } catch { // místo výjimky parseru vracíme srozumitelnou chybu
     throw new Error('Neplatný odkaz');
   }
   if (u.protocol !== 'https:') throw new Error('Podporované jsou jen https odkazy');
@@ -286,7 +288,8 @@ export async function overitUrl(vstup: string, resolver: Resolver = resolverDns,
   else {
     try {
       adresy = await resolver(host);
-    } catch {
+    } catch (err) {
+      console.warn('Překlad jména hostitele selhal', err);
       adresy = [];
     }
     if (!adresy.length) throw new Error('Server z odkazu se nepodařilo najít');
@@ -310,7 +313,7 @@ export async function precistSLimitem(res: Response, max: number): Promise<Array
     if (done) break;
     celkem += value.byteLength;
     if (celkem > max) {
-      await ctecka.cancel().catch(() => {});
+      await ctecka.cancel().catch(() => /* zrušení čtení je jen úklid, výsledek požadavku na něm nezávisí */ {});
       throw new Error(`Soubor je moc velký (max. ${Math.floor(max / 1_000_000)} MB)`);
     }
     casti.push(value);
@@ -356,7 +359,7 @@ export async function stahnout(
         signal,
       });
       if ([301, 302, 303, 307, 308].includes(res.status)) {
-        await res.body?.cancel().catch(() => {});
+        await res.body?.cancel().catch(() => /* zrušení čtení je jen úklid, výsledek požadavku na něm nezávisí */ {});
         const kam = res.headers.get('location');
         if (!kam) throw new Error(`Stažení selhalo (${res.status})`);
         if (presmerovani >= MAX_PRESMEROVANI) throw new Error('Odkaz se přesměrovává příliš mnohokrát');
@@ -364,7 +367,7 @@ export async function stahnout(
         continue;
       }
       if (!res.ok) {
-        await res.body?.cancel().catch(() => {});
+        await res.body?.cancel().catch(() => /* zrušení čtení je jen úklid, výsledek požadavku na něm nezávisí */ {});
         throw new Error(`Stažení selhalo (${res.status})`);
       }
       const typ = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
@@ -616,14 +619,15 @@ export function overitPuvod(req: Request): Response | null {
   let host: string;
   try {
     host = new URL(origin).host.toLowerCase();
-  } catch {
+  } catch { // neparsovatelný Origin = cizí původ
     return chyba('Požadavek z cizího webu byl odmítnut', 403);
   }
   const povolene = new Set([hostitel(req)]);
   if (process.env.APP_URL) {
     try {
       povolene.add(new URL(process.env.APP_URL).host.toLowerCase());
-    } catch {
+    } catch (err) {
+      console.warn('Neplatná APP_URL', err);
       /* neplatná APP_URL */
     }
   }
@@ -841,7 +845,7 @@ export async function smazatDobrodruzstvi(id: string) {
   const zetony = (await db`SELECT klic, url FROM zetony WHERE stul_id = ${id} AND klic IS NOT NULL`) as { klic: string; url: string }[];
   const vlastnik = (await db`SELECT vlastnik FROM stoly WHERE id = ${id}`) as { vlastnik: string | null }[];
   // soubory záloh (řádky v tabulce zalohy smaže ON DELETE CASCADE)
-  const zalohy = (await db`SELECT klic FROM zalohy WHERE stul_id = ${id}`.catch(() => [])) as { klic: string }[];
+  const zalohy = (await db`SELECT klic FROM zalohy WHERE stul_id = ${id}`.catch((err) => { console.error('Načtení záloh ke smazání selhalo, soubory mohou v úložišti zůstat', err); return []; })) as { klic: string }[];
   await db`DELETE FROM stoly WHERE id = ${id}`;
   // Obrázky žetonů, portrétů a NPC můžou díky kampani používat i jiná dobrodružství (družina, převzaté NPC/nepřátelé) – ty se nemažou.
   const urls = zetony.map((z) => z.url);

@@ -26,7 +26,7 @@ export function useWakeLock(aktivni: boolean): StavZamku {
       try {
         const z = await wl.request('screen');
         if (zruseno) {
-          void z.release().catch(() => {});
+          void z.release().catch(() => /* uvolnění zámku je jen úklid */ {});
           return;
         }
         zamek = z;
@@ -35,7 +35,8 @@ export function useWakeLock(aktivni: boolean): StavZamku {
           zamek = null;
           if (!zruseno) setStav('ceka');
         });
-      } catch {
+      } catch (err) {
+        console.warn('Udržení rozsvícené obrazovky se nepodařilo', err);
         setStav('nelze');
       }
     };
@@ -49,7 +50,7 @@ export function useWakeLock(aktivni: boolean): StavZamku {
       zruseno = true;
       document.removeEventListener('visibilitychange', onViditelnost);
       document.removeEventListener('fullscreenchange', onViditelnost);
-      if (zamek) void zamek.release().catch(() => {});
+      if (zamek) void zamek.release().catch(() => /* uvolnění zámku je jen úklid */ {});
       zamek = null;
     };
   }, [aktivni]);

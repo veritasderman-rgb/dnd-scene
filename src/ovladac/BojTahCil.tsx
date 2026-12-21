@@ -29,7 +29,8 @@ export function spocitatCile(seznam: Bojovnik[], aktivni: Token, mapa: Mapa, dia
     if (t.id !== aktivni.id) {
       try {
         v = viditelnostCile(aktivni, t, mapa.steny ?? [], mapa.mrizka, mapa.podklad.sirka, mapa.podklad.vyska);
-      } catch {
+      } catch (err) {
+        console.warn('Výpočet viditelnosti cíle selhal', err);
         /* bez zdí */
       }
     }

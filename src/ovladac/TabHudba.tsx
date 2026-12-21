@@ -17,7 +17,7 @@ export function nacistOblibenePlaylisty(): Oblibeny[] {
   try {
     const d = JSON.parse(localStorage.getItem(KLIC) || '[]');
     return Array.isArray(d) ? d.filter((x) => x && typeof x.url === 'string') : [];
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return [];
   }
 }
@@ -40,7 +40,7 @@ export default function TabHudba({ c }: { c: Ctx }) {
     try {
       localStorage.setItem(KLIC, JSON.stringify(n));
     } catch {
-      /* ignoruj */
+      /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
     }
   };
 

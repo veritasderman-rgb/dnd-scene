@@ -88,7 +88,7 @@ export function useKatalog(druh: DruhKnihovny, opts: { stitek?: string | null; r
     let zruseno = false;
     knihovnaFasety(filtr)
       .then((r) => !zruseno && setFasety(r))
-      .catch(() => undefined);
+      .catch((err) => console.warn('Filtry knihovny se nepodařilo načíst', err));
     return () => {
       zruseno = true;
     };
@@ -102,10 +102,10 @@ export function useKatalog(druh: DruhKnihovny, opts: { stitek?: string | null; r
     let zruseno = false;
     knihovnaStrana({ druh, oblibene: true, razeni: 'nazev' }, 0, radekPocet)
       .then((r) => !zruseno && setOblibeneRadek(r.polozky))
-      .catch(() => undefined);
+      .catch((err) => console.warn('Oblíbené položky knihovny se nepodařilo načíst', err));
     knihovnaStrana({ druh, razeni: 'pouzite' }, 0, radekPocet)
       .then((r) => !zruseno && setNedavneRadek(r.polozky))
-      .catch(() => undefined);
+      .catch((err) => console.warn('Nedávné položky knihovny se nepodařilo načíst', err));
     return () => {
       zruseno = true;
     };

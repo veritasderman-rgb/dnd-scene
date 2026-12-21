@@ -45,7 +45,7 @@ function normEmail(v: unknown) {
 async function nacistTelo(req: Request): Promise<Record<string, unknown> | Response> {
   const typ = (req.headers.get('content-type') || '').toLowerCase();
   if (!typ.startsWith('application/json')) return chyba('Požadavek musí být JSON', 415);
-  const t = await req.json().catch(() => null);
+  const t = await req.json().catch(() => /* neplatný JSON odmítne kontrola níže */ null);
   if (!t || typeof t !== 'object') return chyba('Neplatná data');
   return t as Record<string, unknown>;
 }
@@ -138,7 +138,7 @@ function bezpecnaCesta(v: unknown) {
     for (const k of ['k', 'overit', 'heslo', 'token', 'pin']) u.searchParams.delete(k);
     const q = u.searchParams.toString();
     return (u.pathname + (q ? `?${q}` : '')).slice(0, 300);
-  } catch {
+  } catch { // neplatnou adresu do zpětné vazby neukládáme
     return '';
   }
 }

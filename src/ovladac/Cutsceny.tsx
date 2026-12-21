@@ -601,7 +601,7 @@ function KlipVyber({ url, onUrl }: { url: string; onUrl: (url: string) => void }
   const [klipy, setKlipy] = useState<PolozkaKnihovny[] | null>(null);
   const [q, setQ] = useState('');
   useEffect(() => {
-    api.knihovna('klip').then((k) => setKlipy(k.filter((x) => /\.mp4(\?|$)/i.test(x.url)))).catch(() => setKlipy([]));
+    api.knihovna('klip').then((k) => setKlipy(k.filter((x) => /\.mp4(\?|$)/i.test(x.url)))).catch((err) => { console.warn('Klipy z knihovny se nepodařilo načíst', err); return setKlipy([]); });
   }, []);
   const filtr = (klipy ?? []).filter((k) => !q || k.nazev.toLowerCase().includes(q.toLowerCase()) || k.stitky.join(' ').toLowerCase().includes(q.toLowerCase()));
   return (

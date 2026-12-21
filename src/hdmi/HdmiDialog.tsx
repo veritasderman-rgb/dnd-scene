@@ -13,7 +13,7 @@ export function useTvHdmi(id: string) {
   const otevrit = useCallback(() => {
     otevritTvHdmi(id)
       .then(setVysledek)
-      .catch(() => setVysledek({ stav: 'zablokovano', umiObrazovky: false }));
+      .catch((err) => { console.warn('Otevření televize na druhé obrazovce selhalo', err); return setVysledek({ stav: 'zablokovano', umiObrazovky: false }); });
   }, [id]);
 
   const dialog = vysledek ? <HdmiDialog id={id} vysledek={vysledek} onZavrit={() => setVysledek(null)} onZnovu={otevrit} /> : null;

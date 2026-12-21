@@ -33,7 +33,7 @@ export function nacistPredvolby(): PredvolbyNavigace {
       obchazetZdi: v.obchazetZdi !== false,
       mereniNaTv: v.mereniNaTv === true,
     };
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return { ...VYCHOZI };
   }
 }
@@ -50,7 +50,7 @@ export function ulozitPredvolby(p: PredvolbyNavigace) {
 export function dotykoveZarizeni(): boolean {
   try {
     return window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints ?? 0) > 0;
-  } catch {
+  } catch { // bez matchMedia předpokládáme, že zařízení není dotykové
     return false;
   }
 }

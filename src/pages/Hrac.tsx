@@ -223,7 +223,8 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
       .then((m) => {
         if (!zruseno) setZalozniMapa(m);
       })
-      .catch(() => {
+      .catch((err) => {
+          console.warn('Mapu pro hráče se nepodařilo načíst', err);
         if (!zruseno) setZalozniMapa(null);
       });
     return () => {
@@ -252,7 +253,7 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
       try {
         navigator.vibrate?.([180, 90, 180]);
       } catch {
-        /* nic */
+        /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
       }
     }
     predchoziTah.current = klicTahu;

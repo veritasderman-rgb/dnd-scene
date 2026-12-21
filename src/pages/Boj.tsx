@@ -56,7 +56,7 @@ function nacistVolby(): Volby {
   try {
     const v = JSON.parse(localStorage.getItem('dnd-boj-volby') || '{}') as Partial<Volby>;
     return { preskakovatMrtve: v.preskakovatMrtve !== false, efektyNaTv: v.efektyNaTv !== false };
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return { preskakovatMrtve: true, efektyNaTv: true };
   }
 }
@@ -155,7 +155,7 @@ export default function Boj({ id }: { id: string }) {
     if (!stul || mapaId == null) return;
     if (stul.aktivniMapa && stul.aktivniMapa.id === mapaId) prevzit(stul.aktivniMapa);
     else if (stul.verze !== posledniVerzeStolu.current) {
-      const t = setTimeout(() => api.mapa(mapaId).then(prevzit).catch(() => undefined), 150);
+      const t = setTimeout(() => api.mapa(mapaId).then(prevzit).catch((err) => console.warn('Obnovení mapy boje selhalo', err)), 150);
       posledniVerzeStolu.current = stul.verze;
       return () => clearTimeout(t);
     }
@@ -192,8 +192,8 @@ export default function Boj({ id }: { id: string }) {
     if (!t) return;
     void zapsatBoj({ tah: { ...t, ...zmena } });
   }, [zapsatBoj]);
-  const denik = useCallback((text: string, typ = 'boj') => { api.zapsatDenik(id, text, typ).catch(() => undefined); }, [id]);
-  const efekt = useCallback((u: Udalost) => { if (ctx.current.volby.efektyNaTv) api.udalost(id, u).catch(() => undefined); }, [id]);
+  const denik = useCallback((text: string, typ = 'boj') => { api.zapsatDenik(id, text, typ).catch((err) => console.warn('Zápis do deníku selhal', err)); }, [id]);
+  const efekt = useCallback((u: Udalost) => { if (ctx.current.volby.efektyNaTv) api.udalost(id, u).catch((err) => console.warn('Efekt na TV se nepodařilo spustit', err)); }, [id]);
 
   // tah musí odpovídat položce na tahu (tah posunutý z ovladače / editoru → nový tah)
   const opraveno = useRef('');
@@ -578,12 +578,12 @@ export default function Boj({ id }: { id: string }) {
     const stare = b.smrt ?? { uspechy: 0, neuspechy: 0 };
     const nove = { ...stare, [druh]: Math.min(3, stare[druh] + 1) };
     if (nove.uspechy >= 3) {
-      zmenitStav({ iniciativa: { ...i, polozky: i.polozky.map((p) => (p.id === b.p.id ? { ...p, smrt: null } : p)) } }).catch(() => undefined);
+      zmenitStav({ iniciativa: { ...i, polozky: i.polozky.map((p) => (p.id === b.p.id ? { ...p, smrt: null } : p)) } }).catch((err) => console.warn('Záchrany proti smrti se nepodařilo uložit', err));
       toast(`${b.nazev} je stabilizovaný`);
       denik(`${b.nazev}: stabilizován (3 úspěšné záchrany)`, 'hp');
       return;
     }
-    zmenitStav({ iniciativa: { ...i, polozky: i.polozky.map((p) => (p.id === b.p.id ? { ...p, smrt: nove } : p)) } }).catch(() => undefined);
+    zmenitStav({ iniciativa: { ...i, polozky: i.polozky.map((p) => (p.id === b.p.id ? { ...p, smrt: nove } : p)) } }).catch((err) => console.warn('Záchrany proti smrti se nepodařilo uložit', err));
     if (nove.neuspechy >= 3 && stare.neuspechy < 3) {
       const m = mapaRef.current;
       if (b.t && m) zapsatTokeny(m.tokeny.map((t) => (t.id === b.t!.id ? { ...t, mrtvy: true } : t)));
@@ -597,7 +597,7 @@ export default function Boj({ id }: { id: string }) {
     const i = ctx.current.ini;
     if (i) setTimeout(() => {
       const ii = ctx.current.ini!;
-      zmenitStav({ iniciativa: { ...ii, polozky: ii.polozky.map((p) => (p.id === b.p.id ? { ...p, smrt: null } : p)) } }).catch(() => undefined);
+      zmenitStav({ iniciativa: { ...ii, polozky: ii.polozky.map((p) => (p.id === b.p.id ? { ...p, smrt: null } : p)) } }).catch((err) => console.warn('Záchrany proti smrti se nepodařilo uložit', err));
     }, 50);
     denik(`${b.nazev}: přirozená 20 na záchraně proti smrti → 1 HP`, 'hp');
   };
@@ -656,7 +656,7 @@ export default function Boj({ id }: { id: string }) {
       if (k.zrusene.length) toast(`Konec koncentrace: ${[...new Set(k.zrusene.map((o) => o.nazev.replace(/^Koncentrace – /, '')))].join(', ')}`);
     }
     zapsatTokeny(tokeny);
-    if (odpocty.length !== (s.stav.odpocty ?? []).length) zmenitStav({ odpocty }).catch(() => undefined);
+    if (odpocty.length !== (s.stav.odpocty ?? []).length) zmenitStav({ odpocty }).catch((err) => console.warn('Odpočty se nepodařilo uložit', err));
   };
 
   /* ------------------------------------------------------------------ podoba bojovníka na TV */
@@ -1106,8 +1106,8 @@ export default function Boj({ id }: { id: string }) {
             setDialog(null);
             setAoe(null);
             setPoKonci(true);
-            zmenitStav({ iniciativa: z.iniciativa, odpocty: z.odpocty, boj: { ...boj, tah: null } }).catch(() => undefined);
-            if (mapa) api.mapa(mapa.id).then((m) => { verzeMapy.current = 0; prevzit(m); }).catch(() => undefined);
+            zmenitStav({ iniciativa: z.iniciativa, odpocty: z.odpocty, boj: { ...boj, tah: null } }).catch((err) => console.warn('Stav po ukončení boje se nepodařilo uložit', err));
+            if (mapa) api.mapa(mapa.id).then((m) => { verzeMapy.current = 0; prevzit(m); }).catch((err) => console.warn('Mapu po ukončení boje se nepodařilo načíst', err));
             obnovit();
             toast(z.souhrn);
           }}

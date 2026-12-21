@@ -264,7 +264,7 @@ export async function vytvoritUkazku(ucetId: string): Promise<{ id: string; naze
     return { id, nazev: P.nazev };
   } catch (e) {
     // rozdělanou ukázku neponecháváme (nic z ní není v našem úložišti, mažou se jen řádky)
-    await smazatDobrodruzstvi(id).catch(() => undefined);
+    await smazatDobrodruzstvi(id).catch((err) => console.error('Úklid rozdělané ukázky selhal', err));
     throw e;
   }
 }
@@ -334,7 +334,7 @@ export async function hostVstup(req: Request, ucet: Ucet | null): Promise<Respon
   if (await prekrocenLimit(`host:${ipAdresa(req)}`, 10, 3600)) {
     return new Response(JSON.stringify({ chyba: 'Z této sítě vzniklo za poslední hodinu příliš mnoho zkušebních účtů. Zkus to později, nebo si založ účet.' }), { status: 429, headers: hlavicky });
   }
-  await smazatProsleHosty(20).catch(() => 0);
+  await smazatProsleHosty(20).catch((err) => { console.error('Mazání prošlých hostovských účtů selhalo', err); return 0; });
   const id = nahodneId(12);
   await db`INSERT INTO ucty (id, email, jmeno, heslo_hash, overen, limit_bajtu, host, posledni_prihlaseni)
     VALUES (${id}, ${`host-${id}@host.invalid`}, 'Host', NULL, false, ${LIMIT_HOSTA}, true, now())`;
@@ -345,7 +345,7 @@ export async function hostVstup(req: Request, ucet: Ucet | null): Promise<Respon
       VALUES (${sha256(token)}, ${id}, now() + make_interval(secs => ${DELKA_RELACE_S}), ${(req.headers.get('user-agent') || '').slice(0, 200)})`;
     return new Response(JSON.stringify({ ...novy, host: true }), { headers: { ...hlavicky, 'set-cookie': cookieRelace(req, token) } });
   } catch (e) {
-    await db`DELETE FROM ucty WHERE id = ${id}`.catch(() => undefined);
+    await db`DELETE FROM ucty WHERE id = ${id}`.catch((err) => console.error('Úklid nedokončeného hostovského účtu selhal', err));
     throw e;
   }
 }

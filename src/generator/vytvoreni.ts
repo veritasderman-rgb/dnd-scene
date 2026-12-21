@@ -40,7 +40,7 @@ export const IKONY_NEBEZPECI: Record<TypNebezpeci, string> = {
 function noveId(): string {
   try {
     return crypto.randomUUID();
-  } catch {
+  } catch { // crypto.randomUUID není všude dostupné, stačí náhradní ID
     return Math.random().toString(36).slice(2) + Date.now().toString(36);
   }
 }

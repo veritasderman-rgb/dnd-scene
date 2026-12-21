@@ -78,7 +78,7 @@ function nacistKameru(mapaId: number, w: number, h: number): Kamera | null {
     if (!v || typeof v.zoom !== 'number' || typeof v.cx !== 'number' || typeof v.cy !== 'number') return null;
     if (![v.zoom, v.cx, v.cy].every(Number.isFinite) || v.zoom <= 0) return null;
     return { zoom: v.zoom, x: w / 2 - v.cx * v.zoom, y: h / 2 - v.cy * v.zoom };
-  } catch {
+  } catch { // poškozený nebo nedostupný uložený pohled se zahodí
     return null;
   }
 }
@@ -422,7 +422,7 @@ export default function PlatnoBoje(pr: Props) {
           try {
             navigator.vibrate?.(12);
           } catch {
-            /* nic */
+            /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
           }
         }, DLOUHY_STISK_MS) };
       }
@@ -483,7 +483,7 @@ export default function PlatnoBoje(pr: Props) {
               try {
                 navigator.vibrate?.(10);
               } catch {
-                /* nic */
+                /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
               }
             }
           }, 450) };

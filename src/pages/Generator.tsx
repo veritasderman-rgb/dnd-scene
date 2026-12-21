@@ -54,7 +54,7 @@ function nacistNastaveni(): Nastaveni {
     if (!VELIKOSTI[dungeon.velikost]) dungeon.velikost = 'stredni';
     dungeon.bunka = Math.max(50, Math.min(maxBunka(dungeon.velikost), Number(dungeon.bunka) || 70));
     return { ...z, ...s, dungeon, stretnuti: { ...z.stretnuti, ...(s.stretnuti ?? {}) } };
-  } catch {
+  } catch { // poškozené uložené nastavení nahradí výchozí
     return z;
   }
 }
@@ -103,7 +103,7 @@ export default function Generator({ id }: { id: string }) {
     api
       .bestiar()
       .then((b) => !zruseno && setBestiar(b))
-      .catch(() => {});
+      .catch((err) => console.warn('Bestiář pro generátor se nepodařilo načíst', err));
     return () => {
       zruseno = true;
     };
@@ -179,7 +179,7 @@ export default function Generator({ id }: { id: string }) {
       });
       const text = `Mapa je v dobrodružství: ${r.sten} zdí a dveří, ${r.zetonu} žetonů${r.novychNepratel ? `, ${r.novychNepratel} nových nepřátel ze SRD` : ''}.`;
       setHotovo({ mapaId: r.mapaId, text });
-      api.stul(id).then(setStul).catch(() => {});
+      api.stul(id).then(setStul).catch((err) => console.warn('Dobrodružství se po vytvoření mapy nepodařilo obnovit', err));
     } catch (e) {
       if (e instanceof ChybaApi && e.status === 401) setFaze('pin');
       setChyba(`Mapu se nepodařilo vytvořit${e instanceof Error ? `: ${e.message}` : ''}`);

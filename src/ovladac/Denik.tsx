@@ -97,7 +97,7 @@ export default function Denik({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
     try {
       await navigator.clipboard.writeText(vystup);
       ok = true;
-    } catch {
+    } catch { // Clipboard API není dostupné, zkusí se starší způsob
       try {
         const t = document.createElement('textarea');
         t.value = vystup;
@@ -107,7 +107,8 @@ export default function Denik({ c, onZavrit }: { c: Ctx; onZavrit: () => void })
         t.select();
         ok = document.execCommand('copy');
         t.remove();
-      } catch {
+      } catch (err) {
+        console.warn('Kopírování do schránky selhalo', err);
         ok = false;
       }
     }

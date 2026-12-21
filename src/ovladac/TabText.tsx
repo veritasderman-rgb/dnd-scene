@@ -16,7 +16,7 @@ function nacist(): Zaznam[] {
   try {
     const d = JSON.parse(localStorage.getItem(KLIC) || '[]');
     return Array.isArray(d) ? d.slice(0, 5) : [];
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return [];
   }
 }
@@ -64,7 +64,7 @@ export default function TabText({ c }: { c: Ctx }) {
     try {
       localStorage.setItem(KLIC, JSON.stringify(n));
     } catch {
-      /* ignoruj */
+      /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
     }
   };
 

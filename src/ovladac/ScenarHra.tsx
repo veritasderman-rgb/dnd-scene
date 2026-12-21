@@ -12,7 +12,7 @@ function nactiCislo(klic: string, vychozi: number) {
   try {
     const n = Number(localStorage.getItem(klic));
     return n >= 16 && n <= 34 ? n : vychozi;
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return vychozi;
   }
 }
@@ -54,7 +54,7 @@ export default function ScenarHra({ c, scenarId, onZavrit, onUpravit }: { c: Ctx
   const [jenPoznamky, setJenPoznamky] = useState(() => {
     try {
       return localStorage.getItem(KLIC_JEN_POZNAMKY) === '1';
-    } catch {
+    } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
       return false;
     }
   });
@@ -65,7 +65,7 @@ export default function ScenarHra({ c, scenarId, onZavrit, onUpravit }: { c: Ctx
       localStorage.setItem(KLIC_VELIKOST, String(velikost));
       localStorage.setItem(KLIC_JEN_POZNAMKY, jenPoznamky ? '1' : '0');
     } catch {
-      /* ignoruj */
+      /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
     }
   }, [velikost, jenPoznamky]);
 

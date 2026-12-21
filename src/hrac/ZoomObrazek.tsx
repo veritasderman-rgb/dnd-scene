@@ -47,7 +47,7 @@ export default function ZoomObrazek({ src, alt = '' }: { src: string; alt?: stri
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
-          /* nic */
+          /* zachycení ukazatele není nutné, tažení funguje i bez něj */
         }
         const p = bod(e);
         ukazatele.current.set(e.pointerId, p);

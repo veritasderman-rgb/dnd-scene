@@ -325,7 +325,8 @@ async function nacistGif(url: string, z: ZaznamGifu) {
     dek.close();
     z.delka = cas;
     z.stav = z.snimky.length ? 'ok' : 'chyba';
-  } catch {
+  } catch (err) {
+    console.warn('Snímky animovaného obrázku se nepodařilo dekódovat', err);
     z.stav = 'chyba';
   }
 }

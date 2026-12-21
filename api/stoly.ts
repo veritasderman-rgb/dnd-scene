@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   const puvod = overitPuvod(req);
   if (puvod) return puvod;
   const akce = parametr(req, 'akce');
-  const telo = (await req.json().catch(() => ({}))) as { nazev?: string; kampanId?: string; stul?: string; email?: string };
+  const telo = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as { nazev?: string; kampanId?: string; stul?: string; email?: string };
   const db = sql();
 
   if (akce === 'spoluvypravec') {

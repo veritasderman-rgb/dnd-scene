@@ -65,7 +65,7 @@ function nacist(id: string): Ulozeno {
     const d = JSON.parse(raw) as Partial<Ulozeno>;
     const polozky = Array.isArray(d.polozky) ? d.polozky.filter(platna).slice(0, MAX_OBLIBENYCH) : VYCHOZI;
     return { polozky, mini: typeof d.mini === 'boolean' ? d.mini : null };
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return { polozky: VYCHOZI, mini: null };
   }
 }
@@ -91,7 +91,7 @@ export function useOblibena(id: string) {
       try {
         localStorage.setItem(klicUlozeni(id), JSON.stringify(novy));
       } catch {
-        /* ignoruj */
+        /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
       }
       setData(novy);
       window.dispatchEvent(new Event(UDALOST));

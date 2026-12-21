@@ -411,7 +411,7 @@ export default function MapaHrace({ mapa: surova, mojeId, smiPohyb, iniciativa, 
     try {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     } catch {
-      /* nic */
+      /* zachycení ukazatele není nutné, tažení funguje i bez něj */
     }
     const p = bodPlatna(e);
     st.ukazatele.set(e.pointerId, p);
@@ -497,7 +497,7 @@ export default function MapaHrace({ mapa: surova, mojeId, smiPohyb, iniciativa, 
                 try {
                   navigator.vibrate?.(10);
                 } catch {
-                  /* nic */
+                  /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
                 }
                 naplanovat();
               }

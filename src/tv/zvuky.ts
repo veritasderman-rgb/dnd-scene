@@ -623,7 +623,7 @@ export class Zvuky {
         try {
           a.pause();
         } catch {
-          /* nic */
+          /* zastavení zvuku po limitu je jen pojistka */
         }
         konec();
       }, 180000);

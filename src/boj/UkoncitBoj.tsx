@@ -30,7 +30,7 @@ export default function UkoncitBoj({
     try {
       const ulozene = localStorage.getItem('dnd-ukonceni-boje');
       return ulozene ? { ...VYCHOZI_VOLBY, ...JSON.parse(ulozene) } : VYCHOZI_VOLBY;
-    } catch {
+    } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
       return VYCHOZI_VOLBY;
     }
   });
@@ -49,7 +49,7 @@ export default function UkoncitBoj({
         nepratel: neprat.length,
         stavy: m.tokeny.filter((t) => (t.stavy ?? []).length).length,
       });
-    }).catch(() => setMapa(null));
+    }).catch((err) => { console.warn('Mapu pro ukončení boje se nepodařilo načíst', err); return setMapa(null); });
     return () => { zruseno = true; };
   }, [mapaId]);
 
@@ -62,7 +62,7 @@ export default function UkoncitBoj({
   const nastav = (k: keyof VolbyUkonceni, hodnota: boolean) => {
     const n = { ...v, [k]: hodnota };
     setV(n);
-    try { localStorage.setItem('dnd-ukonceni-boje', JSON.stringify(n)); } catch { /* nevadí */ }
+    try { localStorage.setItem('dnd-ukonceni-boje', JSON.stringify(n)); } catch { /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */ }
   };
 
   const potvrdit = async () => {
@@ -85,7 +85,7 @@ export default function UkoncitBoj({
       const noveOdpocty = ukoncitOdpocty(odpocty, v, zbyle);
       await api.zmenitStav(id, { iniciativa: novaIni, odpocty: noveOdpocty });
       const souhrn = souhrnBoje(iniciativa, mrtvi);
-      await api.zapsatDenik(id, souhrn, 'boj').catch(() => undefined);
+      await api.zapsatDenik(id, souhrn, 'boj').catch((err) => console.warn('Zápis souhrnu boje do deníku selhal', err));
       onHotovo({ iniciativa: novaIni, odpocty: noveOdpocty, souhrn });
     } catch (e) {
       setChyba(e instanceof Error ? e.message : 'Nepodařilo se ukončit souboj');

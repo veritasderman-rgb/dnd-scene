@@ -24,7 +24,7 @@ export default function MenuTv({ id }: { id: string }) {
         setStul(s);
         setChyba('');
       })
-      .catch(() => setChyba('Nepodařilo se načíst stav TV'));
+      .catch((err) => { console.warn('Stav TV se nepodařilo načíst', err); return setChyba('Nepodařilo se načíst stav TV'); });
   }, [id]);
 
   useEffect(() => {
@@ -51,7 +51,8 @@ export default function MenuTv({ id }: { id: string }) {
     setStul({ ...stul, stav: { ...stul.stav, ...z } });
     try {
       await api.zmenitStav(id, z);
-    } catch {
+    } catch (err) {
+      console.warn('Změna obrazu na TV selhala', err);
       setChyba('Nepodařilo se změnit obraz na TV');
       nacist();
     }
@@ -95,7 +96,8 @@ export default function MenuTv({ id }: { id: string }) {
       const nove = uprava(cerstvy.stav.odpocty ?? []);
       setStul({ ...cerstvy, stav: { ...cerstvy.stav, odpocty: nove } });
       await api.zmenitStav(id, { odpocty: nove });
-    } catch {
+    } catch (err) {
+      console.warn('Změna odpočtů selhala', err);
       setChyba('Nepodařilo se změnit odpočty');
       nacist();
     }

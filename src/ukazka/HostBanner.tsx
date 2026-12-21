@@ -12,7 +12,7 @@ export default function HostBanner() {
   const [stav, setStav] = useState<{ host: boolean; konec: string | null } | null>(null);
   const [otevreno, setOtevreno] = useState(false);
   useEffect(() => {
-    apiHost.stav().then(setStav).catch(() => setStav(null));
+    apiHost.stav().then(setStav).catch((err) => { console.warn('Stav hostovského účtu se nepodařilo načíst', err); return setStav(null); });
   }, []);
   if (!stav?.host) return null;
   const konec = stav.konec ? new Date(stav.konec).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' }) : null;

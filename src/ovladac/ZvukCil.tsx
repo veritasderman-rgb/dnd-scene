@@ -21,7 +21,7 @@ export function cistKdeZvuk(): KdeZvuk {
   try {
     const v = localStorage.getItem(KLIC);
     return v === 'tv' || v === 'tady' || v === 'oboji' ? v : 'auto';
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return 'auto';
   }
 }
@@ -29,7 +29,7 @@ function psatKdeZvuk(v: KdeZvuk) {
   try {
     localStorage.setItem(KLIC, v);
   } catch {
-    /* ignoruj */
+    /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
   }
   window.dispatchEvent(new Event(UDALOST));
 }
@@ -68,7 +68,7 @@ export function prehratTady(c: Ctx, u: Udalost) {
   try {
     if (u.typ === 'zvuk') {
       if (u.synth) {
-        void z.start().then(() => z.prehratSynth(u.synth!)).catch(() => undefined);
+        void z.start().then(() => z.prehratSynth(u.synth!)).catch((err) => console.warn('Zvuk v ovladači se nepodařilo přehrát', err));
       } else if (u.zvukId != null) {
         const zv = c.stul.zvuky.find((x) => x.id === Number(u.zvukId));
         if (zv) z.prehratUrl(zv.url);
@@ -76,10 +76,10 @@ export function prehratTady(c: Ctx, u: Udalost) {
     } else if (u.typ === 'hod') {
       const p = u.vysledky[0];
       const krit = /d20(?!\d)/i.test(u.vzorec) ? (p === 20 ? 1 : p === 1 ? -1 : 0) : 0;
-      void z.start().then(() => z.prehratKostky(krit)).catch(() => undefined);
+      void z.start().then(() => z.prehratKostky(krit)).catch((err) => console.warn('Zvuk v ovladači se nepodařilo přehrát', err));
     } else {
       const s = SYNTH_EFEKTU[u.typ];
-      if (s) void z.start().then(() => z.prehratSynth(s)).catch(() => undefined);
+      if (s) void z.start().then(() => z.prehratSynth(s)).catch((err) => console.warn('Zvuk v ovladači se nepodařilo přehrát', err));
     }
   } catch (e) {
     console.warn('Místní zvuk selhal', e);

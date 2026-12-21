@@ -62,7 +62,7 @@ export async function POST(req: Request) {
   if (k) {
     const db = sql();
     const akceHrace = parametr(req, 'akce');
-    const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const telo = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as Record<string, unknown>;
     const h = (await db`SELECT id, stul_id AS "stulId", jmeno, postava FROM ucastnici WHERE klic = ${k}`) as { id: number; stulId: string; jmeno: string; postava: string }[];
     if (!h.length) return chyba('Neplatný odkaz hráče', 404);
     const ja = h[0];
@@ -141,7 +141,7 @@ export async function POST(req: Request) {
   if (zamitnuto) return zamitnuto;
   if (!stul) return chyba('Chybí stul');
   const akce = parametr(req, 'akce');
-  const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const telo = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as Record<string, unknown>;
   const db = sql();
 
   if (akce === 'pozvat') {

@@ -303,9 +303,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
     api
       .hraci(id)
       .then(setHraci)
-      .catch(() => {
-        /* bez hráčů to jde, jen se nedají přiřadit */
-      });
+      .catch((err) => { console.warn('Hráče se nepodařilo načíst', err); });
   }, [id]);
   useEffect(() => {
     if (faze === 'ok') nacistHrace();
@@ -412,9 +410,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         });
         setVybrane((v) => v.filter((x) => mapaRef.current?.tokeny.some((t) => t.id === x)));
       })
-      .catch(() => {
-        /* smazaná mapa se vyřeší přes seznam map */
-      });
+      .catch((err) => { console.warn('Obnovení mapy selhalo', err); });
   };
 
   // neodešlé změny při zavírání
@@ -532,7 +528,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       if (novyBoj) {
         const boj = novyBoj;
         setStul((x) => (x ? { ...x, stav: { ...x.stav, boj } } : x));
-        api.zmenitStav(id, { boj }).catch(() => undefined);
+        api.zmenitStav(id, { boj }).catch((err) => console.warn('Stav boje se nepodařilo uložit', err));
       }
       const hracSePohnul = tokeny.some((t) => {
         const p = pred.get(t.id);
@@ -573,7 +569,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       if (stb && tah && p.naTahu && tah.tokenId === tokenId) {
         const boj = { ...stb.boj, tah: { ...tah, ujito: Math.max(0, tah.ujito - p.policek), trasa: tah.trasa.length > p.bodu ? tah.trasa.slice(0, tah.trasa.length - p.bodu) : [[sx, sy] as [number, number]] } };
         setStul((x) => (x ? { ...x, stav: { ...x.stav, boj } } : x));
-        api.zmenitStav(id, { boj }).catch(() => undefined);
+        api.zmenitStav(id, { boj }).catch((err) => console.warn('Stav boje se nepodařilo uložit', err));
       }
       toast(`${t.nazev}: pohyb vrácen`);
     },
@@ -587,7 +583,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       const stb = sloucitStav(sb.stav);
       const boj = { ...stb.boj, pravidla: { ...stb.boj.pravidla, diagonaly: d } };
       setStul((x) => (x ? { ...x, stav: { ...x.stav, boj } } : x));
-      api.zmenitStav(id, { boj }).catch(() => undefined);
+      api.zmenitStav(id, { boj }).catch((err) => console.warn('Stav boje se nepodařilo uložit', err));
     },
     [setStul, id],
   );
@@ -1437,9 +1433,9 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       const stav = sloucitStav(stulRef.current?.stav);
       const v = posunoutTahStavu({ iniciativa: { ...ini, naTahu: ((Math.floor(ini.naTahu) % ini.polozky.length) + ini.polozky.length) % ini.polozky.length }, odpocty: stav.odpocty }, smer);
       void zapsatTah({ iniciativa: v.iniciativa, odpocty: v.odpocty });
-      if (v.noveKolo) api.zapsatDenik(id, `Kolo ${v.iniciativa.kolo}`, 'kolo').catch(() => undefined);
+      if (v.noveKolo) api.zapsatDenik(id, `Kolo ${v.iniciativa.kolo}`, 'kolo').catch((err) => console.warn('Zápis kola do deníku selhal', err));
       if (v.vyprsele.length) {
-        for (const o of v.vyprsele) api.zapsatDenik(id, `Vypršelo: ${o.nazev}`, 'kolo').catch(() => undefined);
+        for (const o of v.vyprsele) api.zapsatDenik(id, `Vypršelo: ${o.nazev}`, 'kolo').catch((err) => console.warn('Zápis kola do deníku selhal', err));
         const mapaId = stav.mapa;
         void zpracovatVyprsele(v.vyprsele, {
           info: (t) => toast(t),
@@ -1512,7 +1508,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
       api
         .mapa(m.id)
         .then((x) => setInfoPater((s) => ({ ...s, [m.id]: normalizovatPatro(x.doplnky?.patro) })))
-        .catch(() => nactenaPatra.current.delete(m.id));
+        .catch((err) => { console.warn('Patro mapy se nepodařilo načíst', err); return nactenaPatra.current.delete(m.id); });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [potrebujiPatra, idMap]);
@@ -1596,7 +1592,7 @@ export default function MapovyEditor({ id, mapaId: pocatecniMapaId }: { id: stri
         return;
       }
       zmenit('tokeny', akt.tokeny, { historie: true });
-      api.zapsatDenik(id, zapisy.join(' · '), 'hp').catch(() => undefined);
+      api.zapsatDenik(id, zapisy.join(' · '), 'hp').catch((err) => console.warn('Zápis životů do deníku selhal', err));
       const n = zapisy.length;
       toast(
         `${zmena < 0 ? 'Zásah' : 'Léčení'}: ${n} ${n === 1 ? 'žeton' : n <= 4 ? 'žetony' : 'žetonů'} ${zmena < 0 ? `−${Math.abs(zmena)}` : `+${zmena}`} HP${polovina.size && zmena < 0 ? ` (½: ${[...polovina].filter((x) => ids.includes(x)).length})` : ''}${padlo ? ` · na 0 HP: ${padlo}` : ''} · Ctrl + Z vrátí`,

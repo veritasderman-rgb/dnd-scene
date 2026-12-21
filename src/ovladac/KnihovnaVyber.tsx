@@ -78,7 +78,8 @@ export function usePrehravac() {
           setHraje(null);
         }
       };
-      a.play().catch(() => {
+      a.play().catch((err) => {
+          console.warn('Přehrání ukázky zvuku selhalo', err);
         if (audio.current === a) {
           audio.current = null;
           setHraje(null);
@@ -96,7 +97,7 @@ const RYCHLA_NA_STITEK: Record<string, string> = { Taverna: 'Hospoda', Průzkum:
 
 function Radek({ p, druh, akce, onVyber, onHvezda }: { p: PolozkaKn; druh: DruhKnihovny; akce: (p: PolozkaKnihovny) => ReactNode; onVyber?: (p: PolozkaKnihovny) => void; onHvezda: (p: PolozkaKn) => void }) {
   const nahled = druh === 'zeton' || druh === 'mapa' ? (p.nahled ?? p.url) : nahledPolozky(p);
-  const oznacit = () => knihovnaPouzito(p.id).catch(() => undefined);
+  const oznacit = () => knihovnaPouzito(p.id).catch((err) => console.warn('Zápis použití položky knihovny selhal', err));
   return (
     <li className="kv-polozka">
       <button
