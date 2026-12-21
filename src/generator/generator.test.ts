@@ -94,9 +94,17 @@ describe('generovatDungeon', () => {
 });
 
 describe('planNebezpeci', () => {
-  it('je deterministický a nic nepoloží mimo podlahu', () => {
-    const d = generovatDungeon(par(5, 'jeskyne'));
+  // jen styly s příznakem nebezpeci; jeskyne ho nemá, takže by plán byl prázdný a test by nic neověřil
+  const styly: StylId[] = STYLY.filter((s) => s.nebezpeci).map((s) => s.id);
+
+  it('existují přesně dva styly s nebezpečím', () => {
+    expect([...styly].sort()).toEqual(['ledova', 'podtemno']);
+  });
+
+  it.each(styly)('styl %s: vznikne nebezpečí, plán je deterministický a nic nepoloží mimo podlahu', (styl) => {
+    const d = generovatDungeon(par(5, styl));
     const a = planNebezpeci(d, []);
+    expect(a.length).toBeGreaterThan(0);
     expect(JSON.stringify(a)).toBe(JSON.stringify(planNebezpeci(d, [])));
     for (const n of a) expect(d.mapa[n.y * d.sirka + n.x]).toBe(PODLAHA);
   });

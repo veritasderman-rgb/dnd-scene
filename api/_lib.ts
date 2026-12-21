@@ -274,6 +274,13 @@ export function parametr(req: Request, nazev: string) {
   return new URL(req.url).searchParams.get(nazev);
 }
 
+/** Nezáporné celé číslo z parametru. Chybějící, prázdná, nečíselná, záporná nebo desetinná hodnota = `vychozi`. */
+export function nezapornyInt(hodnota: string | null, vychozi: number): number {
+  if (hodnota === null || hodnota.trim() === '') return vychozi;
+  const n = Number(hodnota);
+  return Number.isSafeInteger(n) && n >= 0 ? n : vychozi;
+}
+
 /* ================================================================== účty Pánů jeskyně */
 
 export const COOKIE_RELACE = 'dnd_relace';
