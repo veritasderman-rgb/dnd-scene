@@ -1,4 +1,4 @@
-import { chyba, detekovatTyp, json, kontrolaKvoty, nacistMapu, nahodneId, overitPristup, parametr, pricistVyuziti, rozmeryNahravky, sql, typSedi, ulozitSoubor, verejnaUrl, zvysitVerzi } from './_lib.js';
+import { chyba, detekovatTyp, json, kontrolaKvoty, nacistMapu, nahodneId, overitPristup, parametr, rozmeryNahravky, sql, typSedi, ulozitSoubor, verejnaUrl, zapsatSoubor, zvysitVerzi } from './_lib.js';
 import { vychoziMrizka } from '../src/types.js';
 
 const MAX = 4_300_000; // Vercel pustí tělo požadavku do 4,5 MB
@@ -41,7 +41,6 @@ export async function POST(req: Request) {
   if (!typSedi(typ, detekovatTyp(data))) return chyba(`Obsah souboru neodpovídá typu ${typ}`, 415);
   const rozmery = druh === 'zvuk' ? null : rozmeryNahravky(data, parametr(req, 'sirka'), parametr(req, 'vyska'));
 
-  const db = sql();
   // kvóta úložiště vlastníka dobrodružství (původní dobrodružství bez vlastníka kvótu nemají)
   const plno = await kontrolaKvoty(id, data.byteLength);
   if (plno) return plno;
@@ -49,6 +48,16 @@ export async function POST(req: Request) {
 
   const klic = `${id}/${druh}/${nahodneId(14)}.${pripona}`;
   await ulozitSoubor(klic, data, typ);
+  const radek = await zapsatSoubor(id, velikost, () => vlozitRadek(req, { id, druh, klic, velikost, rozmery }));
+  await zvysitVerzi(id);
+  return json(radek);
+}
+
+/** Vloží řádek o souboru, který už leží v úložišti, a vrátí ho pro klienta. */
+async function vlozitRadek(req: Request, { id, druh, klic, velikost, rozmery }: {
+  id: string; druh: string; klic: string; velikost: number; rozmery: ReturnType<typeof rozmeryNahravky>;
+}): Promise<unknown> {
+  const db = sql();
   const url = verejnaUrl(klic);
   const nazev = (parametr(req, 'nazev') || '').slice(0, 200);
 
@@ -91,7 +100,5 @@ export async function POST(req: Request) {
       RETURNING id, url, nazev`;
     radek = { ...rows[0], id: Number(rows[0].id) };
   }
-  await pricistVyuziti(id, velikost);
-  await zvysitVerzi(id);
-  return json(radek);
+  return radek;
 }

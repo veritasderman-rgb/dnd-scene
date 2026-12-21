@@ -25,7 +25,7 @@ Omezení:
   | `stoly.ts`, `stul.ts`, `poll.ts` | dobrodružství („stoly“), změny stavu, události, dotazování |
   | `mapa.ts`, `upload.ts`, `knihovna.ts`, `bestiar.ts` | mapy a pohyb hráčů, nahrávání, knihovna a import, bestiář a kouzla |
   | `hraci.ts`, `kampane.ts`, `ucet.ts`, `export.ts` | hráčské telefony, kampaně, účty a správa, zálohy a obnova |
-  | `_lib.ts`, `_posta.ts`, `_ukazka.ts` | sdílené funkce (DB, úložiště, oprávnění), e-maily, ukázka a hostovské účty |
+  | `_lib.ts`, `_limity.ts`, `_posta.ts`, `_ukazka.ts` | sdílené funkce (DB, úložiště, oprávnění), atomické limity a pokusy o PIN, e-maily, ukázka a hostovské účty |
 
 - **Sdílená logika:** typy v `src/types.ts`; výpočty vzdáleností a pohybu v `src/boj/vzdalenost.ts` používá klient i server.
 - **Data:** Neon Postgres. **Soubory:** Neon Object Storage (kompatibilní s S3), bucket `media`.
@@ -135,6 +135,9 @@ Ostatní tabulky znáš jen z dotazů v kódu. Sloupce níže jsou z nich odvoze
 - Dobrodružství s účtem spravuje vlastník a spoluvypravěči. Hesla se ukládají jako scrypt, relace jako cookie `HttpOnly; Secure; SameSite=Lax` (v databázi jen SHA-256 tokenu). Na localhostu se `Secure` vynechává.
 - Požadavky, které něco mění, kontrolují `Origin` a `Sec-Fetch-Site`.
 - Původní dobrodružství bez vlastníka chrání jen `APP_PIN`. Bez něj je může spravovat každý, kdo zná ID.
+- Pokusy o `APP_PIN` jsou omezené (tabulka `pokusy`, okno 1 hodina). Z jedné sítě (IPv4, u IPv6 celá /64): po 5. špatném pokusu zámek 30 s, každý další ho zdvojnásobí, nejvýš 15 minut. Na jedno dobrodružství nebo kampaň ze všech sítí dohromady: po 20. pokusu 30 s, nejvýš 5 minut. V zámku vrací API 429 s `Retry-After` i na správný PIN. Kdo PIN správně zadal v posledních 10 minutách, toho cizí pokusy většinou nezamknou (pamatuje si to jen běžící instance).
+- S nastaveným `APP_PIN` odpoví neexistující dobrodružství nebo kampaň stejně jako špatný PIN.
+- IP pro limit PINu se bere z `x-vercel-forwarded-for`, jen když je nastavená systémová proměnná `VERCEL`. Jinak mají všichni společné počítadlo. Na Vercelu proto musí být zapnuté zpřístupnění systémových proměnných.
 - ID stolu je náhodný desetiznakový kód. Kdo zná odkaz, vidí televizi. U dobrodružství s vlastníkem dostane nepřihlášený klient veřejnou podobu stavu (bez řešení záhad, poznámek, statbloků a skrytých žetonů).
 - Hráčský klíč je součástí odkazu (`?k=`), zacházej s ním jako s heslem.
 - Registrace, přihlášení, e-maily, ověřovací kódy, zpětná vazba a zakládání hostů mají limit pokusů.
@@ -158,7 +161,8 @@ Ostatní tabulky znáš jen z dotazů v kódu. Sloupce níže jsou z nich odvoze
 
 - **DNS rebinding:** `fetch` si jméno po kontrole přeloží znovu, adresa se mezi tím může změnit.
 - Nahrané a importované soubory jsou veřejně čitelné podle URL. Nenahrávej nic citlivého. Zálohy leží ve stejném bucketu pod dlouhým náhodným klíčem a aplikace je vydává jen přes API.
-- Kontrola kvóty a její přičtení nejsou atomické, souběžná nahrání mohou limit překročit.
-- `APP_PIN` nemá limit pokusů.
+- Místo v kvótě se zabírá atomicky před uložením souboru. Přepočet spuštěný během nahrávání (například mazání scény) ale o rozpracovaném souboru neví a jeho místo na chvíli uvolní. Když funkce spadne uprostřed nahrávání, zůstane místo zabrané do dalšího přepočtu.
+- `APP_PIN` je jeden pro celou aplikaci. Útočník s mnoha adresami může střídat i cíle, proto zvol dlouhý PIN (aspoň 8 znaků). Kdo zná ID dobrodružství, může ho cizími pokusy na chvíli zamknout.
+- Obnova ze zálohy nehlídá počet dobrodružství hosta.
 - Obnova ze zálohy (`POST /api/export`) přebírá odkazy na soubory z nahraného JSON bez kontroly obsahu.
 - Chybí hlavička Content-Security-Policy.

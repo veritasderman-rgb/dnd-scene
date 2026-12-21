@@ -52,8 +52,35 @@ interface PolozkaKnihovny {
 
 const P = predloha as unknown as Predloha;
 
-/** Vytvoří ukázku jako nové dobrodružství účtu. Vrací id nového dobrodružství. */
-export async function vytvoritUkazku(ucetId: string): Promise<{ id: string; nazev: string }> {
+/** Dobrodružství nejde založit: účet už ukázku má, nebo host vyčerpal počet dobrodružství. */
+export class NelzeZalozit extends Error {
+  constructor(public duvod: 'ukazka' | 'limitHosta') {
+    super(duvod);
+  }
+}
+
+/**
+ * Založí dobrodružství účtu. Limity (jedna ukázka na účet, MAX_STOLU_HOSTA u hosta) se ověřují při zápisu pod zámkem
+ * řádku účtu, takže je souběžné požadavky nepřelezou. false = zápis limit nepustil.
+ */
+export async function vlozitStul(
+  db: ReturnType<typeof sql>,
+  s: { id: string; nazev: string; vlastnik: string; kampanId?: string | null; ukazka?: boolean; hlidatHosta: boolean },
+): Promise<boolean> {
+  const [, vlozeno] = await db.transaction([
+    db`SELECT 1 FROM ucty WHERE id = ${s.vlastnik} FOR UPDATE`,
+    db`INSERT INTO stoly (id, nazev, stav, kampan_id, vlastnik, ukazka)
+      SELECT ${s.id}::text, ${s.nazev}::text, ${JSON.stringify(vychoziStav)}::jsonb, ${s.kampanId ?? null}::text, ${s.vlastnik}::text, ${s.ukazka ?? false}::boolean
+      WHERE (NOT ${s.ukazka ?? false}::boolean OR NOT EXISTS (SELECT 1 FROM stoly WHERE vlastnik = ${s.vlastnik} AND ukazka))
+        AND (NOT ${s.hlidatHosta}::boolean OR NOT EXISTS (SELECT 1 FROM ucty WHERE id = ${s.vlastnik} AND host)
+          OR (SELECT count(*) FROM stoly WHERE vlastnik = ${s.vlastnik}) < ${MAX_STOLU_HOSTA}::int)
+      RETURNING id`,
+  ], { isolationLevel: 'ReadCommitted' });
+  return vlozeno.length > 0;
+}
+
+/** Vytvoří ukázku jako nové dobrodružství účtu. Vrací id nového dobrodružství. Když limit zápis nepustí, vyhodí NelzeZalozit. */
+export async function vytvoritUkazku(ucetId: string, hlidatHosta = false): Promise<{ id: string; nazev: string }> {
   const db = sql();
   const id = nahodneId();
   // knihovna: jeden dotaz na všechny adresy z předlohy
@@ -67,7 +94,9 @@ export async function vytvoritUkazku(ucetId: string): Promise<{ id: string; naze
   const adresa = (klic: string | null | undefined) => lib(klic)?.url ?? null;
   for (const [klic, url] of Object.entries(P.knihovna)) if (!poUrl.has(url)) console.warn(`Ukázka: položka knihovny „${klic}“ chybí (${url})`);
 
-  await db`INSERT INTO stoly (id, nazev, stav, vlastnik, ukazka) VALUES (${id}, ${P.nazev}, ${JSON.stringify(vychoziStav)}::jsonb, ${ucetId}, true)`;
+  if (!(await vlozitStul(db, { id, nazev: P.nazev, vlastnik: ucetId, ukazka: true, hlidatHosta }))) {
+    throw new NelzeZalozit((await ukazkaUctu(ucetId)) ? 'ukazka' : 'limitHosta');
+  }
   try {
     /* ---------- scény (YouTube jako animované, obrázky jako odkaz na knihovnu) */
     const scenaId = new Map<string, number>();
@@ -279,6 +308,12 @@ export const LIMIT_HOSTA = 50 * 1024 * 1024;
 /** Host smí mít nejvýš ukázku a jedno vlastní dobrodružství. */
 export const MAX_STOLU_HOSTA = 2;
 
+/** Id ukázky účtu, nebo null. */
+export async function ukazkaUctu(ucetId: string): Promise<string | null> {
+  const r = (await sql()`SELECT id FROM stoly WHERE vlastnik = ${ucetId} AND ukazka LIMIT 1`) as { id: string }[];
+  return r[0]?.id ?? null;
+}
+
 export async function jeHost(ucetId: string): Promise<boolean> {
   const r = (await sql()`SELECT host FROM ucty WHERE id = ${ucetId}`) as { host: boolean }[];
   return Boolean(r[0]?.host);
@@ -326,10 +361,17 @@ export async function hostVstup(req: Request, ucet: Ucet | null): Promise<Respon
   const db = sql();
   const hlavicky = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
   if (ucet) {
-    const ex = (await db`SELECT id FROM stoly WHERE vlastnik = ${ucet.id} AND ukazka LIMIT 1`) as { id: string }[];
-    if (ex.length) return new Response(JSON.stringify({ id: ex[0].id, existuje: true }), { headers: hlavicky });
-    const novy = await vytvoritUkazku(ucet.id);
-    return new Response(JSON.stringify(novy), { headers: hlavicky });
+    const existujici = (id: string) => new Response(JSON.stringify({ id, existuje: true }), { headers: hlavicky });
+    const ex = await ukazkaUctu(ucet.id);
+    if (ex) return existujici(ex);
+    try {
+      return new Response(JSON.stringify(await vytvoritUkazku(ucet.id)), { headers: hlavicky });
+    } catch (e) {
+      // ukázku mezitím založil souběžný požadavek (dvojklik)
+      const id = e instanceof NelzeZalozit ? await ukazkaUctu(ucet.id) : null;
+      if (id) return existujici(id);
+      throw e;
+    }
   }
   if (await prekrocenLimit(`host:${ipAdresa(req)}`, 10, 3600)) {
     return new Response(JSON.stringify({ chyba: 'Z této sítě vzniklo za poslední hodinu příliš mnoho zkušebních účtů. Zkus to později, nebo si založ účet.' }), { status: 429, headers: hlavicky });
