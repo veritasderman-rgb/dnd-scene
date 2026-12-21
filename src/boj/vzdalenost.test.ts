@@ -47,14 +47,18 @@ describe('rychlostZTextu', () => {
     expect(rychlostZTextu('pomalá')).toBeNull();
   });
 
-  // PODEZŘELÉ CHOVÁNÍ (nezměněno): bere se PRVNÍ nalezené číslo ve stopách, ne „walk“.
-  // U „fly 60 ft., 30 ft.“ (let uveden první) tak vyjde 60, i když chůze je 30.
-  it('podezřelé: u „fly 60 ft., 30 ft.“ vrací 60 (první číslo), ne rychlost chůze', () => {
-    expect(rychlostZTextu('fly 60 ft., 30 ft.')).toBe(60);
+  it('bere rychlost chůze, i když není uvedená první', () => {
+    expect(rychlostZTextu('fly 60 ft., 30 ft.')).toBe(30);
+    expect(rychlostZTextu('climb 20 ft., swim 20 ft., 30 ft.')).toBe(30);
+    expect(rychlostZTextu('fly 60 ft. (hover), 30 ft.')).toBe(30);
+    expect(rychlostZTextu('30 ft. (fly 60 ft.)')).toBe(30);
+    expect(rychlostZTextu('létání 18 m, 9 m')).toBe(30);
+    expect(rychlostZTextu('let 18 m; chůze 7,5 m')).toBe(25);
   });
-  // PODEZŘELÉ: „swim 40 ft.“ bez chůze se bere jako rychlost chůze.
-  it('podezřelé: samotné „swim 40 ft.“ vrací 40', () => {
+  it('bez chůze vrací první uvedenou rychlost (jediný pohyb, který tvor má)', () => {
+    expect(rychlostZTextu('fly 60 ft.')).toBe(60);
     expect(rychlostZTextu('swim 40 ft.')).toBe(40);
+    expect(rychlostZTextu('0 ft., fly 50 ft.')).toBe(50);
   });
 });
 
@@ -92,12 +96,16 @@ describe('policka a vzdalenostZetonu', () => {
     expect(vzdalenostZetonu(token(0, 0), token(70, 0), mrizka, '5')).toBe(1);
   });
 
-  // PODEZŘELÉ CHOVÁNÍ (nezměněno): u sudé velikosti (2 = Large) vychází posun o půl pole (x.5)
-  // a Math.round ho zaokrouhluje nahoru, takže odečtení poloviny žetonu nemá žádný účinek:
-  // Large tvor s dosahem „sousedí“ na vzdálenosti 1, ne 0, a vzdálenost se rovná vzdálenosti středů.
-  it('podezřelé: u velikosti 2 se půlpole z okraje zaokrouhlí nahoru a odečet nic nezmění', () => {
-    expect(vzdalenostZetonu(token(0, 0, 2), token(70, 0), mrizka, '5')).toBe(1);
-    expect(vzdalenostZetonu(token(0, 0, 2), token(70 * 3, 0), mrizka, '5')).toBe(3);
+  it('sousedící přichycené žetony jsou 1 pole bez ohledu na velikost', () => {
+    // Large (střed na průsečíku) obsazuje 0–140 px
+    expect(vzdalenostZetonu(token(70, 70, 2), token(210, 70, 2), mrizka, '5')).toBe(1);
+    expect(vzdalenostZetonu(token(70, 70, 2), token(175, 35), mrizka, '5')).toBe(1);
+    expect(vzdalenostZetonu(token(70, 70, 2), token(210, 210, 2), mrizka, '5')).toBe(1);
+    expect(vzdalenostZetonu(token(70, 70, 2), token(245, 35), mrizka, '5')).toBe(2);
+  });
+  it('velikost 2 mimo mřížku: překryv o půl pole je 0, ne 1', () => {
+    expect(vzdalenostZetonu(token(0, 0, 2), token(70, 0), mrizka, '5')).toBe(0);
+    expect(vzdalenostZetonu(token(0, 0, 2), token(105, 0, 2), mrizka, '5')).toBe(0);
   });
 });
 

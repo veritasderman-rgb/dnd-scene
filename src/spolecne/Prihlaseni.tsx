@@ -7,7 +7,7 @@ import './ucet.css';
 /** Přihlášený účet (null = načítá se). Sdílený dotaz pro všechny čipy na stránce. */
 let sdileny: Promise<Ja> | null = null;
 export function nacistJa(znovu = false) {
-  if (!sdileny || znovu) sdileny = apiUcet.ja().catch(() => ({ prihlasen: false, posta: false }));
+  if (!sdileny || znovu) sdileny = apiUcet.ja().catch((err) => { console.warn('Zjištění přihlášeného účtu selhalo', err); return ({ prihlasen: false, posta: false }); });
   return sdileny;
 }
 
@@ -28,7 +28,7 @@ export function adresaUctu(zpet = true) {
 }
 
 export async function odhlasit(kam = '/') {
-  await apiUcet.odhlaseni().catch(() => undefined);
+  await apiUcet.odhlaseni().catch((err) => console.warn('Odhlášení selhalo', err));
   location.href = kam;
 }
 

@@ -103,7 +103,7 @@ export default function Minimapa(p: Props) {
           try {
             e.currentTarget.setPointerCapture(e.pointerId);
           } catch {
-            /* nic */
+            /* zachycení ukazatele není nutné, tažení funguje i bez něj */
           }
           presun(e);
         }}

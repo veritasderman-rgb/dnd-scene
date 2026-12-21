@@ -293,7 +293,7 @@ function DetailUctu({ u, obnovit }: { u: SpravaUcet; obnovit: () => Promise<void
   const [hlaska, setHlaska] = useState<{ text: string; chyba?: boolean } | null>(null);
 
   useEffect(() => {
-    apiSprava.dobrodruzstvi(u.id).then(setStoly).catch(() => setStoly([]));
+    apiSprava.dobrodruzstvi(u.id).then(setStoly).catch((err) => { console.warn('Dobrodružství účtu se nepodařilo načíst', err); return setStoly([]); });
   }, [u.id]);
 
   const akce = async (klic: string, f: () => Promise<{ zprava?: string } | void>, ok?: string) => {

@@ -296,11 +296,11 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
   const [prevod, setPrevod] = useState(false);
   useEffect(() => {
     if (!host) return;
-    apiHost.stav().then((s) => setKonecHosta(s.konec)).catch(() => undefined);
+    apiHost.stav().then((s) => setKonecHosta(s.konec)).catch((err) => console.warn('Stav hostovského účtu se nepodařilo načíst', err));
   }, [host]);
 
   const nactiRelace = useCallback(() => {
-    apiUcet.relace().then(setRelace).catch(() => setRelace([]));
+    apiUcet.relace().then(setRelace).catch((err) => { console.warn('Přihlášená zařízení se nepodařilo načíst', err); return setRelace([]); });
   }, []);
   useEffect(() => nactiRelace(), [nactiRelace]);
 
@@ -371,7 +371,7 @@ function Profil({ ja, obnovit, hlaska }: { ja: Ja; obnovit: () => Promise<void>;
             type="button"
             className="uc-tl"
             onClick={async () => {
-              await apiUcet.odhlaseni().catch(() => undefined);
+              await apiUcet.odhlaseni().catch((err) => console.warn('Odhlášení selhalo', err));
               location.href = '/';
             }}
           >
@@ -551,7 +551,7 @@ function ZalohySekce() {
         const z = new URLSearchParams(location.search).get('zalohy');
         setVybrane(z && s.some((x) => x.id === z) ? z : s[0]?.id ?? '');
       })
-      .catch(() => setStoly([]));
+      .catch((err) => { console.warn('Seznam dobrodružství se nepodařilo načíst', err); return setStoly([]); });
   }, []);
   return (
     <section className="uc-panel" id="zalohy">

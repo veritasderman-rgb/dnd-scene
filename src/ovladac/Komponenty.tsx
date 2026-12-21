@@ -28,7 +28,7 @@ export function haptika(ms = 15) {
   try {
     navigator.vibrate?.(ms);
   } catch {
-    /* ignoruj */
+    /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
   }
 }
 

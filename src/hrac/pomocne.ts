@@ -1,5 +1,6 @@
 import type { Iniciativa, Mapa, PolozkaIniciativy, Token } from '../types';
 import { seraditIniciativu } from '../odpocty';
+import { nahodnyHod } from '../nahoda';
 
 export interface Ja {
   id: number;
@@ -39,15 +40,7 @@ export interface HodHrace {
   chyba?: string;
 }
 
-export function hodKostkou(strany: number) {
-  try {
-    const a = new Uint32Array(1);
-    crypto.getRandomValues(a);
-    return (a[0] % strany) + 1;
-  } catch {
-    return Math.floor(Math.random() * strany) + 1;
-  }
-}
+export const hodKostkou = (strany: number) => nahodnyHod(strany);
 
 export function vzorecText(pocet: number, strany: number, mod: number, vyhoda: Vyhoda) {
   const v = `${pocet}d${strany}${mod > 0 ? `+${mod}` : mod < 0 ? `${mod}` : ''}`;
@@ -125,7 +118,7 @@ export function nacistLokalne<T>(klic: string, vychozi: T): T {
   try {
     const v = localStorage.getItem(klic);
     return v == null ? vychozi : (JSON.parse(v) as T);
-  } catch {
+  } catch { // nedostupné úložiště nebo poškozený JSON, použije se výchozí hodnota
     return vychozi;
   }
 }

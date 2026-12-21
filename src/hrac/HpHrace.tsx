@@ -10,7 +10,7 @@ function vibrace(ms = 8) {
   try {
     navigator.vibrate?.(ms);
   } catch {
-    /* nic */
+    /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
   }
 }
 

@@ -100,7 +100,7 @@ export function parseZdroj(vstup: string): ZdrojYT | null {
   let u: URL;
   try {
     u = new URL(/^[a-z]+:\/\//i.test(s) ? s : 'https://' + s);
-  } catch {
+  } catch { // neplatná adresa = není to odkaz na YouTube
     return null;
   }
   const list = u.searchParams.get('list');
@@ -256,7 +256,7 @@ export class HudbaPrehravac {
     try {
       const st = this.player?.getPlayerState();
       return st === STAV.HRAJE || st === STAV.BUFFER;
-    } catch {
+    } catch { // přehrávač YouTube může být ještě nepřipravený nebo už zrušený
       return false;
     }
   }
@@ -361,7 +361,7 @@ export class HudbaPrehravac {
       if (t) this.onSkladba(t);
       else if (pokus < 6) setTimeout(() => this.hlasNazev(id, pokus + 1), 450);
     } catch {
-      /* nic */
+      /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
     }
   }
 
@@ -374,7 +374,7 @@ export class HudbaPrehravac {
       try {
         p.nextVideo();
       } catch {
-        /* nic */
+        /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
       }
     }
   }
@@ -424,7 +424,7 @@ export class HudbaPrehravac {
       const h = Math.max(0, Math.min(100, this.stav.hlasitost));
       p.setVolume(Math.round(h * this.duck * this.fade));
     } catch {
-      /* nic */
+      /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
     }
   }
 
@@ -436,7 +436,7 @@ export class HudbaPrehravac {
     try {
       this.player?.destroy();
     } catch {
-      /* nic */
+      /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
     }
     this.player = null;
     this.pripraven = false;

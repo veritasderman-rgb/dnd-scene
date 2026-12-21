@@ -9,7 +9,7 @@ const KLIC_NAPOVEDA = 'dnd-scene-ovladac-rezim-napoveda';
 function cist(klic: string): string | null {
   try {
     return localStorage.getItem(klic);
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return null;
   }
 }
@@ -17,7 +17,7 @@ function psat(klic: string, hodnota: string) {
   try {
     localStorage.setItem(klic, hodnota);
   } catch {
-    /* ignoruj */
+    /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
   }
 }
 

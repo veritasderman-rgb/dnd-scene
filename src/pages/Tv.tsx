@@ -239,7 +239,7 @@ export default function Tv({ id }: { id: string }) {
                 if (st.rezim !== 'mapa' || st.mapa !== m.id || ted.aktivniMapa?.id === m.id) return;
                 nastavitStul({ ...ted, aktivniMapa: m });
               })
-              .catch(() => obnovit());
+              .catch((err) => { console.warn('TV: mapu se nepodařilo načíst, obnovuji celý stav', err); return obnovit(); });
           }
           if (sl.scena != null && !s.sceny.some((x) => x.id === sl.scena)) obnovit();
           nastavitStul({ ...s, stav });
@@ -473,7 +473,7 @@ export default function Tv({ id }: { id: string }) {
       }
       otresAnim.current = el.animate(kf, { duration: ms, easing: 'linear' });
     } catch {
-      /* nic */
+      /* otřes je jen ozdoba a Web Animations nemusí být dostupné */
     }
   }, []);
 
@@ -703,16 +703,16 @@ export default function Tv({ id }: { id: string }) {
   const prepniCelouObrazovku = useCallback(() => {
     try {
       if (document.fullscreenElement) void document.exitFullscreen();
-      else void document.documentElement.requestFullscreen().catch(() => {});
+      else void document.documentElement.requestFullscreen().catch(() => /* celou obrazovku může prohlížeč odmítnout, aplikace běží dál */ {});
     } catch {
-      /* nic */
+      /* celou obrazovku může prohlížeč odmítnout, aplikace běží dál */
     }
   }, []);
 
   const nahlasitInfo = useCallback(
     (zmena: Partial<Stav['info']>) => {
       infoRef.current = { ...infoRef.current, ...zmena };
-      api.zmenitStav(id, { info: infoRef.current }).catch(() => {});
+      api.zmenitStav(id, { info: infoRef.current }).catch((err) => console.warn('TV: nahlášení stavu selhalo', err));
     },
     [id],
   );
@@ -756,9 +756,9 @@ export default function Tv({ id }: { id: string }) {
   /** HDMI: jedno kliknutí na televizi zapne celou obrazovku i zvuk (obojí potřebuje gesto uživatele). */
   const spustitHdmi = () => {
     try {
-      if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => {});
+      if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(() => /* celou obrazovku může prohlížeč odmítnout, aplikace běží dál */ {});
     } catch {
-      /* nic */
+      /* celou obrazovku může prohlížeč odmítnout, aplikace běží dál */
     }
     void spustit();
   };

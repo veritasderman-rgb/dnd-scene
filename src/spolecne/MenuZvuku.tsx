@@ -23,7 +23,7 @@ export default function MenuZvuku({ id }: { id: string }) {
         setStul(s);
         setChyba('');
       })
-      .catch(() => setChyba('Nepodařilo se načíst hudbu'));
+      .catch((err) => { console.warn('Hudbu se nepodařilo načíst', err); return setChyba('Nepodařilo se načíst hudbu'); });
   }, [id]);
 
   useEffect(() => {
@@ -48,12 +48,13 @@ export default function MenuZvuku({ id }: { id: string }) {
     setStul({ ...stul, stav: { ...stul.stav, hudba } });
     try {
       await api.zmenitStav(id, { hudba });
-    } catch {
+    } catch (err) {
+      console.warn('Změna hudby selhala', err);
       setChyba('Nepodařilo se změnit hudbu');
     }
   };
-  const prikaz = (p: 'predchozi' | 'dalsi' | 'znovu') => api.udalost(id, { typ: 'hudba', prikaz: p }).catch(() => setChyba('Nepodařilo se odeslat příkaz'));
-  const zvuk = (u: { synth?: SynthZvuk; zvukId?: number }) => api.udalost(id, { typ: 'zvuk', ...u }).catch(() => setChyba('Nepodařilo se pustit zvuk'));
+  const prikaz = (p: 'predchozi' | 'dalsi' | 'znovu') => api.udalost(id, { typ: 'hudba', prikaz: p }).catch((err) => { console.warn('Příkaz pro hudbu se nepodařilo odeslat', err); return setChyba('Nepodařilo se odeslat příkaz'); });
+  const zvuk = (u: { synth?: SynthZvuk; zvukId?: number }) => api.udalost(id, { typ: 'zvuk', ...u }).catch((err) => { console.warn('Zvuk se nepodařilo pustit', err); return setChyba('Nepodařilo se pustit zvuk'); });
 
   // nabídka hudby: oblíbené playlisty z tohoto zařízení + hudba uložená v presetech dobrodružství
   const nabidka: { nazev: string; url: string }[] = [];

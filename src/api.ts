@@ -12,7 +12,7 @@ const PIN_KLIC = 'dnd-scene-pin';
 export function nacistPin() {
   try {
     return localStorage.getItem(PIN_KLIC) || '';
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return '';
   }
 }
@@ -68,7 +68,7 @@ async function volat<T>(cesta: string, init: RequestInit = {}): Promise<T> {
   }
   // cookie relace (HttpOnly) posílá prohlížeč sám – jen na stejný web
   const res = await fetch(cesta, { ...init, headers, cache: 'no-store', credentials: 'same-origin' });
-  const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(() => /* odpověď bez JSON (např. chyba proxy), chybu určí stavový kód */ ({}));
   if (!res.ok) throw chybaZOdpovedi(data, res.status);
   // ostatní záložky (TV na kabelu) se po změně na serveru hned zeptají, nečekají na další kolo pollingu
   const metoda = (init.method || 'GET').toUpperCase();
@@ -486,7 +486,7 @@ export const apiKampane = {
     const pin = nacistPin();
     if (pin) headers.set('x-pin', pin);
     const res = await fetch(`/api/kampane?id=${encodeURIComponent(id)}&kronika`, { headers, cache: 'no-store', credentials: 'same-origin' });
-    if (!res.ok) throw chybaZOdpovedi(await res.json().catch(() => ({})), res.status);
+    if (!res.ok) throw chybaZOdpovedi(await res.json().catch(() => /* odpověď bez JSON (např. chyba proxy), chybu určí stavový kód */ ({})), res.status);
     const nazev = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'kronika.md';
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
@@ -608,7 +608,7 @@ export const apiZalohy = {
     const pin = nacistPin();
     if (pin) headers.set('x-pin', pin);
     const res = await fetch(`/api/export?akce=stahnout&id=${encodeURIComponent(stul)}&zaloha=${zaloha}`, { headers, cache: 'no-store', credentials: 'same-origin' });
-    if (!res.ok) throw chybaZOdpovedi(await res.json().catch(() => ({})), res.status);
+    if (!res.ok) throw chybaZOdpovedi(await res.json().catch(() => /* odpověď bez JSON (např. chyba proxy), chybu určí stavový kód */ ({})), res.status);
     const nazev = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'zaloha.json';
     const url = URL.createObjectURL(await res.blob());
     const a = document.createElement('a');

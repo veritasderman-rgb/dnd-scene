@@ -18,7 +18,7 @@ const VYCHOZI_NAZEV = 'Nové dobrodružství';
 function cteni(klic: string): boolean {
   try {
     return localStorage.getItem(klic) === '1';
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return false;
   }
 }
@@ -27,7 +27,7 @@ function zapis(klic: string, v: boolean) {
     if (v) localStorage.setItem(klic, '1');
     else localStorage.removeItem(klic);
   } catch {
-    /* soukromý režim */
+    /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
   }
 }
 
@@ -82,10 +82,10 @@ export default function Pruvodce({ id, onZpet, onPrejmenovano }: { id: string; o
     try {
       const stul = await api.stul(id);
       const [hraci, nastenka] = await Promise.all([
-        api.hraci(id).catch(() => null),
-        api.nastenka(id).then((n) => n.karty.length).catch(() => null),
+        api.hraci(id).catch((err) => { console.warn('Průvodce: hráče se nepodařilo načíst', err); return null; }),
+        api.nastenka(id).then((n) => n.karty.length).catch((err) => { console.warn('Průvodce: nástěnku se nepodařilo načíst', err); return null; }),
       ]);
-      const druzina = stul.kampan ? await apiKampane.detail(stul.kampan.id).then((k) => k.druzina.length).catch(() => null) : null;
+      const druzina = stul.kampan ? await apiKampane.detail(stul.kampan.id).then((k) => k.druzina.length).catch((err) => { console.warn('Průvodce: kampaň se nepodařilo načíst', err); return null; }) : null;
       setData({ stul, hraci, nastenka, nacteno: Date.now(), druzina });
       setChyba(null);
       if (!upravuje.current) setNazev(stul.nazev);

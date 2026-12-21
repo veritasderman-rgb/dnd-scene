@@ -10,7 +10,7 @@ const klic = (mapaId: number, k: KlicNapovedy) => `dnd-scena:napoveda:${mapaId}:
 function zavrena(mapaId: number, k: KlicNapovedy): boolean {
   try {
     return localStorage.getItem(klic(mapaId, k)) === '1';
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return false;
   }
 }

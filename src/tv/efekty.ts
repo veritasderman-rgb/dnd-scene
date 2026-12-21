@@ -1,6 +1,9 @@
 import type { Atmosfera } from '../types';
 import { naZmenuDpr, noveCanvas, spriteGlow, zmerPlatno } from './platno';
 
+/** Chyba v kreslicí smyčce se zapíše jen jednou, ne v každém snímku. */
+let chybaZapsana = false;
+
 /**
  * Částicový engine pro atmosféru. Jedno plátno, struct-of-arrays, žádné alokace ve smyčce,
  * předrenderované sprity. Při přepnutí se stará vrstva vytratí (1,5 s) a nová se rozjede.
@@ -498,15 +501,14 @@ export class Efekty {
           v.bleskZa = 7 + rnd() * 11;
           try {
             this.onBlesk?.();
-          } catch {
+          } catch (err) {
+            console.warn('Reakce na blesk selhala', err);
             /* efekt nesmí shodit stránku */
           }
         }
       }
       ctx.globalAlpha = 1;
       if (odstranit) this.vrstvy = this.vrstvy.filter((v) => !(v.cil === 0 && v.alpha <= 0));
-    } catch {
-      /* nikdy nespadnout */
-    }
+    } catch (err) { if (!chybaZapsana) { chybaZapsana = true; console.error('Kreslení efektů selhalo', err); } }
   };
 }

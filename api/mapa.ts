@@ -38,7 +38,7 @@ export async function POST(req: Request) {
    */
   if (akce === 'pohybHrace') {
     const id = Number(parametr(req, 'id'));
-    const t = (await req.json().catch(() => ({}))) as { tokenId?: string; x?: number; y?: number; k?: string; trasa?: unknown };
+    const t = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as { tokenId?: string; x?: number; y?: number; k?: string; trasa?: unknown };
     const mapa = await nacistMapu(id);
     if (!mapa) return chyba('Mapa neexistuje', 404);
     const st = (await db`SELECT stav->'hraci' AS hraci, stav->'boj' AS boj, stav->'iniciativa' AS iniciativa FROM stoly WHERE id = ${mapa.stulId}`) as {
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
    */
   if (akce === 'hpHrace') {
     const id = Number(parametr(req, 'id'));
-    const t = (await req.json().catch(() => ({}))) as { tokenId?: string; zmena?: number; k?: string };
+    const t = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as { tokenId?: string; zmena?: number; k?: string };
     const mapa = await nacistMapu(id);
     if (!mapa) return chyba('Mapa neexistuje', 404);
     const st = (await db`SELECT stav->'hraci' AS hraci FROM stoly WHERE id = ${mapa.stulId}`) as { hraci: { zapnuto?: boolean; vlastniHp?: boolean } | null }[];
@@ -142,7 +142,7 @@ export async function POST(req: Request) {
     const zamitnuto = await overitPristup(req, stul);
     if (zamitnuto) return zamitnuto;
     if (!stul) return chyba('Chybí stul');
-    const telo = (await req.json().catch(() => ({}))) as { url?: string; nazev?: string };
+    const telo = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as { url?: string; nazev?: string };
     const yt = youtubeId(String(telo.url || ''));
     if (!yt) return chyba('Nerozpoznaný odkaz na YouTube');
     const podklad = { typ: 'youtube', url: nahledYoutube(yt), youtubeId: yt, sirka: 1920, vyska: 1080 };
@@ -180,7 +180,7 @@ export async function PATCH(req: Request) {
   if (!id) return chyba('Chybí id');
   const p = await pristupKMape(req, id);
   if (!p.ok) return p.odpoved;
-  const z = (await req.json().catch(() => null)) as Partial<Mapa> | null;
+  const z = (await req.json().catch(() => /* neplatné tělo odmítne validace níže */ null)) as Partial<Mapa> | null;
   if (!z || typeof z !== 'object') return chyba('Neplatná data');
   const db = sql();
   const j = (v: unknown) => (v === undefined ? null : JSON.stringify(v));

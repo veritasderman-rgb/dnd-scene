@@ -1491,7 +1491,7 @@ export default function PlatnoEditoru(props: Props) {
     try {
       navigator.vibrate?.(20);
     } catch {
-      /* nic */
+      /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
     }
     naplanovat();
   };
@@ -1752,7 +1752,7 @@ export default function PlatnoEditoru(props: Props) {
                 try {
                   navigator.vibrate?.(10);
                 } catch {
-                  /* nic */
+                  /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
                 }
               }
             }, 450) };

@@ -45,7 +45,7 @@ export function dalsiSeq() {
 export function noveKid() {
   try {
     if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
-  } catch {
+  } catch { // crypto.randomUUID není všude dostupné, stačí náhradní ID
     /* starší prohlížeč */
   }
   return `${JA}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -62,7 +62,7 @@ function kanal(id: string): BroadcastChannel | null {
   if (!k) {
     try {
       k = new BroadcastChannel(`dnd-scena-${id}`);
-    } catch {
+    } catch { // bez BroadcastChannel stačí synchronizace přes server
       return null;
     }
     k.onmessage = (e: MessageEvent) => {

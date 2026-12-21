@@ -140,7 +140,7 @@ export async function GET(req: Request) {
   const p = await pristupKeStulu(req, id);
   if (!p.ok) return p.odpoved;
   if (akce === 'zalohy') {
-    await pojistka(id).catch(() => null);
+    await pojistka(id).catch((err) => { console.error('Pojistná záloha před výpisem záloh selhala', err); return null; });
     return json(await seznamZaloh(id));
   }
   if (akce === 'stahnout') {
@@ -247,7 +247,7 @@ export async function POST(req: Request) {
     if (!p.ok) return p.odpoved;
     const stulId = id!;
     if (akce === 'zalohovat') {
-      const telo = (await req.json().catch(() => ({}))) as { popis?: unknown };
+      const telo = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as { popis?: unknown };
       const r = await vytvoritZalohu(stulId, 'rucni', String(telo?.popis ?? '').trim() || 'Ruční záloha');
       if (!r) return chyba('Dobrodružství neexistuje', 404);
       return json({ ok: true, ...r, zalohy: await seznamZaloh(stulId) });
@@ -273,7 +273,7 @@ export async function POST(req: Request) {
   // obnovené dobrodružství je nové → patří přihlášenému účtu
   const ucet = await ucetZPozadavku(req);
   if (!ucet) return json({ chyba: 'Pro obnovení zálohy se přihlaste', prihlaseni: true }, 401);
-  const z = (await req.json().catch(() => null)) as Zaloha | null;
+  const z = (await req.json().catch(() => /* neplatné tělo odmítne validace níže */ null)) as Zaloha | null;
   return obnovit(z, ucet.id, async (kampanId) => !(await overitPristupKampan(req, kampanId)));
 }
 

@@ -240,7 +240,7 @@ export function KouzloDetail({ klic, kouzlo, onZavrit, onToast }: { klic: string
       try {
         navigator.vibrate?.(30);
       } catch {
-        /* nic */
+        /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
       }
       onZavrit();
     } catch (e) {

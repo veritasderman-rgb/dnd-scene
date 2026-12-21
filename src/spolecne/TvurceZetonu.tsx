@@ -548,7 +548,8 @@ export default function TvurceZetonu(p: TvurceProps) {
       setZdroj(info);
       setKadr({ zoom: 1, ox: 0, oy: 0 });
       setZalozka(null);
-    } catch {
+    } catch (err) {
+      console.warn('Načtení obrázku pro žeton selhalo', err);
       if (moje !== poradi.current) return;
       if (!ticho) setZprava(info.druh === 'url' ? ZPRAVA_CORS : ZPRAVA_FORMAT);
     }
@@ -955,7 +956,8 @@ function VyberZKnihovny({ onVyber }: { onVyber: (url: string) => void }) {
         setCelkem(r.celkem);
         setNacita(false);
       })
-      .catch(() => {
+      .catch((err) => {
+          console.warn('Knihovnu žetonů se nepodařilo načíst', err);
         if (zruseno) return;
         setChyba('Knihovnu se nepodařilo načíst.');
         setNacita(false);
@@ -970,7 +972,8 @@ function VyberZKnihovny({ onVyber }: { onVyber: (url: string) => void }) {
       const r = await knihovnaStrana({ druh: 'zeton', q, razeni: 'nazev' }, polozky.length, 60);
       setPolozky((p) => [...p, ...r.polozky]);
       setCelkem(r.celkem);
-    } catch {
+    } catch (err) {
+      console.warn('Knihovnu žetonů se nepodařilo načíst', err);
       setChyba('Další položky se nepodařilo načíst.');
     }
   };

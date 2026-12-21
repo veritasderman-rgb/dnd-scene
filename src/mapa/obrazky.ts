@@ -24,9 +24,7 @@ function oznamit() {
   for (const p of posluchaci) {
     try {
       p();
-    } catch {
-      /* nic */
-    }
+    } catch (err) { console.warn('Posluchač načtení obrázku selhal', err); }
   }
 }
 
@@ -50,7 +48,7 @@ function pripravit(url: string, img: HTMLImageElement): Kreslitelny {
     if (!ctx) return { zdroj: img, w, h };
     ctx.drawImage(img, 0, 0, w, h);
     return { zdroj: c, w, h };
-  } catch {
+  } catch { // zmenšení je jen optimalizace, použije se originál
     return { zdroj: img, w, h };
   }
 }

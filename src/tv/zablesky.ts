@@ -2,6 +2,9 @@ import { naZmenuDpr, spriteGlow, zmerPlatno } from './platno';
 
 /** Jednorázové jiskřičky: kouzlo (sbíhající se) a léčení (stoupající světélka). Běží jen když je co kreslit. */
 
+/** Chyba v kreslicí smyčce se zapíše jen jednou, ne v každém snímku. */
+let chybaZapsana = false;
+
 const MAX = 140;
 const TAU = Math.PI * 2;
 const rnd = Math.random;
@@ -158,8 +161,6 @@ export class Zablesky {
       this.pocet = zive;
       if (zive > 0) this.raf = requestAnimationFrame(this.snimek);
       else ctx.clearRect(0, 0, w, h);
-    } catch {
-      /* nikdy nespadnout */
-    }
+    } catch (err) { if (!chybaZapsana) { chybaZapsana = true; console.error('Kreslení záblesků selhalo', err); } }
   };
 }

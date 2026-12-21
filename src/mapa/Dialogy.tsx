@@ -298,7 +298,7 @@ export function KnihovnaDialog({
 function hostitel(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
+  } catch { // neplatnou URL zobrazíme tak, jak je
     return url;
   }
 }

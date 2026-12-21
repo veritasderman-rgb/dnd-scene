@@ -70,7 +70,7 @@ export default function Kampan({ id }: { id: string }) {
         setZprava({ text: f, druh: 'info', n: Date.now() });
       }
     } catch {
-      /* nic */
+      /* sessionStorage nedostupný, zpráva se jen neukáže */
     }
   }, []);
 

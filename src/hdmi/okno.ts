@@ -55,7 +55,7 @@ async function stavOpravneni(): Promise<PermissionState | 'nezname'> {
   try {
     const p = await navigator.permissions.query({ name: 'window-management' as PermissionName });
     return p.state;
-  } catch {
+  } catch { // prohlížeč oprávnění window-management nezná
     return 'nezname';
   }
 }
@@ -76,7 +76,7 @@ export async function otevritTvHdmi(id: string): Promise<VysledekHdmi> {
     try {
       tvOkno.focus();
     } catch {
-      /* nic */
+      /* zaostření okna je jen pohodlí */
     }
     return { stav: 'zamereno', umiObrazovky };
   }
@@ -110,7 +110,7 @@ export async function otevritTvHdmi(id: string): Promise<VysledekHdmi> {
     okno.moveTo(cil.availLeft, cil.availTop);
     okno.resizeTo(cil.availWidth, cil.availHeight);
     return { stav: 'druha', obrazovka: cil.label, umiObrazovky };
-  } catch {
+  } catch { // přesun okna může prohlížeč zakázat, zůstane kde je
     return { stav: 'okno', umiObrazovky };
   }
 }

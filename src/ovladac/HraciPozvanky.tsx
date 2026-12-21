@@ -141,7 +141,7 @@ export function QrSheet({ hrac, onZavrit }: { hrac: Ucastnik; onZavrit: () => vo
     let zruseno = false;
     QRCode.toDataURL(hrac.odkaz, { margin: 2, width: 420, errorCorrectionLevel: 'M' })
       .then((u) => !zruseno && setQr(u))
-      .catch(() => undefined);
+      .catch((err) => console.warn('QR kód se nepodařilo vytvořit', err));
     return () => {
       zruseno = true;
     };

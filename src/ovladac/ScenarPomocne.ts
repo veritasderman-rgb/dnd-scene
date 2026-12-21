@@ -20,7 +20,7 @@ export const NADECHY_POPISKY: Record<string, string> = { nic: 'bez nádechu', kr
 export function noveId(): string {
   try {
     return crypto.randomUUID();
-  } catch {
+  } catch { // crypto.randomUUID není všude dostupné, stačí náhradní ID
     return `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
   }
 }

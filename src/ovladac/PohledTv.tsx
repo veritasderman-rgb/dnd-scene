@@ -173,7 +173,7 @@ export default function PohledTv({ c, mapaId }: { c: Ctx; mapaId: number }) {
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
-      /* nic */
+      /* zachycení ukazatele není nutné, tažení funguje i bez něj */
     }
     prsty.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (prsty.current.size === 1) {

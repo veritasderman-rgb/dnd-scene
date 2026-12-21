@@ -67,7 +67,7 @@ export default function PridatZBestiare({ nepratele, bezi, maMapu, onZavrit, onP
     setDetail(null);
     if (!vybranyKlic) return;
     let zruseno = false;
-    api.bestie(vybranyKlic).then((b) => !zruseno && setDetail(b)).catch(() => undefined);
+    api.bestie(vybranyKlic).then((b) => !zruseno && setDetail(b)).catch((err) => console.warn('Detail bytosti se nepodařilo načíst', err));
     return () => {
       zruseno = true;
     };

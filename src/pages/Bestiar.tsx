@@ -280,7 +280,7 @@ export default function Bestiar({ id }: { id: string }) {
       if (koncept.id && aktMapy && koncept.obrazek && koncept.obrazek !== puvodniObrazek && stul) {
         await aktualizovatMapy(koncept.id, koncept.obrazek, stul.mapy);
       }
-      const s = await api.stul(id).catch(() => null);
+      const s = await api.stul(id).catch((err) => { console.warn('Dobrodružství se po uložení nepodařilo obnovit', err); return null; });
       if (s) setStul(s);
       pollRef.current?.obnovit();
       // když mezitím PJ přešel jinam, pohled neměň
@@ -350,7 +350,7 @@ export default function Bestiar({ id }: { id: string }) {
       await api.ulozitNepritele(id, { ...n, obrazek: url });
       hlaska(`Fotka nepřítele „${n.nazev}“ uložena`);
       if (aktMapy && stul) await aktualizovatMapy(n.id, url, stul.mapy);
-      const s = await api.stul(id).catch(() => null);
+      const s = await api.stul(id).catch((err) => { console.warn('Dobrodružství se po uložení nepodařilo obnovit', err); return null; });
       if (s) {
         setStul(s);
         const nove = s.nepratele?.find((x) => x.id === n.id);

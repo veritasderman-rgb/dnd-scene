@@ -159,7 +159,7 @@ export async function POST(req: Request) {
   if (puvod) return puvod;
   const db = sql();
   const akce = parametr(req, 'akce');
-  const telo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const telo = (await req.json().catch(() => /* prázdné nebo neplatné tělo = bez parametrů */ ({}))) as Record<string, unknown>;
 
   if (!akce) {
     const nazev = String(telo.nazev ?? '').trim().slice(0, 120);

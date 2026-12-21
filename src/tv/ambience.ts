@@ -148,7 +148,7 @@ export class AmbiencePrehravac {
     try {
       b.player.setVolume(Math.round(b.hlasitost * GLOBALNI_FAKTOR * this.duck));
     } catch {
-      /* nic */
+      /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
     }
   }
 
@@ -176,7 +176,7 @@ export class AmbiencePrehravac {
     try {
       b.player?.destroy();
     } catch {
-      /* nic */
+      /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
     }
     b.player = null;
     b.host.remove();

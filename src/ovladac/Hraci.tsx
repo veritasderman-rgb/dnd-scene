@@ -18,7 +18,7 @@ export async function zkopirovatText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
-  } catch {
+  } catch { // Clipboard API není dostupné, zkusí se starší způsob
     try {
       const t = document.createElement('textarea');
       t.value = text;
@@ -30,7 +30,8 @@ export async function zkopirovatText(text: string): Promise<boolean> {
       const ok = document.execCommand('copy');
       t.remove();
       return ok;
-    } catch {
+    } catch (err) {
+      console.warn('Kopírování do schránky selhalo', err);
       return false;
     }
   }

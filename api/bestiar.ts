@@ -62,7 +62,7 @@ export async function POST(req: Request) {
   const zamitnuto = await overitPristup(req, stul);
   if (zamitnuto) return zamitnuto;
   if (!stul) return chyba('Chybí stul');
-  const n = (await req.json().catch(() => null)) as (Partial<Nepritel> & { id?: number }) | null;
+  const n = (await req.json().catch(() => /* neplatné tělo odmítne validace níže */ null)) as (Partial<Nepritel> & { id?: number }) | null;
   if (!n || !n.staty || typeof n.staty !== 'object') return chyba('Chybí statblok');
   const nazev = String(n.nazev || n.staty.nazev || 'Nepřítel').trim().slice(0, 120);
   const uprava = ['zaklad', 'slabsi', 'silnejsi', 'vlastni'].includes(String(n.uprava)) ? n.uprava! : 'vlastni';

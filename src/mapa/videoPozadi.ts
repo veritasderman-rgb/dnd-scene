@@ -36,7 +36,7 @@ export class VideoPozadi {
       try {
         this.player?.stopVideo();
       } catch {
-        /* nic */
+        /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
       }
       this.nacteneId = null;
       return;
@@ -99,7 +99,7 @@ export class VideoPozadi {
             try {
               this.player?.playVideo();
             } catch {
-              /* nic */
+              /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
             }
           }
         },
@@ -112,7 +112,7 @@ export class VideoPozadi {
               this.player?.seekTo(0, true);
               this.player?.playVideo();
             } catch {
-              /* nic */
+              /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
             }
           }
         },
@@ -126,7 +126,7 @@ export class VideoPozadi {
         iframe.setAttribute('aria-hidden', 'true');
       }
     } catch {
-      /* nic */
+      /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
     }
   }
 
@@ -140,7 +140,7 @@ export class VideoPozadi {
       // smyčka se řeší přes stav KONEC (playlist z jednoho videa po loadVideoById neplatí)
       p.loadVideoById(id);
     } catch {
-      /* nic */
+      /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
     }
   }
 
@@ -149,7 +149,7 @@ export class VideoPozadi {
       this.player?.mute?.();
       this.player?.setVolume(0);
     } catch {
-      /* nic */
+      /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
     }
   }
 
@@ -158,7 +158,7 @@ export class VideoPozadi {
     try {
       this.player?.destroy();
     } catch {
-      /* nic */
+      /* přehrávač YouTube může být ještě nepřipravený nebo už zrušený */
     }
     this.player = null;
     this.host.replaceChildren();

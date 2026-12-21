@@ -17,7 +17,7 @@ function nacistNazvy(): Record<string, string> {
   try {
     const d = JSON.parse(localStorage.getItem(KLIC_NAZVY) || '{}');
     return d && typeof d === 'object' ? d : {};
-  } catch {
+  } catch { // localStorage může být nedostupný (soukromý režim), použije se výchozí hodnota
     return {};
   }
 }
@@ -29,7 +29,7 @@ export function zapamatovatNazevHudby(url: string, nazev: string) {
   try {
     localStorage.setItem(KLIC_NAZVY, JSON.stringify({ ...nacistNazvy(), [u]: nazev }));
   } catch {
-    /* ignoruj */
+    /* localStorage může být plný nebo zakázaný, volba se jen nezapamatuje */
   }
 }
 

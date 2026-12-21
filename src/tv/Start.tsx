@@ -29,7 +29,7 @@ export default function Start({ id, nazev, pripravuji, hdmi = false, host = fals
       .then((u) => {
         if (!zruseno) setQr(u);
       })
-      .catch(() => {});
+      .catch((err) => console.warn('QR kód se nepodařilo vytvořit', err));
     return () => {
       zruseno = true;
     };

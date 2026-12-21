@@ -108,7 +108,7 @@ async function zkopirovat(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
-  } catch {
+  } catch { // Clipboard API není dostupné, zkusí se starší způsob
     try {
       const t = document.createElement('textarea');
       t.value = text;
@@ -120,7 +120,8 @@ async function zkopirovat(text: string): Promise<boolean> {
       const ok = document.execCommand('copy');
       t.remove();
       return ok;
-    } catch {
+    } catch (err) {
+      console.warn('Kopírování do schránky selhalo', err);
       return false;
     }
   }
@@ -160,14 +161,14 @@ export default function Ovladac({ id }: { id: string }) {
   useEffect(() => {
     if (!nacteno || zalohaPojistka.current) return;
     zalohaPojistka.current = true;
-    apiZalohy.pojistka(id).catch(() => undefined);
+    apiZalohy.pojistka(id).catch((err) => console.warn('Pojistná záloha při otevření ovladače selhala', err));
   }, [nacteno, id]);
 
   const zapsatHash = useCallback((h: string) => {
     try {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${h}`);
     } catch {
-      /* ignoruj */
+      /* adresa s kotvou je jen pohodlí */
     }
   }, []);
   const setTab = useCallback(
@@ -328,7 +329,7 @@ export default function Ovladac({ id }: { id: string }) {
     chyba,
     info: (t, ms) => pridat(t, 'info', ms),
     denik: (text, typ = 'poznamka') => {
-      api.zapsatDenik(id, text, typ).catch(() => undefined);
+      api.zapsatDenik(id, text, typ).catch((err) => console.warn('Zápis do deníku selhal', err));
     },
     otevritHrace: () => {
       setMenu(false);

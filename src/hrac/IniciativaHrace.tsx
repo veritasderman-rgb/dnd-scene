@@ -44,7 +44,7 @@ export default function IniciativaHrace({ moje, bonus, onZapsat }: Props) {
     try {
       navigator.vibrate?.(25);
     } catch {
-      /* nic */
+      /* vibrace je jen doplněk a prohlížeč ji může odmítnout */
     }
     await poslat(kostka + b);
   };

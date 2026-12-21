@@ -110,7 +110,8 @@ export async function mapySeZetonem(mapy: MapaPrehled[], hracId: number): Promis
     try {
       const x = await api.mapa(m.id);
       if (x.tokeny.some((t) => String(t.hrac ?? '') === String(hracId))) out.push(m.id);
-    } catch {
+    } catch (err) {
+      console.warn('Mapu se nepodařilo načíst, přeskakuji ji', err);
       /* mapa se nenačetla – přeskočit */
     }
   }

@@ -133,7 +133,8 @@ export default function Nastenka({ id }: { id: string }) {
           const r = await api.ulozitNastenku(id, { karty: d.karty, nite: d.nite });
           verzeRef.current = r.verze;
           ulozenoZmeny.current = poslano;
-        } catch {
+        } catch (err) {
+          console.warn('Uložení nástěnky selhalo', err);
           setStavUlozeni('chyba');
           return;
         }
@@ -462,7 +463,8 @@ export default function Nastenka({ id }: { id: string }) {
     setTv(nove);
     try {
       await api.zmenitStav(id, { nastenka: { viditelna: nove } });
-    } catch {
+    } catch (err) {
+      console.warn('Přepnutí nástěnky na TV selhalo', err);
       setTv(!nove);
     }
   };

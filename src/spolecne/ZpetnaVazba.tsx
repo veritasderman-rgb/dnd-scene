@@ -11,7 +11,7 @@ declare const __BUILD_TIME__: string | undefined;
 function sestaveni() {
   try {
     return typeof __BUILD_TIME__ === 'string' ? __BUILD_TIME__ : 'vývoj';
-  } catch {
+  } catch { // mimo build Vite konstanta __BUILD_TIME__ neexistuje
     return 'vývoj';
   }
 }

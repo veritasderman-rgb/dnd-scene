@@ -23,16 +23,16 @@ describe('hodKostkou', () => {
     expect(hodKostkou(6)).toBe(2);
   });
 
-  // PODEZŘELÉ CHOVÁNÍ (nezměněno): modulo bias. 2^32 není násobek počtu stran (např. 20),
-  // takže nejnižší hodnoty padají o špetku častěji. Pro hru zanedbatelné, ale není to rovnoměrné.
-  it('podezřelé: modulo bias – uint32 2^32−1 dává u d20 hodnotu 16, nikoli rovnoměrné rozdělení', () => {
-    vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => { a[0] = 0xffffffff; return a; }) as typeof crypto.getRandomValues);
-    expect(hodKostkou(20)).toBe((0xffffffff % 20) + 1);
-    // 2^32 = 214748364 × 20 + 16 → hodnoty 1–16 padají s větší četností než 17–20
-    expect(2 ** 32 % 20).toBe(16);
+  it.each([6, 20, 100])('d%i: hodnoty nad nejvyšším násobkem počtu stran se zahodí (bez modulo bias)', (strany) => {
+    const mez = 2 ** 32 - (2 ** 32 % strany);
+    const hody = [0xffffffff, mez, mez - 1];
+    const spy = vi.spyOn(crypto, 'getRandomValues').mockImplementation(((a: Uint32Array) => { a[0] = hody.shift()!; return a; }) as typeof crypto.getRandomValues);
+    expect(hodKostkou(strany)).toBe(strany);
+    expect(spy).toHaveBeenCalledTimes(3);
   });
 
   it('když crypto selže, použije se Math.random', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(crypto, 'getRandomValues').mockImplementation(() => { throw new Error('bez cryptu'); });
     vi.spyOn(Math, 'random').mockReturnValue(0.999);
     expect(hodKostkou(20)).toBe(20);
