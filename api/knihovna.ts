@@ -1,6 +1,6 @@
 import {
-  chyba, json, kontrolaKvoty, nacistMapu, nahledYoutube, nahodneId, odhadnoutTyp, overitPin, overitPristup, overitPuvod, parametr, pricistVyuziti,
-  PRIPONY_OBRAZKU, rozmeryObrazku, sql, stahnout, ucetZPozadavku, ulozitSoubor, verejnaUrl, youtubeId, zvysitVerzi,
+  chyba, detekovatTyp, json, kontrolaKvoty, nacistMapu, nahledYoutube, nahodneId, overitPin, overitPristup, overitPuvod, overitTypZvuku, parametr, pricistVyuziti,
+  PRIPONY_OBRAZKU, PRIPONY_ZVUKU, rozmeryObrazku, sql, stahnout, ucetZPozadavku, ulozitSoubor, verejnaUrl, youtubeId, zvysitVerzi,
 } from './_lib.js';
 import type { KategorieZetonu, PolozkaKnihovny } from '../src/types.js';
 import { vychoziMrizka } from '../src/types.js';
@@ -192,13 +192,12 @@ export async function POST(req: Request) {
       if (!p) return chyba('Položka knihovny neexistuje', 404);
       await oznacitPouziti(ucet?.id ?? null, Number(p.id));
       if (p.druh === 'zvuk') {
-        const { data, typ } = await stahnout(p.url);
+        const { data, typ: hlaseny } = await stahnout(p.url);
+        const typ = overitTypZvuku(hlaseny, data);
         const plno = await kontrolaKvoty(stul, data.byteLength);
         if (plno) return plno;
-        const pripona = ({ 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mp4': 'm4a' } as Record<string, string>)[typ]
-          || p.url.split('?')[0].split('.').pop() || 'mp3';
-        const klic = `${stul}/zvuk/${nahodneId(14)}.${pripona}`;
-        await ulozitSoubor(klic, data, typ.startsWith('audio/') ? typ : `audio/${pripona === 'mp3' ? 'mpeg' : pripona}`);
+        const klic = `${stul}/zvuk/${nahodneId(14)}.${PRIPONY_ZVUKU[typ]}`;
+        await ulozitSoubor(klic, data, typ);
         const r = (await db`INSERT INTO zvuky (stul_id, klic, url, nazev, velikost) VALUES (${stul}, ${klic}, ${verejnaUrl(klic)}, ${p.nazev}, ${data.byteLength}) RETURNING id`) as { id: number }[];
         await pricistVyuziti(stul, data.byteLength);
         await zvysitVerzi(stul);
@@ -267,10 +266,11 @@ async function zalozitYoutube(stul: string, yt: string, nazev: string, jako: 'ma
 
 async function zalozitZUrl(stul: string, url: string, nazev: string, jako: Cil, kategorie: KategorieZetonu, mrizkaPx: number | null) {
   const db = sql();
-  const { data, typ: hlaseny } = await stahnout(url);
-  const typ = PRIPONY_OBRAZKU[hlaseny] ? hlaseny : odhadnoutTyp(url);
-  const pripona = PRIPONY_OBRAZKU[typ];
-  if (!pripona) throw new Error('Odkaz nevede na obrázek');
+  const { data } = await stahnout(url);
+  // rozhoduje obsah; weby typ obrázku často hlásí špatně (WebP jako JPEG, SVG jako text/plain)
+  const typ = detekovatTyp(data);
+  const pripona = typ && PRIPONY_OBRAZKU[typ];
+  if (!typ || !pripona) throw new Error('Odkaz nevede na podporovaný obrázek (PNG, JPEG, WebP, GIF, SVG)');
   const plno = await kontrolaKvoty(stul, data.byteLength);
   if (plno) throw new ChybaKvoty(plno);
   const velikost = data.byteLength;

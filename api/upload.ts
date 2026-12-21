@@ -1,13 +1,13 @@
-import { chyba, json, kontrolaKvoty, nacistMapu, nahodneId, overitPristup, parametr, pricistVyuziti, sql, ulozitSoubor, verejnaUrl, zvysitVerzi } from './_lib.js';
+import { chyba, detekovatTyp, json, kontrolaKvoty, nacistMapu, nahodneId, overitPristup, parametr, pricistVyuziti, rozmeryNahravky, sql, typSedi, ulozitSoubor, verejnaUrl, zvysitVerzi } from './_lib.js';
 import { vychoziMrizka } from '../src/types.js';
 
 const MAX = 4_300_000; // Vercel pustí tělo požadavku do 4,5 MB
 
+// SVG tu schválně není: může nést skript a soubory leží na veřejné adrese (aplikace SVG před nahráním převádí na PNG nebo JPEG)
 const PRIPONY: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
-  'image/svg+xml': 'svg',
   'audio/mpeg': 'mp3',
   'audio/mp3': 'mp3',
   'audio/mp4': 'm4a',
@@ -20,6 +20,7 @@ const PRIPONY: Record<string, string> = {
 
 /**
  * POST /api/upload?id=STUL&druh=scena|zvuk|mapa|zeton&nazev=…&sirka=&vyska=[&kategorie=] ; tělo = surová data souboru.
+ * Typ se ověřuje podle obsahu, rozměry se čtou ze souboru (sirka a vyska jsou jen záloha).
  * mapa: vytvoří novou mapu s tímto obrázkem jako podkladem; zeton: uloží žeton do palety dobrodružství.
  */
 export async function POST(req: Request) {
@@ -37,6 +38,8 @@ export async function POST(req: Request) {
   const data = await req.arrayBuffer();
   if (!data.byteLength) return chyba('Prázdný soubor');
   if (data.byteLength > MAX) return chyba('Soubor je moc velký (max. 4 MB)', 413);
+  if (!typSedi(typ, detekovatTyp(data))) return chyba(`Obsah souboru neodpovídá typu ${typ}`, 415);
+  const rozmery = druh === 'zvuk' ? null : rozmeryNahravky(data, parametr(req, 'sirka'), parametr(req, 'vyska'));
 
   const db = sql();
   // kvóta úložiště vlastníka dobrodružství (původní dobrodružství bez vlastníka kvótu nemají)
@@ -51,8 +54,7 @@ export async function POST(req: Request) {
 
   let radek: unknown;
   if (druh === 'mapa') {
-    const sirka = Number(parametr(req, 'sirka')) || 2000;
-    const vyska = Number(parametr(req, 'vyska')) || 2000;
+    const { sirka, vyska } = rozmery ?? { sirka: 2000, vyska: 2000 };
     const podklad = { typ: 'obrazek', url, klic, sirka, vyska, velikost };
     const rows = (await db`
       INSERT INTO mapy (stul_id, nazev, podklad, mrizka)
@@ -76,8 +78,7 @@ export async function POST(req: Request) {
       RETURNING id, nazev, url, kategorie`;
     radek = { ...rows[0], id: Number(rows[0].id) };
   } else if (druh === 'scena') {
-    const sirka = Number(parametr(req, 'sirka')) || null;
-    const vyska = Number(parametr(req, 'vyska')) || null;
+    const { sirka, vyska } = rozmery ?? { sirka: null, vyska: null };
     const rows = await db`
       INSERT INTO sceny (stul_id, klic, url, nazev, poradi, sirka, vyska, velikost)
       VALUES (${id}, ${klic}, ${url}, ${nazev},
