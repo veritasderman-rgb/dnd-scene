@@ -829,10 +829,31 @@ export async function kontrolaKvoty(stulId: string, bajtu: number): Promise<Resp
 }
 
 /**
- * Po uložení souboru. Bajty už přičetla kontrolaKvoty; tady se počítadlo jen dorovná nahoru podle skutečných souborů,
- * kdyby rezervaci mezitím smazal souběžný přepočet. Dolů se nesahá, mohla by se ztratit rezervace jiného nahrávání.
+ * Zapíše řádek o souboru, pro který už kontrolaKvoty zabrala místo, a teprve potom srovná využití (součet se bere z řádků).
+ * Když zápis selže, místo se vrátí. Srovnání i po chybě: kdyby řádek přece jen vznikl, musí se počítat.
  */
-export async function pricistVyuziti(stulId: string, bajtu: number) {
+export async function zapsatSoubor<T>(stulId: string, bajtu: number, zapis: () => Promise<T>): Promise<T> {
+  let vysledek: T;
+  try {
+    vysledek = await zapis();
+  } catch (e) {
+    try {
+      await uvolnitMisto(sql(), stulId, bajtu);
+      await pricistVyuziti(stulId, bajtu);
+    } catch (err) {
+      console.error('Vrácení zabraného místa selhalo', err);
+    }
+    throw e;
+  }
+  await pricistVyuziti(stulId, bajtu);
+  return vysledek;
+}
+
+/**
+ * Po vložení řádku o souboru (viz zapsatSoubor). Bajty už přičetla kontrolaKvoty; tady se počítadlo jen dorovná nahoru podle
+ * skutečných souborů, kdyby rezervaci mezitím smazal souběžný přepočet. Dolů se nesahá, mohla by se ztratit rezervace jiného nahrávání.
+ */
+async function pricistVyuziti(stulId: string, bajtu: number) {
   if (!bajtu) return;
   const r = (await sql()`SELECT vlastnik FROM stoly WHERE id = ${stulId}`) as { vlastnik: string | null }[];
   await prepocitatVyuziti(r[0]?.vlastnik, true);

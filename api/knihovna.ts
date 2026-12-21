@@ -1,6 +1,6 @@
 import {
-  chyba, detekovatTyp, json, kontrolaKvoty, nacistMapu, nahledYoutube, nahodneId, overitPin, overitPristup, overitPuvod, overitTypZvuku, parametr, pricistVyuziti,
-  PRIPONY_OBRAZKU, PRIPONY_ZVUKU, rozmeryObrazku, sql, stahnout, ucetZPozadavku, ulozitSoubor, verejnaUrl, youtubeId, zvysitVerzi,
+  chyba, detekovatTyp, json, kontrolaKvoty, nacistMapu, nahledYoutube, nahodneId, overitPin, overitPristup, overitPuvod, overitTypZvuku, parametr,
+  PRIPONY_OBRAZKU, PRIPONY_ZVUKU, rozmeryObrazku, sql, stahnout, ucetZPozadavku, ulozitSoubor, verejnaUrl, youtubeId, zapsatSoubor, zvysitVerzi,
 } from './_lib.js';
 import type { KategorieZetonu, PolozkaKnihovny } from '../src/types.js';
 import { vychoziMrizka } from '../src/types.js';
@@ -198,8 +198,8 @@ export async function POST(req: Request) {
         if (plno) return plno;
         const klic = `${stul}/zvuk/${nahodneId(14)}.${PRIPONY_ZVUKU[typ]}`;
         await ulozitSoubor(klic, data, typ);
-        const r = (await db`INSERT INTO zvuky (stul_id, klic, url, nazev, velikost) VALUES (${stul}, ${klic}, ${verejnaUrl(klic)}, ${p.nazev}, ${data.byteLength}) RETURNING id`) as { id: number }[];
-        await pricistVyuziti(stul, data.byteLength);
+        const r = await zapsatSoubor(stul, data.byteLength, async () =>
+          (await db`INSERT INTO zvuky (stul_id, klic, url, nazev, velikost) VALUES (${stul}, ${klic}, ${verejnaUrl(klic)}, ${p.nazev}, ${data.byteLength}) RETURNING id`) as { id: number }[]);
         await zvysitVerzi(stul);
         return json({ druh: 'zvuk', id: Number(r[0].id) });
       }
@@ -265,7 +265,6 @@ async function zalozitYoutube(stul: string, yt: string, nazev: string, jako: 'ma
 }
 
 async function zalozitZUrl(stul: string, url: string, nazev: string, jako: Cil, kategorie: KategorieZetonu, mrizkaPx: number | null) {
-  const db = sql();
   const { data } = await stahnout(url);
   // rozhoduje obsah; weby typ obrázku často hlásí špatně (WebP jako JPEG, SVG jako text/plain)
   const typ = detekovatTyp(data);
@@ -277,9 +276,15 @@ async function zalozitZUrl(stul: string, url: string, nazev: string, jako: Cil, 
   const rozmery = rozmeryObrazku(data) ?? { sirka: 0, vyska: 0 };
   const klic = `${stul}/${jako}/${nahodneId(14)}.${pripona}`;
   await ulozitSoubor(klic, data, typ);
-  await pricistVyuziti(stul, velikost);
-  const verejna = verejnaUrl(klic);
+  return zapsatSoubor(stul, velikost, () => vlozitObrazek({ stul, klic, nazev, jako, kategorie, mrizkaPx, rozmery, velikost }));
+}
 
+/** Založí mapu, scénu, žeton nebo handout s obrázkem, který už leží v úložišti. */
+async function vlozitObrazek({ stul, klic, nazev, jako, kategorie, mrizkaPx, rozmery, velikost }: {
+  stul: string; klic: string; nazev: string; jako: Cil; kategorie: KategorieZetonu; mrizkaPx: number | null; rozmery: { sirka: number; vyska: number }; velikost: number;
+}) {
+  const db = sql();
+  const verejna = verejnaUrl(klic);
   if (jako === 'zeton') {
     const rows = (await db`
       INSERT INTO zetony (stul_id, nazev, url, klic, kategorie, velikost) VALUES (${stul}, ${nazev}, ${verejna}, ${klic}, ${kategorie}, ${velikost}) RETURNING id`) as { id: number }[];
