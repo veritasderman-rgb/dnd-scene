@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { rozmeryObrazku, verejnyStul, youtubeId } from './_lib';
+import { rozmeryObrazku, nezapornyInt, verejnyStul, youtubeId } from './_lib';
 import type { Mapa, Stul, Token } from '../src/types';
 
 // Import _lib.ts je bez vedlejších účinků: DATABASE_URL a S3_* se čtou až při prvním použití sql()/s3().
 
 const buf = (bajty: number[]) => new Uint8Array(bajty).buffer;
+
+describe('nezapornyInt', () => {
+  it('platné nezáporné celé číslo projde', () => {
+    expect(nezapornyInt('0', 7)).toBe(0);
+    expect(nezapornyInt('42', 7)).toBe(42);
+  });
+  it.each([[null], [''], ['  '], ['abc'], ['NaN'], ['Infinity'], ['-1'], ['1.5'], ['1e400']])('%j dává výchozí hodnotu', (h) => {
+    expect(nezapornyInt(h, -1)).toBe(-1);
+  });
+});
 
 describe('youtubeId', () => {
   const id = 'dQw4w9WgXcQ';

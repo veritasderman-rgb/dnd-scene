@@ -1,4 +1,4 @@
-import { chyba, json, nacistStul, parametr, smiVidetVse, sql, verejnyStul } from './_lib.js';
+import { chyba, json, nacistStul, nezapornyInt, parametr, smiVidetVse, sql, verejnyStul } from './_lib.js';
 import type { PollOdpoved, UdalostZaznam } from '../src/types.js';
 
 /**
@@ -9,8 +9,8 @@ import type { PollOdpoved, UdalostZaznam } from '../src/types.js';
 export async function GET(req: Request) {
   const id = parametr(req, 'id');
   if (!id) return chyba('Chybí id');
-  const v = Number(parametr(req, 'v') ?? 0);
-  const e = Number(parametr(req, 'e') ?? -1);
+  const v = nezapornyInt(parametr(req, 'v'), 0);
+  const e = nezapornyInt(parametr(req, 'e'), -1);
 
   const rows = (await sql()`
     SELECT s.verze, s.vlastnik,
