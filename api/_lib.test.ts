@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { rozmeryObrazku, nezapornyInt, verejnyStul, youtubeId } from './_lib';
+import {
+  detekovatTyp, hlavickySouboru, jeVerejnaIp, nezapornyInt, overitTypZvuku, overitUrl, precistSLimitem, rozmeryNahravky, rozmeryObrazku, stahnout,
+  typSedi, verejnyStul, youtubeId,
+} from './_lib';
 import type { Mapa, Stul, Token } from '../src/types';
 
 // Import _lib.ts je bez vedlejších účinků: DATABASE_URL a S3_* se čtou až při prvním použití sql()/s3().
@@ -155,5 +158,196 @@ describe('verejnyStul', () => {
     const s = vzorovyStul();
     (s.zahady[0] as { napovedy?: unknown }).napovedy = undefined;
     expect(verejnyStul(s).zahady[0].napovedy).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ nahrávání a import */
+
+/** Obsah souboru: text se zapisuje po bajtech (latin1), čísla přímo. */
+const obsah = (...casti: (string | number[])[]) => buf(casti.flatMap((c) => (typeof c === 'string' ? [...c].map((z) => z.charCodeAt(0)) : c)));
+const PNG = obsah('\x89PNG\r\n\x1a\n', [0, 0, 0, 13], 'IHDR', [0, 0, 2, 128, 0, 0, 1, 224]); // 640 × 480
+const MP3 = obsah([0xff, 0xfb, 0x90, 0x64]);
+
+describe('detekovatTyp', () => {
+  it.each<[string, ArrayBuffer]>([
+    ['image/png', PNG],
+    ['image/jpeg', obsah([0xff, 0xd8, 0xff, 0xe0])],
+    ['image/webp', obsah('RIFF', [0, 0, 0, 0], 'WEBPVP8 ')],
+    ['image/gif', obsah('GIF87a')],
+    ['image/gif', obsah('GIF89a')],
+    ['audio/mpeg', MP3],
+    ['audio/mpeg', obsah([0xff, 0xf3, 0x40, 0xc4])],
+    ['audio/mpeg', obsah('ID3', [4, 0, 0, 0, 0, 0, 2, 0, 0], [0xff, 0xfb, 0x90, 0x64])],
+    ['audio/aac', obsah('ID3', [4, 0, 0, 0, 0, 0, 2, 0, 0], [0xff, 0xf1, 0x50, 0x80])],
+    ['audio/aac', obsah([0xff, 0xf1, 0x50, 0x80])],
+    ['audio/aac', obsah([0xff, 0xf9, 0x50, 0x80])],
+    ['audio/aac', obsah('ADIF')],
+    ['audio/mp4', obsah([0, 0, 0, 32], 'ftypM4A ')],
+    ['audio/mp4', obsah([0, 0, 0, 32], 'ftypmp42')],
+    ['audio/wav', obsah('RIFF', [0, 0, 0, 0], 'WAVEfmt ')],
+    ['audio/ogg', obsah('OggS', [0, 2])],
+    ['image/svg+xml', obsah('<svg xmlns="http://www.w3.org/2000/svg"/>')],
+    ['image/svg+xml', obsah([0xef, 0xbb, 0xbf], '<?xml version="1.0"?>\n<!-- <html> -->\n<!DOCTYPE svg [ <!ENTITY a "b"> ]>\n<svg>')],
+  ])('pozná %s', (typ, data) => {
+    expect(detekovatTyp(data)).toBe(typ);
+  });
+  it.each<[string, ArrayBuffer]>([
+    ['prázdný soubor', obsah()],
+    ['HTML', obsah('<!DOCTYPE html><html><svg></svg></html>')],
+    ['HTML v UTF-16', obsah([0xff, 0xfe, 0x3c, 0, 0x68, 0])],
+    ['neukončený komentář', obsah('<!-- <svg>')],
+    ['spustitelný soubor', obsah('MZ', [0x90, 0])],
+    ['RIFF jiného druhu', obsah('RIFF', [0, 0, 0, 0], 'AVI ')],
+    ['AVIF', obsah([0, 0, 0, 32], 'ftypavif')],
+  ])('%s → null', (_, data) => {
+    expect(detekovatTyp(data)).toBeNull();
+  });
+});
+
+describe('typSedi a overitTypZvuku', () => {
+  it('uznává různá jména téhož typu', () => {
+    expect(typSedi('image/png', 'image/png')).toBe(true);
+    expect(typSedi('audio/mp3', 'audio/mpeg')).toBe(true);
+    expect(typSedi('audio/x-m4a', 'audio/mp4')).toBe(true);
+    expect(typSedi('audio/x-wav', 'audio/wav')).toBe(true);
+  });
+  it('podvržený nebo neznámý obsah neprojde', () => {
+    expect(typSedi('image/png', detekovatTyp(obsah('<svg onload="alert(1)"/>')))).toBe(false);
+    expect(typSedi('image/png', detekovatTyp(obsah('<html>')))).toBe(false);
+    expect(typSedi('image/jpeg', detekovatTyp(PNG))).toBe(false);
+    expect(typSedi('audio/mpeg', detekovatTyp(PNG))).toBe(false);
+  });
+  it('zvuk z knihovny: rozhoduje obsah, rozpor se známým hlášeným typem se odmítne', () => {
+    expect(overitTypZvuku('audio/mp3', MP3)).toBe('audio/mpeg');
+    expect(overitTypZvuku('', MP3)).toBe('audio/mpeg');
+    expect(overitTypZvuku('application/octet-stream', MP3)).toBe('audio/mpeg');
+    expect(() => overitTypZvuku('audio/ogg', MP3)).toThrow('neodpovídá');
+    expect(() => overitTypZvuku('audio/mpeg', obsah('<html>'))).toThrow('nevede');
+    expect(() => overitTypZvuku('', PNG)).toThrow('nevede');
+  });
+});
+
+describe('hlavickySouboru', () => {
+  it('jen SVG se ukládá jako příloha a typ mu zůstává', () => {
+    expect(hlavickySouboru('image/svg+xml')).toMatchObject({ 'content-type': 'image/svg+xml', 'content-disposition': 'attachment' });
+    expect(hlavickySouboru('image/png')).not.toHaveProperty('content-disposition');
+  });
+});
+
+describe('rozmeryNahravky', () => {
+  const neznamy = obsah([1, 2, 3, 4]);
+  it('rozměry ze souboru mají přednost před hodnotami od klienta', () => {
+    expect(rozmeryNahravky(PNG, '1', '99999')).toEqual({ sirka: 640, vyska: 480 });
+  });
+  it('záloha od klienta jen v rozumném rozsahu', () => {
+    expect(rozmeryNahravky(neznamy, '800', '20000')).toEqual({ sirka: 800, vyska: 20000 });
+    for (const h of [null, '', '0', '-5', '1.5', '20001', '1e9', 'abc']) expect(rozmeryNahravky(neznamy, h, '600')).toBeNull();
+  });
+  it('useknutá hlavička nespadne', () => {
+    expect(rozmeryNahravky(obsah('\x89PNG\r\n\x1a\n'), '10', '20')).toEqual({ sirka: 10, vyska: 20 });
+  });
+});
+
+describe('jeVerejnaIp', () => {
+  it.each([
+    '0.0.0.0', '10.0.0.1', '100.64.0.1', '100.127.255.255', '127.0.0.1', '169.254.169.254', '172.16.0.1', '172.31.255.255', '192.0.0.1', '192.0.2.1',
+    '192.168.1.1', '198.18.0.1', '198.19.255.255', '198.51.100.7', '203.0.113.9', '224.0.0.1', '239.1.1.1', '240.0.0.1', '255.255.255.255',
+    '::', '::1', 'fc00::1', 'fd12:3456::1', 'fe80::1', 'fe80::1%eth0', 'fec0::1', 'ff02::1', '2001::1', '2001:db8::1', '2002:7f00:1::', '64:ff9b::7f00:1',
+    '::127.0.0.1', '::ffff:127.0.0.1', '::ffff:10.0.0.1', '::ffff:a9fe:a9fe', '0:0:0:0:0:ffff:192.168.0.1', 'nesmysl', '',
+  ])('%s neprojde', (ip) => {
+    expect(jeVerejnaIp(ip)).toBe(false);
+  });
+  it.each([
+    '1.1.1.1', '9.255.255.255', '11.0.0.0', '100.63.255.255', '100.128.0.0', '172.15.255.255', '172.32.0.0', '192.167.255.255', '223.255.255.255',
+    '2606:4700:4700::1111', '2a00:1450:4014:80c::200e', '2001:4860:4860::8888', '::ffff:8.8.8.8',
+  ])('%s projde', (ip) => {
+    expect(jeVerejnaIp(ip)).toBe(true);
+  });
+});
+
+describe('overitUrl', () => {
+  const verejny = async () => ['93.184.216.34', '2606:4700::1'];
+  it('veřejná https adresa projde', async () => {
+    expect((await overitUrl('https://example.com/a.png?x=1', verejny)).href).toBe('https://example.com/a.png?x=1');
+    expect((await overitUrl('https://example.com:443/a.png', verejny)).port).toBe('');
+  });
+  it.each([
+    'http://example.com/a.png', 'ftp://example.com/a', 'file:///etc/passwd', 'data:image/png,x', 'https://example.com:8443/a.png',
+    'https://uzivatel:heslo@example.com/', 'https://uzivatel@example.com/', 'https://localhost/', 'https://LOCALHOST./', 'https://x.localhost/',
+    'https://127.0.0.1/', 'https://127.1/', 'https://2130706433/', 'https://0x7f.0.0.1/', 'https://169.254.169.254/latest/meta-data/', 'https://[::1]/',
+    'https://[::ffff:127.0.0.1]/', 'https://[fd00::1]/', 'nesmysl', '',
+  ])('%j neprojde', async (url) => {
+    await expect(overitUrl(url, verejny)).rejects.toThrow();
+  });
+  it('stačí jediná neveřejná adresa z DNS', async () => {
+    await expect(overitUrl('https://example.com/', async () => ['93.184.216.34', '10.0.0.5'])).rejects.toThrow('nepovolenou');
+  });
+  it('neznámé jméno se odmítne', async () => {
+    await expect(overitUrl('https://example.com/', async () => [])).rejects.toThrow('nepodařilo najít');
+    await expect(overitUrl('https://example.com/', () => Promise.reject(new Error('ENOTFOUND')))).rejects.toThrow('nepodařilo najít');
+  });
+});
+
+describe('stahnout', () => {
+  const resolver = async (h: string) => [h === 'vnitrni.example' ? '10.0.0.5' : '93.184.216.34'];
+  /** Náhrada fetch: odpovědi podle adresy, zaznamená volané adresy. */
+  function sit(odpovedi: Record<string, () => Response>) {
+    const volano: string[] = [];
+    const nacist = (async (u: URL, init: RequestInit) => {
+      expect(init.redirect).toBe('manual');
+      volano.push(u.href);
+      return odpovedi[u.href]();
+    }) as unknown as typeof fetch;
+    return { volano, nacist };
+  }
+  const presmerovat = (kam: string) => () => new Response(null, { status: 302, headers: { location: kam } });
+
+  it('platný soubor stáhne i přes přesměrování (také relativní)', async () => {
+    const s = sit({
+      'https://a.example/1': presmerovat('/2'),
+      'https://a.example/2': presmerovat('https://b.example/3'),
+      'https://b.example/3': presmerovat('https://b.example/4.png'),
+      'https://b.example/4.png': () => new Response(PNG, { headers: { 'content-type': 'image/png; charset=x' } }),
+    });
+    const r = await stahnout('https://a.example/1', { resolver, nacist: s.nacist });
+    expect(r.typ).toBe('image/png');
+    expect(new Uint8Array(r.data)).toEqual(new Uint8Array(PNG));
+    expect(s.volano).toHaveLength(4);
+  });
+  it.each(['http://a.example/x', 'https://vnitrni.example/', 'https://169.254.169.254/', 'https://a.example:8080/'])('přesměrování na %s se nenásleduje', async (kam) => {
+    const s = sit({ 'https://a.example/1': presmerovat(kam) });
+    await expect(stahnout('https://a.example/1', { resolver, nacist: s.nacist })).rejects.toThrow();
+    expect(s.volano).toEqual(['https://a.example/1']);
+  });
+  it('čtvrté přesměrování už neprojde', async () => {
+    const s = sit({ 'https://a.example/1': presmerovat('/1') });
+    await expect(stahnout('https://a.example/1', { resolver, nacist: s.nacist })).rejects.toThrow('příliš mnohokrát');
+    expect(s.volano).toHaveLength(4);
+  });
+  it('chybový stav', async () => {
+    const s = sit({ 'https://a.example/1': () => new Response('ne', { status: 404 }) });
+    await expect(stahnout('https://a.example/1', { resolver, nacist: s.nacist })).rejects.toThrow('404');
+  });
+});
+
+describe('precistSLimitem', () => {
+  it('po překročení limitu přestane číst a proud zruší', async () => {
+    let poslano = 0;
+    let zruseno = false;
+    const proud = new ReadableStream<Uint8Array>({
+      pull(c) {
+        poslano++;
+        c.enqueue(new Uint8Array(10));
+      },
+      cancel() {
+        zruseno = true;
+      },
+    });
+    await expect(precistSLimitem(new Response(proud), 35)).rejects.toThrow('moc velký');
+    expect(zruseno).toBe(true);
+    expect(poslano).toBeLessThan(8);
+  });
+  it('přesně na limitu projde', async () => {
+    expect((await precistSLimitem(new Response(new Uint8Array(35)), 35)).byteLength).toBe(35);
   });
 });

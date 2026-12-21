@@ -1,4 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { neon } from '@neondatabase/serverless';
 import { AwsClient } from 'aws4fetch';
 import type { Cutscena, Handout, HracVerejny, Mapa, MapaPrehled, Nepritel, Npc, Preset, SadaNepratel, Scena, Stul, Zahada, Zeton, Zvuk, Scenar } from '../src/types.js';
@@ -33,11 +35,24 @@ export function verejnaUrl(klic: string) {
   return `${env('S3_ENDPOINT').replace(/\/$/, '')}/${env('S3_BUCKET')}/${klic}`;
 }
 
+/**
+ * Hlavičky veřejného souboru. SVG může nést skript: s `attachment` se při přímém otevření adresy stáhne, místo aby se
+ * vykreslilo jako dokument. V <img> a na plátně funguje dál (tam se skripty nespouštějí a Content-Disposition neplatí).
+ * Typ musí zůstat image/svg+xml – s application/octet-stream by prohlížeč SVG v <img> nezobrazil.
+ */
+export function hlavickySouboru(typ: string): Record<string, string> {
+  return {
+    'content-type': typ,
+    'cache-control': 'public, max-age=31536000, immutable',
+    ...(typ === 'image/svg+xml' ? { 'content-disposition': 'attachment' } : {}),
+  };
+}
+
 export async function ulozitSoubor(klic: string, data: ArrayBuffer, typ: string) {
   const res = await s3().fetch(verejnaUrl(klic), {
     method: 'PUT',
     body: data,
-    headers: { 'content-type': typ, 'cache-control': 'public, max-age=31536000, immutable' },
+    headers: hlavickySouboru(typ),
   });
   if (!res.ok) throw new Error(`Uložení souboru selhalo (${res.status}): ${await res.text()}`);
 }
@@ -178,26 +193,280 @@ export async function nacistMapu(mapaId: number, stulId?: string): Promise<(Mapa
   };
 }
 
-/** Stáhne soubor z internetu (knihovna, import z URL) – max. 25 MB. */
-export async function stahnout(url: string): Promise<{ data: ArrayBuffer; typ: string }> {
-  if (!/^https:\/\//i.test(url)) throw new Error('Podporované jsou jen https odkazy');
-  const res = await fetch(url, { headers: { 'user-agent': 'dnd-scene/1.0 (soukromá aplikace pro hraní D&D)' }, redirect: 'follow' });
-  if (!res.ok) throw new Error(`Stažení selhalo (${res.status})`);
-  const typ = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-  const delka = Number(res.headers.get('content-length') || 0);
-  if (delka > 25_000_000) throw new Error('Soubor je moc velký (max. 25 MB)');
-  const data = await res.arrayBuffer();
-  if (data.byteLength > 25_000_000) throw new Error('Soubor je moc velký (max. 25 MB)');
-  return { data, typ: typ || odhadnoutTyp(url) };
+/* ---------------------------------------------------------------- stahování z cizích adres */
+
+/** Rozsahy IPv4, kam server nesmí: privátní, loopback, link-local (i metadata cloudu 169.254.169.254), CGNAT, multicast, vyhrazené. */
+const ZAKAZANE_IPV4: [string, number][] = [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.88.99.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+];
+
+const cisloIpv4 = (ip: string) => ip.split('.').reduce((n, c) => n * 256 + Number(c), 0);
+
+/** Osm šestnáctibitových skupin adresy IPv6 (zápis sjednotí parser URL), nebo null. */
+function skupinyIpv6(ip: string): number[] | null {
+  let h: string;
+  try {
+    h = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+  } catch {
+    return null; // např. adresa se zónou (fe80::1%eth0)
+  }
+  const cisla = (t: string) => (t ? t.split(':').map((x) => parseInt(x, 16)) : []);
+  const [zacatek, konec] = h.split('::');
+  const z = cisla(zacatek);
+  if (konec === undefined) return z;
+  const k = cisla(konec);
+  return [...z, ...new Array<number>(8 - z.length - k.length).fill(0), ...k];
 }
 
-export function odhadnoutTyp(url: string): string {
-  const p = url.split('?')[0].toLowerCase();
-  if (p.endsWith('.png')) return 'image/png';
-  if (p.endsWith('.webp')) return 'image/webp';
-  if (p.endsWith('.svg')) return 'image/svg+xml';
-  if (p.endsWith('.gif')) return 'image/gif';
-  return 'image/jpeg';
+/** Je to veřejná (globálně směrovatelná) adresa? Cokoli nerozpoznaného = ne. */
+export function jeVerejnaIp(ip: string): boolean {
+  const druh = isIP(ip);
+  if (druh === 4) {
+    const n = cisloIpv4(ip);
+    return !ZAKAZANE_IPV4.some(([sit, maska]) => {
+      const velikost = 2 ** (32 - maska);
+      return Math.floor(n / velikost) === Math.floor(cisloIpv4(sit) / velikost);
+    });
+  }
+  if (druh !== 6) return false;
+  const s = skupinyIpv6(ip);
+  if (!s) return false;
+  // IPv4-mapped (::ffff:a.b.c.d) rozhoduje vložená IPv4
+  if (s.slice(0, 5).every((x) => x === 0) && s[5] === 0xffff) {
+    return jeVerejnaIp([s[6] >> 8, s[6] & 255, s[7] >> 8, s[7] & 255].join('.'));
+  }
+  // globální unicast je jen 2000::/3; tím odpadá ::, ::1, fc00::/7, fe80::/10, ff00::/8 i NAT64 64:ff9b::/96
+  if (s[0] >> 13 !== 1) return false;
+  if (s[0] === 0x2001 && s[1] < 0x200) return false; // 2001::/23 zvláštní účely (Teredo, ORCHID…)
+  if (s[0] === 0x2001 && s[1] === 0xdb8) return false; // dokumentace
+  if (s[0] === 0x2002) return false; // 6to4 – uvnitř může být privátní IPv4
+  if (s[0] === 0x3fff && s[1] < 0x1000) return false; // dokumentace 3fff::/20
+  return true;
+}
+
+/** Překlad jména na všechny jeho adresy (v testech se předává vlastní). */
+export type Resolver = (hostitel: string) => Promise<string[]>;
+const resolverDns: Resolver = async (h) => (await lookup(h, { all: true })).map((a) => a.address);
+
+const CHYBA_ADRESY = 'Odkaz vede na nepovolenou adresu';
+
+/**
+ * Smí server tuhle adresu stáhnout? Jen https na výchozím portu, bez přihlašovacích údajů a jen na veřejné IP adresy
+ * (stačí jediná neveřejná a odkaz se odmítne). Vrací rozebranou URL, jinak vyhodí chybu.
+ * `zaklad` = adresa, vůči které se vyhodnotí relativní přesměrování.
+ */
+export async function overitUrl(vstup: string, resolver: Resolver = resolverDns, zaklad?: URL): Promise<URL> {
+  let u: URL;
+  try {
+    u = new URL(vstup, zaklad);
+  } catch {
+    throw new Error('Neplatný odkaz');
+  }
+  if (u.protocol !== 'https:') throw new Error('Podporované jsou jen https odkazy');
+  if (u.port) throw new Error('Odkaz s vlastním portem není povolený');
+  if (u.username || u.password) throw new Error('Odkaz nesmí obsahovat přihlašovací údaje');
+  const host = u.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (!host || host === 'localhost' || host.endsWith('.localhost')) throw new Error(CHYBA_ADRESY);
+  let adresy: string[];
+  if (isIP(host)) adresy = [host];
+  else {
+    try {
+      adresy = await resolver(host);
+    } catch {
+      adresy = [];
+    }
+    if (!adresy.length) throw new Error('Server z odkazu se nepodařilo najít');
+  }
+  if (!adresy.every(jeVerejnaIp)) throw new Error(CHYBA_ADRESY);
+  return u;
+}
+
+const MAX_STAZENI = 25_000_000;
+const MAX_PRESMEROVANI = 3;
+const CAS_STAZENI_MS = 15_000;
+
+/** Přečte tělo po částech; po překročení limitu stahování přeruší (Content-Length může chybět nebo lhát). */
+export async function precistSLimitem(res: Response, max: number): Promise<ArrayBuffer> {
+  if (!res.body) return new ArrayBuffer(0);
+  const ctecka = res.body.getReader();
+  const casti: Uint8Array[] = [];
+  let celkem = 0;
+  for (;;) {
+    const { done, value } = await ctecka.read();
+    if (done) break;
+    celkem += value.byteLength;
+    if (celkem > max) {
+      await ctecka.cancel().catch(() => {});
+      throw new Error(`Soubor je moc velký (max. ${Math.floor(max / 1_000_000)} MB)`);
+    }
+    casti.push(value);
+  }
+  const vysledek = new Uint8Array(celkem);
+  let i = 0;
+  for (const c of casti) {
+    vysledek.set(c, i);
+    i += c.byteLength;
+  }
+  return vysledek.buffer;
+}
+
+/** Čeká na slib nejdéle do vypršení signálu (překlad DNS sám signál nepřijímá). */
+function doVyprseni<T>(slib: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const konec = () => reject(signal.reason);
+    if (signal.aborted) return konec();
+    signal.addEventListener('abort', konec, { once: true });
+    slib.then(resolve, reject).finally(() => signal.removeEventListener('abort', konec));
+  });
+}
+
+/**
+ * Stáhne soubor z internetu (knihovna, import z URL) – max. 25 MB, 15 s a 3 přesměrování; každý cíl se znovu ověří (overitUrl).
+ * `typ` je jen to, co server ohlásil (může být prázdný nebo lživý) – skutečný typ určuje detekovatTyp.
+ *
+ * Známé omezení: `fetch` si jméno přeloží znovu sám, takže mezi kontrolou DNS a spojením může útočník adresu přepnout
+ * (DNS rebinding). Úplné řešení by se muselo připojit přímo na ověřenou IP adresu, což `fetch` ve Vercel runtime
+ * jednoduše neumožňuje. Zneužití dál ztěžuje povinné https s platným certifikátem pro dané jméno.
+ */
+export async function stahnout(
+  url: string,
+  { resolver = resolverDns, nacist = fetch }: { resolver?: Resolver; nacist?: typeof fetch } = {},
+): Promise<{ data: ArrayBuffer; typ: string }> {
+  const signal = AbortSignal.timeout(CAS_STAZENI_MS);
+  try {
+    let cil = await doVyprseni(overitUrl(url, resolver), signal);
+    for (let presmerovani = 0; ; presmerovani++) {
+      const res = await nacist(cil, {
+        headers: { 'user-agent': 'dnd-scene/1.0 (soukromá aplikace pro hraní D&D)' },
+        redirect: 'manual',
+        signal,
+      });
+      if ([301, 302, 303, 307, 308].includes(res.status)) {
+        await res.body?.cancel().catch(() => {});
+        const kam = res.headers.get('location');
+        if (!kam) throw new Error(`Stažení selhalo (${res.status})`);
+        if (presmerovani >= MAX_PRESMEROVANI) throw new Error('Odkaz se přesměrovává příliš mnohokrát');
+        cil = await doVyprseni(overitUrl(kam, resolver, cil), signal);
+        continue;
+      }
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        throw new Error(`Stažení selhalo (${res.status})`);
+      }
+      const typ = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      return { data: await precistSLimitem(res, MAX_STAZENI), typ };
+    }
+  } catch (e) {
+    if (signal.aborted) throw new Error('Stažení trvalo příliš dlouho');
+    throw e;
+  }
+}
+
+/* ---------------------------------------------------------------- skutečný typ souboru */
+
+/** Různá jména téhož typu → jméno, které vrací detekovatTyp. */
+const STEJNE_TYPY: Record<string, string> = {
+  'audio/mp3': 'audio/mpeg',
+  'audio/x-m4a': 'audio/mp4',
+  'audio/m4a': 'audio/mp4',
+  'audio/x-wav': 'audio/wav',
+};
+
+export const PRIPONY_ZVUKU: Record<string, string> = {
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/aac': 'aac',
+  'audio/wav': 'wav',
+  'audio/ogg': 'ogg',
+};
+
+/** Začíná text (po XML deklaraci, komentářích a DOCTYPE) značkou <svg>? */
+function jeSvg(b: Uint8Array): boolean {
+  let t = new TextDecoder().decode(b.subarray(0, 65_536)).trimStart();
+  for (;;) {
+    let konec: number;
+    if (t.startsWith('<?')) konec = t.indexOf('?>') + 2;
+    else if (t.startsWith('<!--')) konec = t.indexOf('-->', 4) + 3;
+    else if (/^<!doctype\s/i.test(t)) {
+      const zavorka = t.indexOf('>');
+      const podmnozina = t.indexOf('[');
+      konec = podmnozina >= 0 && podmnozina < zavorka ? t.indexOf('>', t.indexOf(']', podmnozina) + 1) + 1 : zavorka + 1;
+    } else return /^<(\w+:)?svg[\s/>]/.test(t);
+    if (konec < 4) return false; // neukončená deklarace nebo komentář
+    t = t.slice(konec).trimStart();
+  }
+}
+
+/** Typ souboru podle obsahu (magické bajty) bez ohledu na to, co tvrdí hlavička nebo přípona. Neznámý obsah = null. */
+export function detekovatTyp(buf: ArrayBuffer): string | null {
+  const b = new Uint8Array(buf);
+  const text = (od: number, delka: number) => String.fromCharCode(...b.subarray(od, od + delka));
+  if (text(0, 8) === '\x89PNG\r\n\x1a\n') return 'image/png';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (/^GIF8[79]a/.test(text(0, 6))) return 'image/gif';
+  if (text(0, 4) === 'RIFF' && text(8, 4) === 'WEBP') return 'image/webp';
+  if (/^(RIFF|RF64)$/.test(text(0, 4)) && text(8, 4) === 'WAVE') return 'audio/wav';
+  if (text(0, 4) === 'OggS') return 'audio/ogg';
+  // kontejner MP4; AVIF a HEIC používají stejný, ale jsou to obrázky
+  if (text(4, 4) === 'ftyp') return /^(avi[fs]|he[iv][a-z]|mi[fa]1|msf1)$/.test(text(8, 4)) ? null : 'audio/mp4';
+  if (text(0, 4) === 'ADIF') return 'audio/aac';
+  // značka ID3 bývá před MP3, výjimečně i před AAC – rozhodne první rámec za ní
+  const id3 = text(0, 3) === 'ID3' && b.length >= 10;
+  const i = id3 ? 10 + ((b[6] & 127) << 21) + ((b[7] & 127) << 14) + ((b[8] & 127) << 7) + (b[9] & 127) : 0;
+  if (b[i] === 0xff && (b[i + 1] & 0xf6) === 0xf0) return 'audio/aac'; // ADTS (vrstva 00)
+  if (id3) return 'audio/mpeg';
+  // rámec MPEG: synchronizace, platná verze, vrstva II/III, platný datový tok a vzorkovací frekvence
+  if (b[0] === 0xff && (b[1] & 0xe0) === 0xe0 && (b[1] & 0x18) !== 0x08) {
+    const vrstva = b[1] & 0x06;
+    if ((vrstva === 0x02 || vrstva === 0x04) && b[2] >> 4 !== 15 && (b[2] & 0x0c) !== 0x0c) return 'audio/mpeg';
+  }
+  return jeSvg(b) ? 'image/svg+xml' : null;
+}
+
+/** Odpovídá ohlášený typ skutečnému obsahu? */
+export function typSedi(ohlaseny: string, skutecny: string | null): boolean {
+  return skutecny !== null && (STEJNE_TYPY[ohlaseny] ?? ohlaseny) === skutecny;
+}
+
+/**
+ * Typ staženého zvuku podle obsahu. Vyhodí chybu, když to zvuk není nebo když server ohlásil jiný známý typ;
+ * neurčité hlášení (prázdné, application/octet-stream…) nevadí.
+ */
+export function overitTypZvuku(ohlaseny: string, data: ArrayBuffer): string {
+  const skutecny = detekovatTyp(data);
+  if (!skutecny || !PRIPONY_ZVUKU[skutecny]) throw new Error('Odkaz nevede na podporovaný zvuk');
+  const o = STEJNE_TYPY[ohlaseny] ?? ohlaseny;
+  if ((PRIPONY_ZVUKU[o] || PRIPONY_OBRAZKU[o]) && o !== skutecny) throw new Error('Obsah zvuku neodpovídá ohlášenému typu');
+  return skutecny;
+}
+
+const MAX_ROZMER = 20_000;
+
+/** Rozměry nahraného obrázku: ze souboru; hodnoty od klienta (jen celá čísla 1–20000) jsou záloha, když je ze souboru zjistit nejde. */
+export function rozmeryNahravky(data: ArrayBuffer, sirka: string | null, vyska: string | null): { sirka: number; vyska: number } | null {
+  try {
+    const r = rozmeryObrazku(data);
+    if (r && r.sirka > 0 && r.vyska > 0) return r;
+  } catch {
+    /* useknutá hlavička */
+  }
+  const s = nezapornyInt(sirka, 0);
+  const v = nezapornyInt(vyska, 0);
+  return s > 0 && v > 0 && s <= MAX_ROZMER && v <= MAX_ROZMER ? { sirka: s, vyska: v } : null;
 }
 
 export const PRIPONY_OBRAZKU: Record<string, string> = {
