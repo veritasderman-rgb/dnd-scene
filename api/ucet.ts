@@ -403,6 +403,12 @@ export async function POST(req: Request) {
     // druhý kód téže zprávy (odkaz ↔ šestimístný kód) už nesmí jít použít
     if (r[0].ucel === 'prihlaseni') await db`UPDATE ucet_kody SET pouzito = now() WHERE email = ${r[0].email} AND ucel = 'prihlaseni' AND pouzito IS NULL`;
     // kdo otevřel odkaz z e-mailu, ten e-mail ovládá
+    // první ověření z prohlížeče, který k účtu přihlášený není: heslo i relace mohl založit někdo jiný, proto přestanou platit
+    const prihlaseny = await ucetZPozadavku(req);
+    if (prihlaseny?.id !== r[0].ucetId) {
+      const zruseno = (await db`UPDATE ucty SET heslo_hash = NULL, overen = true WHERE id = ${r[0].ucetId} AND NOT overen RETURNING id`) as { id: string }[];
+      if (zruseno.length) await db`DELETE FROM relace WHERE ucet_id = ${r[0].ucetId}`;
+    }
     await db`UPDATE ucty SET overen = true WHERE id = ${r[0].ucetId}`;
     return prihlasit(req, r[0].ucetId, { overeno: true });
   }
