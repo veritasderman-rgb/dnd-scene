@@ -10,14 +10,19 @@ import { VYCHOZI_RYCHLOST, delkaTrasy, maxPohyb, metryText, novyTah, overitTrasu
 const bezDiakritiky = (s: string | null | undefined) =>
   (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
-/** GET /api/mapa?id=MAPA — celá mapa (mřížka, mlha, žetony). Čte i televize, proto bez přihlášení (u vlastněných dobrodružství bez skrytých žetonů). */
+/**
+ * GET /api/mapa?id=MAPA&stul=STUL — celá mapa (mřížka, mlha, žetony). Čte i televize, proto bez přihlášení (u vlastněných dobrodružství bez skrytých žetonů).
+ * Bez přístupu PJ je potřeba znát i id dobrodružství, kterému mapa patří (čísla map jdou po sobě).
+ */
 export async function GET(req: Request) {
   const id = Number(parametr(req, 'id'));
   if (!id) return chyba('Chybí id');
   const mapa = await nacistMapu(id);
   if (!mapa) return chyba('Mapa neexistuje', 404);
   const v = (await sql()`SELECT vlastnik FROM stoly WHERE id = ${mapa.stulId}`) as { vlastnik: string | null }[];
-  if (v[0]?.vlastnik && !(await smiVidetVse(req, mapa.stulId, v[0].vlastnik))) return json(verejnaMapa(mapa));
+  const jePj = await smiVidetVse(req, mapa.stulId, v[0]?.vlastnik ?? null);
+  if (!jePj && parametr(req, 'stul') !== mapa.stulId) return chyba('Mapa neexistuje', 404);
+  if (v[0]?.vlastnik && !jePj) return json(verejnaMapa(mapa));
   return json(mapa);
 }
 

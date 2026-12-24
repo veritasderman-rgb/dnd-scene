@@ -231,7 +231,7 @@ export default function Tv({ id }: { id: string }) {
           if (sl.rezim === 'mapa' && sl.mapa != null && s.aktivniMapa?.id !== sl.mapa) {
             const mapaId = sl.mapa;
             api
-              .mapa(mapaId)
+              .mapa(mapaId, id)
               .then((m) => {
                 const ted = stulRef.current;
                 if (!ted) return;

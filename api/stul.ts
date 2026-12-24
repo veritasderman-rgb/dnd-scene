@@ -104,6 +104,8 @@ export async function PATCH(req: Request) {
   const klice = Object.keys(zmena) as (keyof Stav)[];
   if (!klice.length || klice.some((k) => !KLICE_STAVU.has(k))) return chyba('Neznámý klíč stavu');
   const jenInfo = klice.length === 1 && klice[0] === 'info';
+  // zápis bez přihlášení: jen malý objekt (název skladby, stav TV)
+  if (jenInfo && (!zmena.info || typeof zmena.info !== 'object' || Array.isArray(zmena.info) || JSON.stringify(zmena.info).length > 2000)) return chyba('Neplatná data');
   if (!jenInfo) {
     const zamitnuto = await overitPristup(req, id);
     if (zamitnuto) return zamitnuto;

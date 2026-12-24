@@ -157,7 +157,8 @@ export const api = {
     volat<{ id: number }>(`/api/stul?id=${id}&akce=video`, { method: 'POST', body: JSON.stringify({ url, nazev }) }),
 
   /* ---------------------------------------------------------------- mapy */
-  mapa: (mapaId: number) => volat<Mapa>(`/api/mapa?id=${mapaId}`),
+  /** `stulId` musí poslat TV a hráči (bez přihlášení PJ server jinak mapu nevydá). */
+  mapa: (mapaId: number, stulId?: string) => volat<Mapa>(`/api/mapa?id=${mapaId}${stulId ? `&stul=${encodeURIComponent(stulId)}` : ''}`),
   /** Pošli jen klíče, které se mění; každý se přepíše celý (např. celé pole tokeny). */
   zmenitMapu: (mapaId: number, zmena: Partial<Pick<Mapa, 'nazev' | 'mrizka' | 'mlha' | 'tokeny' | 'pohled' | 'steny' | 'dynamika' | 'doplnky'>>, seq?: number) =>
     zmenitMapuSKanalem(mapaId, zmena, seq),
