@@ -1,4 +1,4 @@
-import { chyba, json, nahodneId, overitPristup, parametr, sql, zapsatDenik, zvysitVerzi } from './_lib.js';
+import { chyba, json, nahodneId, overitPristup, parametr, prekrocenLimit, sql, zapsatDenik, zvysitVerzi } from './_lib.js';
 import type { Ucastnik } from '../src/types.js';
 
 function odkaz(req: Request, stul: string, klic: string) {
@@ -146,7 +146,7 @@ export async function POST(req: Request) {
 
   if (akce === 'pozvat') {
     // účet hosta (zkoušení bez registrace) nesmí rozesílat e-maily
-    const vl = (await db`SELECT u.host FROM stoly s JOIN ucty u ON u.id = s.vlastnik WHERE s.id = ${stul}`) as { host: boolean }[];
+    const vl = (await db`SELECT u.host, s.vlastnik FROM stoly s JOIN ucty u ON u.id = s.vlastnik WHERE s.id = ${stul}`) as { host: boolean; vlastnik: string }[];
     if (vl[0]?.host) return chyba('Pozvánky e-mailem jsou dostupné po registraci. Odkaz hráči můžeš zkopírovat nebo ukázat jako QR kód.', 403);
     const klicApi = process.env.RESEND_API_KEY;
     if (!klicApi) return chyba('Odesílání e-mailů není nastavené (chybí RESEND_API_KEY ve Vercelu)', 503);
@@ -157,6 +157,10 @@ export async function POST(req: Request) {
     const vyber = hraci.filter((h) => !ids || ids.includes(Number(h.id)));
     const vysledky: { id: number; ok: boolean; chyba?: string }[] = [];
     for (const h of vyber) {
+      if ((await prekrocenLimit(`pozvanka-na:${h.email.toLowerCase()}`, 5, 3600)) || (await prekrocenLimit(`pozvanky:${vl[0]?.vlastnik ?? stul}`, 60, 3600))) {
+        vysledky.push({ id: Number(h.id), ok: false, chyba: 'Příliš mnoho e-mailů za poslední hodinu. Zkuste to později.' });
+        continue;
+      }
       const url = odkaz(req, stul, h.klic);
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',

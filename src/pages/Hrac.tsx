@@ -219,7 +219,7 @@ function PohledHrace({ id, klic, ja, onMoznaPresun }: { id: string; klic: string
     }
     let zruseno = false;
     api
-      .mapa(stav.mapa)
+      .mapa(stav.mapa, id)
       .then((m) => {
         if (!zruseno) setZalozniMapa(m);
       })

@@ -266,7 +266,8 @@ export async function POST(req: Request) {
     if (n[0].nepritelId != null) {
       const r = (await db`
         INSERT INTO nepratele (stul_id, nazev, zaklad, uprava, staty, obrazek, kategorie, poznamky)
-        SELECT ${cil}, nazev, zaklad, uprava, staty, obrazek, kategorie, poznamky FROM nepratele WHERE id = ${n[0].nepritelId}
+        SELECT ${cil}, nazev, zaklad, uprava, staty, obrazek, kategorie, poznamky FROM nepratele
+        WHERE id = ${n[0].nepritelId} AND stul_id IN (SELECT id FROM stoly WHERE kampan_id = ${kampan.id})
         RETURNING id`) as { id: number }[];
       nepritel = r[0] ? Number(r[0].id) : null;
     }

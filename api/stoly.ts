@@ -1,5 +1,5 @@
 import {
-  chyba, json, nahodneId, overitPristupKampan, overitPuvod, parametr, pristupKeStulu, smazatDobrodruzstvi, sql, ucetZPozadavku,
+  chyba, json, nahodneId, overitPristupKampan, overitPuvod, parametr, prekrocenLimit, pristupKeStulu, smazatDobrodruzstvi, sql, ucetZPozadavku,
 } from './_lib.js';
 import { emailHtml, postaNastavena, poslatEmail, zakladUrl } from './_posta.js';
 import { hostNesmi, hostVstup, jeHost, konecHosta, MAX_STOLU_HOSTA, NelzeZalozit, ukazkaUctu, vlozitStul, vytvoritUkazku } from './_ukazka.js';
@@ -65,6 +65,10 @@ export async function POST(req: Request) {
     const email = String(telo.email || '').trim().toLowerCase().slice(0, 200);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return chyba('Zadejte platný e-mail');
     if (email === p.ucet?.email) return chyba('Vlastníka není potřeba přidávat');
+    // pozvánka posílá e-mail na zadanou adresu: omezíme počet za hodinu na účet i na příjemce
+    if ((await prekrocenLimit(`pozvanka:${p.vlastnik}`, 20, 3600)) || (await prekrocenLimit(`pozvanka-na:${email}`, 5, 3600))) {
+      return chyba('Příliš mnoho pozvánek za poslední hodinu. Zkuste to později.', 429);
+    }
     const ucty = (await db`SELECT id, jmeno, overen FROM ucty WHERE email = ${email}`) as { id: string; jmeno: string; overen: boolean }[];
     const st = (await db`SELECT nazev FROM stoly WHERE id = ${stul}`) as { nazev: string }[];
     const nazev = st[0]?.nazev ?? '';
