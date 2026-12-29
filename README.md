@@ -17,7 +17,7 @@ Omezení:
 
 ## Architektura
 
-- **Frontend:** Vite + React + TypeScript (`src/`), jednoduchý router podle cesty v `src/App.tsx`, stránky se načítají až podle potřeby. Cesty: `/`, `/tv/:id`, `/ovladac/:id`, `/mapa/:id[/:mapaId]`, `/boj/:id`, `/hrac/:id?k=…`, `/knihovna/:id`, `/bestiar/:id`, `/generator/:id`, `/nastenka/:id`, `/kampan/:id`, `/navod`, `/ucet`, `/sprava`, `/zasady`.
+- **Frontend:** Vite + React + TypeScript (`src/`), jednoduchý router podle cesty v `src/App.tsx`, stránky se načítají až podle potřeby. Cesty: `/`, `/tv/:id`, `/ovladac/:id`, `/mapa/:id[/:mapaId]`, `/boj/:id`, `/hrac/:id?k=…`, `/knihovna/:id`, `/bestiar/:id`, `/generator/:id`, `/nastenka/:id`, `/kampan/:id`, `/sidlo/:kampan`, `/navod`, `/ucet`, `/sprava`, `/zasady`.
 - **API:** Vercel Functions v `api/` (handlery nad Web `Request` a `Response`), region fra1. `vercel.json` nastavuje bezpečnostní hlavičky a denní cron záloh.
 
   | Soubor | Obsah |
@@ -74,7 +74,7 @@ Testy jsou vedle zdrojů (`src/**/*.test.ts`, `api/**/*.test.ts`), běží v pro
 
 **Repozitář neobsahuje kompletní schéma.** Skripty v `scripts/migrace-*.ts` jsou aditivní (dají se spouštět opakovaně) a předpokládají, že základní tabulky už existují. Prázdnou databázi proto jen z repozitáře založit nejde.
 
-Pořadí migrací (`npx tsx scripts/<soubor>`): `migrace-kampane.ts`, `migrace-ucty.ts`, `migrace-knihovna-ux.ts`, `migrace-sprava.ts`, `migrace-host.ts`, `migrace-ukazka.ts`. Seedovací skripty `seed-*.ts` plní bestiář, kouzla a knihovnu (dva z nich přidávají i sloupce).
+Pořadí migrací (`npx tsx scripts/<soubor>`): `migrace-kampane.ts`, `migrace-ucty.ts`, `migrace-knihovna-ux.ts`, `migrace-sprava.ts`, `migrace-host.ts`, `migrace-ukazka.ts`, `migrace-sidlo.ts`. Seedovací skripty `seed-*.ts` plní bestiář, kouzla a knihovnu (dva z nich přidávají i sloupce).
 
 ### Tabulky, které zakládají migrace
 
@@ -83,6 +83,7 @@ Přesné typy, omezení a indexy jsou v uvedených skriptech.
 | Tabulka | Obsah | Skript |
 |---|---|---|
 | `kampane` | kampaně (název, popis, aktivní dobrodružství, vlastník) | `migrace-kampane.ts`, `migrace-ucty.ts` |
+| `sidla` | sídlo družiny (jeden JSON dokument na kampaň, mění se jen přes `src/sidlo/pravidla.ts`; do záloh dobrodružství se neukládá) | `migrace-sidlo.ts` |
 | `ucty` | účty Pánů jeskyně (e-mail, hash hesla, ověření, kvóta, blokace, host) | `migrace-ucty.ts`, `migrace-sprava.ts`, `migrace-host.ts` |
 | `relace` | přihlášené relace (hash tokenu, platnost, zařízení) | `migrace-ucty.ts` |
 | `ucet_kody` | jednorázové kódy (přihlášení, ověření, heslo, pozvánka) | `migrace-ucty.ts` |

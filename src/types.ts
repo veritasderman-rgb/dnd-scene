@@ -959,6 +959,15 @@ export interface KampanDetail {
   nepratele: NepritelKampane[];
 }
 
+/** Sídlo družiny spolu s herním datem, podle kterého se počítají stavby. */
+export interface OdpovedSidla {
+  sidlo: import('./sidlo/pravidla.js').Sidlo | null;
+  verze: number;
+  cas: HerniCas;
+  /** pořadí herního dne (viz poradiDne) */
+  den: number;
+}
+
 export interface ZaznamKroniky extends ZaznamDeniku {
   stulId: string;
   stulNazev: string;

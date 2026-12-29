@@ -478,6 +478,14 @@ export const apiKampane = {
     volat<{ id: number }>('/api/kampane?akce=prevzitNpc', { method: 'POST', body: JSON.stringify({ kampan, npc, do: cil }) }),
   prevzitNepratele: (kampan: string, ids: number[], cil: string) =>
     volat<{ pocet: number }>('/api/kampane?akce=prevzitNepratele', { method: 'POST', body: JSON.stringify({ kampan, ids, do: cil }) }),
+  sidlo: (kampan: string) => volat<import('./types').OdpovedSidla>(`/api/kampane?id=${encodeURIComponent(kampan)}&sidlo`),
+  zalozitSidlo: (kampan: string, nazev: string) =>
+    volat<import('./types').OdpovedSidla>('/api/kampane?akce=zalozitSidlo', { method: 'POST', body: JSON.stringify({ kampan, nazev }) }),
+  zmenitSidlo: (kampan: string, zmena: import('./sidlo/pravidla').AkceSidla) =>
+    volat<import('./types').OdpovedSidla>('/api/kampane?akce=sidlo', { method: 'POST', body: JSON.stringify({ kampan, zmena }) }),
+  /** Posune herní datum dobrodružství, kde je družina. */
+  posunoutCas: (kampan: string, dnu: number) =>
+    volat<import('./types').OdpovedSidla>('/api/kampane?akce=posunoutCas', { method: 'POST', body: JSON.stringify({ kampan, dnu }) }),
   /** Nové dobrodružství rovnou v kampani. */
   noveDobrodruzstvi: (kampanId: string, nazev: string) =>
     volat<{ id: string; nazev: string }>('/api/stoly', { method: 'POST', body: JSON.stringify({ nazev, kampanId }) }),

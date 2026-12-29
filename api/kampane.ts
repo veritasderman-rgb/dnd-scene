@@ -1,6 +1,10 @@
 import { chyba, json, nahodneId, overitPristup, overitPristupKampan, overitPuvod, parametr, sql, ucetZPozadavku, zapsatDenik } from './_lib.js';
 import type { ClenDruziny, DobrodruzstviKampane, KampanDetail, KampanPrehled, NepritelKampane, NpcKampane, ZaznamKroniky } from '../src/types.js';
-import { popisData } from '../src/harptos.js';
+import { popisData, poradiDne, posunoutDatum } from '../src/harptos.js';
+import { vychoziStav } from '../src/types.js';
+import type { HerniCas } from '../src/types.js';
+import { noveSidlo, provest } from '../src/sidlo/pravidla.js';
+import type { AkceSidla, Sidlo } from '../src/sidlo/pravidla.js';
 
 /*
  * Kampaň = skupina dobrodružství, mezi kterými putuje jedna družina.
@@ -60,12 +64,51 @@ function dulezity(z: { typ: string; text: string; data: Record<string, unknown> 
   return true;
 }
 
+/* ------------------------------------------------------------------ sídlo družiny */
+
+/** Herní čas kampaně = čas dobrodružství, kde je právě družina. */
+async function casKampane(db: Db, stul: string | null): Promise<HerniCas> {
+  if (!stul) return vychoziStav.cas;
+  const r = (await db`SELECT stav->'cas' AS cas FROM stoly WHERE id = ${stul}`) as { cas: Partial<HerniCas> | null }[];
+  return { ...vychoziStav.cas, ...(r[0]?.cas ?? {}) };
+}
+
+async function nacistSidlo(db: Db, kampan: string) {
+  const r = (await db`SELECT data, verze FROM sidla WHERE kampan_id = ${kampan}`) as { data: Sidlo; verze: number }[];
+  return r[0] ?? null;
+}
+
+async function odpovedSidla(db: Db, kampan: KampanDetail['kampan']) {
+  const [r, cas] = await Promise.all([nacistSidlo(db, kampan.id), casKampane(db, kampan.aktivniStul)]);
+  return { sidlo: r?.data ?? null, verze: r?.verze ?? 0, cas, den: poradiDne(cas) };
+}
+
+/** Změna sídla: pravidla počítá `provest`, zápis projde jen nad verzí, ze které se počítalo (souběžná změna = zkusit znovu). */
+async function zmenitSidlo(db: Db, kampan: KampanDetail['kampan'], akce: AkceSidla): Promise<Response> {
+  const cas = await casKampane(db, kampan.aktivniStul);
+  const okolnosti = { den: poradiDne(cas), datum: popisData(cas.rok, cas.mesic, cas.den, cas.svatek), kdy: new Date().toISOString(), noveId: () => nahodneId(8) };
+  for (let pokus = 0; pokus < 5; pokus++) {
+    const r = await nacistSidlo(db, kampan.id);
+    if (!r) return chyba('Kampaň zatím nemá sídlo', 404);
+    const v = provest(r.data, akce, okolnosti);
+    if (!v.ok) return chyba(v.chyba);
+    const zapsano = (await db`
+      UPDATE sidla SET data = ${JSON.stringify(v.sidlo)}::jsonb, verze = verze + 1, upraveno = now()
+      WHERE kampan_id = ${kampan.id} AND verze = ${r.verze} RETURNING verze`) as { verze: number }[];
+    if (!zapsano.length) continue;
+    if (kampan.aktivniStul) for (const t of v.zapisy) await zapsatDenik(kampan.aktivniStul, 'kampan', `${t} (${okolnosti.datum})`);
+    return json({ sidlo: v.sidlo, verze: zapsano[0].verze, cas, den: okolnosti.den });
+  }
+  return chyba('Sídlo se právě mění odjinud, zkus to znovu', 409);
+}
+
 /* ------------------------------------------------------------------ GET */
 
 /**
  * GET /api/kampane — seznam kampaní (dobrodružství, družina).
  * GET /api/kampane?id=K — detail: dobrodružství s počty, družina, NPC a nepřátelé napříč kampaní.
  * GET /api/kampane?id=K&denik[&od=ISO][&stul=S][&vse=1] — společný deník kampaně po stránkách (nejnovější první).
+ * GET /api/kampane?id=K&sidlo — sídlo družiny a herní datum.
  * GET /api/kampane?id=K&kronika — kronika kampaně jako Markdown ke stažení.
  */
 export async function GET(req: Request) {
@@ -93,6 +136,7 @@ export async function GET(req: Request) {
   if (!kampan) return chyba('Kampaň neexistuje', 404);
 
   if (parametr(req, 'kronika') !== null) return kronika(db, kampan);
+  if (parametr(req, 'sidlo') !== null) return json(await odpovedSidla(db, kampan));
 
   if (parametr(req, 'denik') !== null) {
     const od = parametr(req, 'od');
@@ -152,6 +196,9 @@ export async function GET(req: Request) {
  * POST /api/kampane?akce=odebrat { kampan, stul } — vyjme dobrodružství (když tam byla družina, přesune se do jiného dobrodružství kampaně).
  * POST /api/kampane?akce=aktivni { kampan, stul } — družina se přesouvá do dobrodružství (přenese se herní čas).
  * POST /api/kampane?akce=prevzitNpc { kampan, npc, do } — kopie NPC (i s navázaným nepřítelem) do jiného dobrodružství kampaně.
+ * POST /api/kampane?akce=zalozitSidlo { kampan, nazev } — sídlo družiny (začíná jako ruina, o kterou se bojuje).
+ * POST /api/kampane?akce=sidlo { kampan, zmena } — změna sídla (viz AkceSidla v src/sidlo/pravidla.ts).
+ * POST /api/kampane?akce=posunoutCas { kampan, dnu } — posune herní datum tam, kde je družina.
  * POST /api/kampane?akce=prevzitNepratele { kampan, ids, do } — kopie vlastních nepřátel do jiného dobrodružství kampaně.
  */
 export async function POST(req: Request) {
@@ -293,6 +340,39 @@ export async function POST(req: Request) {
       ORDER BY n.id RETURNING id`) as { id: number }[];
     if (r.length) await zvysitVerzi(db, cil);
     return json({ pocet: r.length });
+  }
+
+  if (akce === 'zalozitSidlo') {
+    const s = noveSidlo(() => nahodneId(8), String(telo.nazev ?? '').trim().slice(0, 120) || undefined);
+    await db`INSERT INTO sidla (kampan_id, data) VALUES (${kampan.id}, ${JSON.stringify(s)}::jsonb) ON CONFLICT (kampan_id) DO NOTHING`;
+    return json(await odpovedSidla(db, kampan));
+  }
+
+  if (akce === 'sidlo') {
+    if (!telo.zmena || typeof telo.zmena !== 'object') return chyba('Chybí změna');
+    return zmenitSidlo(db, kampan, telo.zmena as AkceSidla);
+  }
+
+  if (akce === 'posunoutCas') {
+    const dnu = Math.round(Number(telo.dnu));
+    if (!Number.isFinite(dnu) || dnu < 1 || dnu > 1000) return chyba('Zadej počet dní od 1 do 1000');
+    if (!kampan.aktivniStul) return chyba('Družina zatím není v žádném dobrodružství');
+    // zápis projde jen nad datem, ze kterého se počítalo; dva posuny naráz se tak sečtou a změna z ovladače se nepřepíše
+    let cas: HerniCas | null = null;
+    for (let pokus = 0; pokus < 5 && !cas; pokus++) {
+      const r = (await db`SELECT stav->'cas' AS cas FROM stoly WHERE id = ${kampan.aktivniStul}`) as { cas: Partial<HerniCas> | null }[];
+      if (!r[0]) return chyba('Dobrodružství neexistuje', 404);
+      const novy = posunoutDatum({ ...vychoziStav.cas, ...(r[0].cas ?? {}) }, dnu);
+      const zapsano = await db`
+        UPDATE stoly SET stav = stav || jsonb_build_object('cas', ${JSON.stringify(novy)}::jsonb), verze = verze + 1, upraveno = now()
+        WHERE id = ${kampan.aktivniStul} AND stav->'cas' IS NOT DISTINCT FROM ${r[0].cas ? JSON.stringify(r[0].cas) : null}::jsonb RETURNING id`;
+      if (zapsano.length) cas = novy;
+    }
+    if (!cas) return chyba('Datum se právě mění odjinud, zkus to znovu', 409);
+    await zapsatDenik(kampan.aktivniStul, 'cas', `Uplynulo ${dnu} dní v sídle: ${popisData(cas.rok, cas.mesic, cas.den, cas.svatek)}`);
+    // dostavěné místnosti se rovnou označí
+    const r = await nacistSidlo(db, kampan.id);
+    return r ? zmenitSidlo(db, kampan, { co: 'srovnat' }) : json(await odpovedSidla(db, kampan));
   }
 
   return chyba('Neznámá akce');
