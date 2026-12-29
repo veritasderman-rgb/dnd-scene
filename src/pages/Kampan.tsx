@@ -10,6 +10,7 @@ import PostavyKampane from '../kampan/Postavy';
 import NeprateleKampane from '../kampan/Nepratele';
 import PolozitDruzinu from '../kampan/PolozitDruzinu';
 import KronikaKampane from '../kampan/Kronika';
+import OdkazSidla from '../sidlo/OdkazSidla';
 import { AvataryDruziny } from '../kampan/spolecne';
 import '../spolecne/spolecne.css';
 import './ovladac.css';
@@ -199,6 +200,8 @@ export default function Kampan({ id }: { id: string }) {
           </div>
         </section>
 
+        <OdkazSidla kampan={kampan.id} />
+
         <div className="km-mrizka">
           <DobrodruzstviKampane c={ctx} samostatna={samostatna} />
           <DruzinaKampane c={ctx} />
@@ -246,7 +249,7 @@ export default function Kampan({ id }: { id: string }) {
             <h3 id="km-zrusit-nadpis">Zrušit kampaň?</h3>
             <p>
               Kampaň <b>„{kampan.nazev}“</b> zmizí, ale <b>dobrodružství ani hráči se nesmažou</b> – dobrodružství budou samostatná a hráči družiny zůstanou v dobrodružství, kde je družina teď
-              {aktivni ? ` (${aktivni.nazev})` : ''}.
+              {aktivni ? ` (${aktivni.nazev})` : ''}. Sídlo družiny se smaže.
             </p>
             <div className="dm-dialog-tl">
               <button type="button" className="dm-tl" disabled={pracuje} onClick={() => setZrusit(false)} autoFocus>

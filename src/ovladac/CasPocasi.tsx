@@ -1,9 +1,7 @@
-import { jePrestupny, MESICE_HARPTOS, popisData, SVATKY_HARPTOS } from '../harptos';
+import { denDopredu, jePrestupny, MESICE_HARPTOS, mesicSvatku, popisData, SHIELDMEET, SVATKY_HARPTOS } from '../harptos';
 import type { HerniCas, Pocasi } from '../types';
 import { haptika, Posuvnik, Prepinac, Sekce } from './Komponenty';
 import type { Ctx } from './Komponenty';
-
-const SHIELDMEET = 'Shieldmeet (Setkání štítů)';
 
 const POCASI: { klic: Pocasi; popisek: string; ikona: string }[] = [
   { klic: 'jasno', popisek: 'Jasno', ikona: '☀️' },
@@ -17,25 +15,6 @@ const POCASI: { klic: Pocasi; popisek: string; ikona: string }[] = [
 ];
 
 /** Měsíc, za kterým svátek následuje. */
-function mesicSvatku(svatek: string): number {
-  if (svatek === SHIELDMEET) return 6;
-  const e = Object.entries(SVATKY_HARPTOS).find(([, n]) => n === svatek || n.split(' ')[0] === svatek.split(' ')[0]);
-  return e ? Number(e[0]) : 0;
-}
-
-/** Posune datum o jeden den dopředu. */
-function denDopredu(t: HerniCas): HerniCas {
-  if (t.svatek) {
-    if (t.svatek.startsWith('Midsummer') && jePrestupny(t.rok)) return { ...t, svatek: SHIELDMEET, mesic: 6 };
-    const m = mesicSvatku(t.svatek) + 1;
-    return m > 11 ? { ...t, svatek: null, mesic: 0, den: 1, rok: t.rok + 1 } : { ...t, svatek: null, mesic: m, den: 1 };
-  }
-  if (t.den < 30) return { ...t, den: t.den + 1 };
-  if (SVATKY_HARPTOS[t.mesic]) return { ...t, svatek: SVATKY_HARPTOS[t.mesic] };
-  if (t.mesic >= 11) return { ...t, mesic: 0, den: 1, rok: t.rok + 1 };
-  return { ...t, mesic: t.mesic + 1, den: 1 };
-}
-
 export function posunoutCas(t: HerniCas, hodin: number): HerniCas {
   let r = { ...t, hodina: t.hodina + hodin };
   while (r.hodina >= 24) {

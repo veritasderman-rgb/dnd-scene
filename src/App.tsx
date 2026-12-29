@@ -12,6 +12,7 @@ const Generator = lazy(() => import('./pages/Generator'));
 const Nastenka = lazy(() => import('./pages/Nastenka'));
 const Navod = lazy(() => import('./pages/Navod'));
 const Kampan = lazy(() => import('./pages/Kampan'));
+const SidloDruziny = lazy(() => import('./pages/Sidlo'));
 const Boj = lazy(() => import('./pages/Boj'));
 const Ucet = lazy(() => import('./pages/Ucet'));
 const Zasady = lazy(() => import('./pages/Zasady'));
@@ -21,7 +22,7 @@ function Nacitani() {
   return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--zlato)', fontSize: 28 }}>✦</div>;
 }
 
-/** Jednoduchý router podle cesty: /, /navod, /tv/:id, /ovladac/:id, /mapa/:id[/:mapaId], /knihovna/:id, /bestiar/:id, /hrac/:id?k=…, /generator/:id, /nastenka/:id, /kampan/:id, /boj/:id, /ucet, /zasady, /sprava */
+/** Jednoduchý router podle cesty: /, /navod, /tv/:id, /ovladac/:id, /mapa/:id[/:mapaId], /knihovna/:id, /bestiar/:id, /hrac/:id?k=…, /generator/:id, /nastenka/:id, /kampan/:id, /sidlo/:kampan, /boj/:id, /ucet, /zasady, /sprava */
 export default function App() {
   const casti = location.pathname.split('/').filter(Boolean);
   let stranka: React.ReactNode = null;
@@ -35,6 +36,7 @@ export default function App() {
   else if (casti[0] === 'nastenka' && casti[1]) stranka = <Nastenka id={casti[1]} />;
   else if (casti[0] === 'navod') stranka = <Navod />;
   else if (casti[0] === 'kampan' && casti[1]) stranka = <Kampan id={casti[1]} />;
+  else if (casti[0] === 'sidlo' && casti[1]) stranka = <SidloDruziny id={casti[1]} />;
   else if (casti[0] === 'boj' && casti[1]) stranka = <Boj id={casti[1]} />;
   else if (casti[0] === 'ucet') stranka = <Ucet />;
   else if (casti[0] === 'zasady') stranka = <Zasady />;
