@@ -63,6 +63,15 @@ describe('sídlo', () => {
     s = krok(s, { co: 'ukol', id: m().id, hotov: true });
     expect(jeDostaveno(m(), 310, s.tempo)).toBe(true);
   });
+  it('splněný úkol i změna tempa rovnou dokončí stavbu, které už nic nezbývá', () => {
+    const zaklad = krok(dobyte(), { co: 'stavet', klic: 'dilna' }, 300);
+    const id = zaklad.mistnosti.at(-1)!.id;
+    const poUkolu = krok(zaklad, { co: 'ukol', id, hotov: true }, 310);
+    expect(poUkolu.mistnosti.at(-1)!.stav).toBe('hotovo');
+    expect(prekazka(poUkolu, polozka('knihovna')!)).toBeNull();
+    expect(krok(zaklad, { co: 'upravit', tempo: 0.5 }, 310).mistnosti.at(-1)!.stav).toBe('hotovo');
+    expect(krok(zaklad, { co: 'ukol', id, hotov: true }, 309).mistnosti.at(-1)!.stav).toBe('stavba');
+  });
   it('posun data zpátky nedostaví ani nerozbije stavbu', () => {
     const s = krok(dobyte(), { co: 'stavet', klic: 'kovarna' }, 300);
     expect(nejblizsi(s, 290)?.zbyva).toBe(20);

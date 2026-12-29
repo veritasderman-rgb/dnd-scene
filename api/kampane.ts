@@ -357,8 +357,18 @@ export async function POST(req: Request) {
     const dnu = Math.round(Number(telo.dnu));
     if (!Number.isFinite(dnu) || dnu < 1 || dnu > 1000) return chyba('Zadej počet dní od 1 do 1000');
     if (!kampan.aktivniStul) return chyba('Družina zatím není v žádném dobrodružství');
-    const cas = posunoutDatum(await casKampane(db, kampan.aktivniStul), dnu);
-    await db`UPDATE stoly SET stav = stav || jsonb_build_object('cas', ${JSON.stringify(cas)}::jsonb), verze = verze + 1, upraveno = now() WHERE id = ${kampan.aktivniStul}`;
+    // zápis projde jen nad datem, ze kterého se počítalo; dva posuny naráz se tak sečtou a změna z ovladače se nepřepíše
+    let cas: HerniCas | null = null;
+    for (let pokus = 0; pokus < 5 && !cas; pokus++) {
+      const r = (await db`SELECT stav->'cas' AS cas FROM stoly WHERE id = ${kampan.aktivniStul}`) as { cas: Partial<HerniCas> | null }[];
+      if (!r[0]) return chyba('Dobrodružství neexistuje', 404);
+      const novy = posunoutDatum({ ...vychoziStav.cas, ...(r[0].cas ?? {}) }, dnu);
+      const zapsano = await db`
+        UPDATE stoly SET stav = stav || jsonb_build_object('cas', ${JSON.stringify(novy)}::jsonb), verze = verze + 1, upraveno = now()
+        WHERE id = ${kampan.aktivniStul} AND stav->'cas' IS NOT DISTINCT FROM ${r[0].cas ? JSON.stringify(r[0].cas) : null}::jsonb RETURNING id`;
+      if (zapsano.length) cas = novy;
+    }
+    if (!cas) return chyba('Datum se právě mění odjinud, zkus to znovu', 409);
     await zapsatDenik(kampan.aktivniStul, 'cas', `Uplynulo ${dnu} dní v sídle: ${popisData(cas.rok, cas.mesic, cas.den, cas.svatek)}`);
     // dostavěné místnosti se rovnou označí
     const r = await nacistSidlo(db, kampan.id);

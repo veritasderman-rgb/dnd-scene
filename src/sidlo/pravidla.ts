@@ -188,7 +188,15 @@ export function provest(vstup: Sidlo, a: AkceSidla, o: OkolnostiSidla): Vysledek
   const s: Sidlo = structuredClone(vstup);
   const zapisy: string[] = [];
   const chyba = (t: string): VysledekSidla => ({ ok: false, chyba: t });
-  const hotovo = (): VysledekSidla => ({ ok: true, sidlo: s, zapisy });
+  const hotovo = (): VysledekSidla => {
+    // dostavět může místnost posun data, splněný úkol i změna tempa, proto se srovnává po každé změně
+    for (const m of s.mistnosti) {
+      if (!jeDostaveno(m, o.den, s.tempo)) continue;
+      m.stav = 'hotovo';
+      zapisy.push(`${s.nazev}: dokončeno – ${m.nazev}`);
+    }
+    return { ok: true, sidlo: s, zapisy };
+  };
   const najit = (id: string) => s.mistnosti.find((m) => m.id === id);
   const pohyb = (castka: number, popis: string, kdo = '') => {
     s.pokladna = zlate(s.pokladna + castka);
@@ -324,11 +332,6 @@ export function provest(vstup: Sidlo, a: AkceSidla, o: OkolnostiSidla): Vysledek
       s.obyvatele = s.obyvatele.filter((x) => x.id !== a.id);
       return hotovo();
     case 'srovnat':
-      for (const m of s.mistnosti) {
-        if (!jeDostaveno(m, o.den, s.tempo)) continue;
-        m.stav = 'hotovo';
-        zapisy.push(`${s.nazev}: dokončeno – ${m.nazev}`);
-      }
       return hotovo();
     default:
       return chyba('Neznámá akce');
