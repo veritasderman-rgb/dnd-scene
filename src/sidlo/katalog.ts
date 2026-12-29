@@ -97,7 +97,7 @@ export const KATALOG: PolozkaKatalogu[] = [
   { klic: 'valecna', nazev: 'Válečná síň', ikona: '🗺️', druh: 'zvlastni', uroven: 17, prikaz: 'Nábor', podminka: 'postava má bojový styl nebo obranu beze zbroje', popis: 'Mapy, velitelé a vojsko.' },
 
   /* domácí – patří k majáku */
-  { klic: 'svetlo', nazev: 'Světlo majáku', ikona: '🗼', druh: 'domaci', popis: 'Čočka, olej a strážce. Od té noci o sídle ví celé pobřeží.', ukol: 'Najít ztracenou čočku.', plocha: [10.6, 7, 16.6, 13], patro: 'vez', cena: 1500, dnu: 30 },
+  { klic: 'svetlo', nazev: 'Světlo majáku', ikona: '🗼', druh: 'domaci', popis: 'Probuzené srdce, runa a strážce. Od té noci o sídle ví celé pobřeží.', ukol: 'Najít runu, která probudí srdce majáku.', plocha: [10.6, 7, 16.6, 13], patro: 'vez', cena: 1500, dnu: 30 },
   { klic: 'hradby', nazev: 'Hradby a brána', ikona: '🏰', druh: 'domaci', popis: 'Kamenná zeď kolem dvora s bránou k cestě.', ukol: 'Získat povolení a kameníky z Hlubiny.', plocha: [44.6, 15.8, 47.4, 21.8], patro: 'prizemi', cena: 5000, dnu: 120 },
   { klic: 'podtemno', nazev: 'Průchod do Podtemna', ikona: '🕳️', druh: 'domaci', popis: 'Prorazit zazděnou chodbu v jeskyni. Otevírá cestu oběma směry.', patro: 'podzemi', cena: 200, dnu: 5 },
 ];
