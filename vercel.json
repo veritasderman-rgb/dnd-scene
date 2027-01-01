@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "claude/**": false,
+      "dependabot/**": false
+    }
+  },
   "framework": "vite",
   "regions": ["fra1"],
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
